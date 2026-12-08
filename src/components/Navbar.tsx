@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/ThemeToggle"
 
 const links = [
   { name: "Work", href: "/#work" },
+  { name: "Open Source", href: "/#open-source" },
   { name: "About", href: "/#about" },
   { name: "Contact", href: "/#contact" },
 ] as const

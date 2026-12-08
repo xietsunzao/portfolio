@@ -9,7 +9,7 @@ export type Role = {
 
 export const experience: readonly Role[] = [
   {
-    title: "Senior Back End Developer",
+    title: "Senior Back End Engineer",
     company: "Dalfin HealthCare",
     period: "Feb 2025 - Present",
     description:
