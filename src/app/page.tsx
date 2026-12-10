@@ -60,6 +60,12 @@ const backendStack = [
 
 const openSource = [
   {
+    project: "NestJS",
+    context: "Core framework, microservices package",
+    fix: "Async gRPC client-streaming handlers that awaited the whole request stream never answered, so calls hung until the deadline with nothing logged. The request buffer now drains when the handler subscribes.",
+    href: "https://github.com/nestjs/nest/pull/18874",
+  },
+  {
     project: "NestJS Swagger",
     context: "Official OpenAPI module for NestJS",
     fix: "Named enums declared with type: Number or type: String, including lazy enums, were emitted inline instead of as a shared $ref, so client generators produced duplicate enum types.",
