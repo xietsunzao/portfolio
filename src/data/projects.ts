@@ -16,7 +16,7 @@ export const projects: readonly Project[] = [
     description:
       "Real-time ICU patient monitoring, installed on-premises in each hospital. Bedside devices stream vitals to a live dashboard for ICU staff, and FHIR APIs hand the data to the hospital's own SIMRS.",
     caseStudy: "/projects/dalfin-stenella",
-    stack: ["NestJS", "TypeScript", "PostgreSQL", "Prisma"],
+    stack: ["NestJS", "TypeScript", "PostgreSQL", "TimescaleDB", "Prisma", "RabbitMQ", "FastAPI", "Docker"],
     facts: [
       "Designed the on-premises deployment, a Docker Compose bundle of the NestJS backend, React dashboard and FastAPI telemetry service.",
       "Hospital IT staff install it themselves through a desktop installer, since patient data stays on site and no engineer is there to help.",
