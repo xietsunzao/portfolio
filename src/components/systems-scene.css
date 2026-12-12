@@ -63,11 +63,12 @@
 }
 
 .systems-scene .map text,
-.routing-switch .switch-map text {
+.routing-switch .switch-map text,
+.reading-path .rp-map text {
   font-family: var(--font-mono);
   font-variation-settings: "wdth" 87.5;
 }
-:is(.systems-scene, .routing-switch) .node {
+:is(.systems-scene, .routing-switch, .reading-path) .node {
   fill: oklch(var(--background));
   stroke: oklch(var(--foreground));
   stroke-width: 1.4;
@@ -76,17 +77,17 @@
 .systems-scene .node.key {
   stroke-width: 2.6;
 }
-:is(.systems-scene, .routing-switch) .node-title {
+:is(.systems-scene, .routing-switch, .reading-path) .node-title {
   font-weight: 600;
   fill: oklch(var(--foreground));
 }
-:is(.systems-scene, .routing-switch) .node-note {
+:is(.systems-scene, .routing-switch, .reading-path) .node-note {
   fill: oklch(var(--muted-foreground));
 }
-.systems-scene .node-title {
+:is(.systems-scene, .reading-path) .node-title {
   font-size: 15.5px;
 }
-.systems-scene .node-note {
+:is(.systems-scene, .reading-path) .node-note {
   font-size: 14.5px;
 }
 .systems-scene .node-value {
@@ -94,28 +95,28 @@
   font-weight: 600;
   fill: oklch(var(--foreground));
 }
-.systems-scene .edge-label,
+:is(.systems-scene, .reading-path) .edge-label,
 .systems-scene .comp-label {
   fill: oklch(var(--muted-foreground));
   paint-order: stroke;
   stroke: oklch(var(--background));
   stroke-linejoin: round;
 }
-.systems-scene .edge-label {
+:is(.systems-scene, .reading-path) .edge-label {
   font-size: 14.5px;
   stroke-width: 6px;
 }
-.systems-scene .edge {
+:is(.systems-scene, .reading-path) .edge {
   fill: none;
   stroke: oklch(var(--muted-foreground));
   stroke-width: 1.3;
 }
-:is(.systems-scene, .routing-switch) .arrowhead {
+:is(.systems-scene, .routing-switch, .reading-path) .arrowhead {
   fill: oklch(var(--muted-foreground));
   fill: context-stroke;
 }
 .systems-scene .zone,
-.systems-scene .boundary {
+:is(.systems-scene, .reading-path) .boundary {
   fill: none;
   stroke: oklch(var(--muted-foreground));
   stroke-width: 1.2;
@@ -133,17 +134,17 @@
   font-size: 15px;
   fill: oklch(var(--muted-foreground));
 }
-.systems-scene .trail {
+:is(.systems-scene, .reading-path) .trail {
   fill: none;
   stroke: oklch(var(--brand));
   stroke-width: 2.4;
   stroke-dasharray: 100 100;
   stroke-dashoffset: 0;
 }
-.systems-scene .head {
+:is(.systems-scene, .reading-path) .head {
   fill: oklch(var(--brand));
 }
-.systems-scene .dot {
+:is(.systems-scene, .reading-path) .dot {
   fill: none;
   stroke: oklch(var(--brand));
   stroke-width: 11;
@@ -1040,5 +1041,89 @@
   87.8%,
   100% {
     opacity: 0;
+  }
+}
+
+/* The case study's reading path. The server renders the finished drawing. ReadingPath.tsx sets
+   data-state to armed (rewound), then to playing once the figure scrolls into view, unless the
+   reader asked for reduced motion. Each segment and box reads its start time from --d. */
+.reading-path .rp-map {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.reading-path .rp-mobile {
+  max-width: 340px;
+}
+@media (min-width: 760px) {
+  .reading-path .rp-mobile {
+    display: none;
+  }
+}
+@media (max-width: 759px) {
+  .reading-path .rp-desktop {
+    display: none;
+  }
+}
+.reading-path .dot {
+  opacity: 0;
+}
+.reading-path[data-state="armed"] .trail {
+  stroke-dashoffset: 100;
+}
+.reading-path[data-state="armed"] .head {
+  opacity: 0;
+}
+.reading-path[data-state="playing"] .trail {
+  animation: rp-draw 0.5s var(--d) cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.reading-path[data-state="playing"] .dot {
+  animation: rp-dot 0.5s var(--d) cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.reading-path[data-state="playing"] .head {
+  animation: rp-show 0.1s calc(var(--d) + 0.45s) linear both;
+}
+.reading-path[data-state="playing"] .lit-path {
+  animation: rp-lit 0.9s var(--d) ease-out;
+}
+@keyframes rp-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes rp-dot {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  99% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes rp-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* Vermilion marks the box only while the reading is in it, so the finished drawing keeps one red route. */
+@keyframes rp-lit {
+  15%,
+  70% {
+    stroke: oklch(var(--brand));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reading-path :is(.trail, .head, .dot, .lit-path) {
+    animation: none;
   }
 }

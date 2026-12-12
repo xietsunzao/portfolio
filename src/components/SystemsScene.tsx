@@ -12,6 +12,8 @@ type BoxProps = {
   // Suffix of the note-* and value-* classes that swap the note for the reading's value.
   swap?: string
   labelClass?: string
+  // Animation delay for the outline, read by the reading-path keyframes.
+  delay?: string
 }
 
 type Label = {
@@ -97,7 +99,18 @@ function classes(...names: readonly (string | false | undefined)[]): string {
   return names.filter(Boolean).join(" ")
 }
 
-function Box({ x, y, width = 196, title, note, heavy = false, lit, swap, labelClass }: BoxProps): React.JSX.Element {
+export function Box({
+  x,
+  y,
+  width = 196,
+  title,
+  note,
+  heavy = false,
+  lit,
+  swap,
+  labelClass,
+  delay,
+}: BoxProps): React.JSX.Element {
   return (
     <>
       <rect
@@ -106,6 +119,7 @@ function Box({ x, y, width = 196, title, note, heavy = false, lit, swap, labelCl
         y={y}
         width={width}
         height={64}
+        style={delay ? ({ "--d": delay } as React.CSSProperties) : undefined}
       />
       <text className={classes("node-title", labelClass)} x={x + 10} y={y + 27}>
         {title}
