@@ -54,7 +54,7 @@ const backendStack = [
   },
   {
     group: "Frameworks & Protocols",
-    items: "NestJS, gRPC, Protocol Buffers, FastAPI, Laravel, CodeIgniter, FHIR R4, HL7, WebSocket",
+    items: "NestJS, gRPC, Protocol Buffers, FastAPI, Laravel, CodeIgniter, WebSocket",
   },
   {
     group: "Data & Messaging",

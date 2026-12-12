@@ -8,7 +8,7 @@ import type { Metadata } from "next"
 export const metadata: Metadata = {
   title: "Dalfin Intelligent ICU Care case study",
   description:
-    "How Stenella streams bedside vitals to a live ICU dashboard, runs on-premises in each hospital, and hands patient data to the hospital's SIMRS over FHIR.",
+    "How Stenella streams bedside vitals to a live ICU dashboard, runs on-premises in each hospital, and posts device results and HMAC-signed chart links to the hospital's SIMRS.",
   alternates: { canonical: "/projects/dalfin-stenella" },
 }
 
@@ -69,9 +69,9 @@ export default function DalfinStenellaCaseStudy(): React.JSX.Element {
             WebSocket. Licensing is enforced through contract validation against a cloud API, with
             a 30-day offline grace period so a hospital keeps running through a network outage
             instead of losing monitoring. Stenella&apos;s own scope stops at the ICU device
-            dashboard: it exposes patient vitals through FHIR-compliant APIs so a hospital can
-            integrate them into its own SIMRS (Sistem Informasi Manajemen Rumah Sakit), rather
-            than syncing directly with a national health platform.
+            dashboard: it posts device results every 5 minutes per ICU patient, plus HMAC-signed
+            chart links, to the hospital&apos;s own SIMRS (Sistem Informasi Manajemen Rumah
+            Sakit), rather than syncing directly with a national health platform.
           </p>
         </section>
 
