@@ -5,7 +5,7 @@ import Link from "next/link"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Dalfin Stenella Intelligent Care case study",
+  title: "Dalfin Intelligent ICU Care case study",
   description:
     "How Stenella streams bedside vitals to a live ICU dashboard, runs on-premises in each hospital, and hands patient data to the hospital's SIMRS over FHIR.",
   alternates: { canonical: "/projects/dalfin-stenella" },
@@ -23,7 +23,7 @@ export default function DalfinStenellaCaseStudy(): React.JSX.Element {
           All projects
         </Link>
         <p className="meta-label mt-8">Case study · Dalfin HealthCare</p>
-        <h1 className="spine-node display-heading mt-2">Dalfin Stenella Intelligent Care</h1>
+        <h1 className="spine-node display-heading mt-2">Dalfin Intelligent ICU Care</h1>
         <p className="mt-6 max-w-[44ch] text-[clamp(1rem,1.4vw,1.15rem)] leading-[1.6] text-muted-foreground">
           Real-time ICU patient monitoring for hospitals, deployed on-premises and built to
           integrate with the hospital&apos;s own SIMRS.
