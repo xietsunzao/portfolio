@@ -266,7 +266,7 @@ export function SystemsScene(): React.JSX.Element {
                   Cloud
                 </text>
                 <Box x={1000} y={256} width={188} title="License API" note="30 days offline" />
-                <Box x={1000} y={400} width={188} title="Hospital SIMRS" note="results, chart links" />
+                <Box x={1000} y={400} width={188} title="Hospital SIMRS" note="results, links" />
               </g>
               <g className="group-legacy timed">
                 <Box x={262} y={112} title="Message broker" note="vitals queue" lit="broker" />
