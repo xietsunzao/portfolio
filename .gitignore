@@ -42,3 +42,8 @@ next-env.d.ts
 
 .kiro/*
 .vscode/*
+
+# agent skills installed locally (npx skills add)
+.claude/skills/
+skills-lock.json
+.claude/archify-out/

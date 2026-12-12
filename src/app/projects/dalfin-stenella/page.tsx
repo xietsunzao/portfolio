@@ -1,13 +1,14 @@
 import { DalfinStenellaArchitecture } from "@/components/DalfinStenellaArchitecture"
 import { DalfinStenellaBeforeAfter } from "@/components/DalfinStenellaBeforeAfter"
 import { DalfinStenellaTechStack } from "@/components/DalfinStenellaTechStack"
+import Image from "next/image"
 import Link from "next/link"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Dalfin Intelligent ICU Care case study",
   description:
-    "How Stenella streams bedside vitals to a live ICU dashboard, runs on-premises in each hospital, and hands patient data to the hospital's SIMRS over FHIR.",
+    "How Stenella streams bedside vitals to a live ICU dashboard, runs on-premises in each hospital, and posts device results and HMAC-signed chart links to the hospital's SIMRS.",
   alternates: { canonical: "/projects/dalfin-stenella" },
 }
 
@@ -68,9 +69,9 @@ export default function DalfinStenellaCaseStudy(): React.JSX.Element {
             WebSocket. Licensing is enforced through contract validation against a cloud API, with
             a 30-day offline grace period so a hospital keeps running through a network outage
             instead of losing monitoring. Stenella&apos;s own scope stops at the ICU device
-            dashboard: it exposes patient vitals through FHIR-compliant APIs so a hospital can
-            integrate them into its own SIMRS (Sistem Informasi Manajemen Rumah Sakit), rather
-            than syncing directly with a national health platform.
+            dashboard: it posts device results every 5 minutes per ICU patient, plus HMAC-signed
+            chart links, to the hospital&apos;s own SIMRS (Sistem Informasi Manajemen Rumah
+            Sakit), rather than syncing directly with a national health platform.
           </p>
         </section>
 
@@ -93,6 +94,36 @@ export default function DalfinStenellaCaseStudy(): React.JSX.Element {
               <DalfinStenellaArchitecture />
             </div>
           </div>
+        </section>
+
+        <section className={sectionSpacing}>
+          <h2 id="one-reading" className="spine-node section-heading">
+            One reading, end to end
+          </h2>
+          <p className="max-w-[60ch] leading-[1.65]">
+            One heart-rate reading from the bedside monitor to the nurse screens, and on to the
+            hospital&apos;s SIMRS as device results and HMAC-signed chart links.
+          </p>
+          <div className="mt-8 border border-border">
+            {/* The interactive diagram is too tall to use inside a phone-width frame, so phones get the static export. */}
+            <iframe
+              src="/diagrams/icu-heart-rate.html"
+              title="Diagram: one heart-rate reading from the bedside monitor to the hospital SIMRS"
+              loading="lazy"
+              className="hidden aspect-[4/3] w-full sm:block"
+            />
+            <Image
+              src="/diagrams/icu-heart-rate.svg"
+              alt="One heart-rate reading: bedside monitor, webhook receiver, transactional inbox, vitals writer, TimescaleDB, WebSocket gateway to nurse screens, and a SIMRS integration that posts device results every 5 minutes and HMAC-signed chart links."
+              width={1085}
+              height={866}
+              unoptimized
+              className="h-auto w-full sm:hidden"
+            />
+          </div>
+          <a href="/diagrams/icu-heart-rate.html" className="pencil-link mt-4">
+            Open the interactive diagram
+          </a>
         </section>
 
         <section className={sectionSpacing}>

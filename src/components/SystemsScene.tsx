@@ -53,7 +53,7 @@ const stubLabels: readonly Label[] = [
   { x: 226, y: 100, text: "vitals", anchor: "end" },
   { x: 1000, y: 100, text: "live view" },
   { x: 958, y: 280, text: "license check", anchor: "end" },
-  { x: 958, y: 424, text: "FHIR", anchor: "end" },
+  { x: 958, y: 424, text: "results, links", anchor: "end" },
 ]
 
 const legacyEdges: readonly string[] = [
@@ -266,7 +266,7 @@ export function SystemsScene(): React.JSX.Element {
                   Cloud
                 </text>
                 <Box x={1000} y={256} width={188} title="License API" note="30 days offline" />
-                <Box x={1000} y={400} width={188} title="Hospital SIMRS" note="receives FHIR" />
+                <Box x={1000} y={400} width={188} title="Hospital SIMRS" note="results, chart links" />
               </g>
               <g className="group-legacy timed">
                 <Box x={262} y={112} title="Message broker" note="vitals queue" lit="broker" />
@@ -279,7 +279,7 @@ export function SystemsScene(): React.JSX.Element {
                   x={742}
                   y={400}
                   title="Backend API"
-                  note="NestJS, auth, FHIR"
+                  note="NestJS, auth, SIMRS"
                   heavy
                   lit="backend"
                   labelClass="backend-label timed"
