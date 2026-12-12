@@ -14,13 +14,14 @@ export const projects: readonly Project[] = [
   {
     title: "Dalfin Stenella Intelligent Care",
     description:
-      "Real-time ICU patient monitoring, installed on-premises in each hospital. Bedside devices stream vitals to a live dashboard for ICU staff, and FHIR APIs hand the data to the hospital's own SIMRS.",
+      "Real-time ICU patient monitoring, installed on-premises in each hospital. Bedside devices stream vitals to a live dashboard for ICU staff, and device results and chart links go to the hospital's own SIMRS. Built at Dalfin HealthCare; since November 2026 I deploy it for Stenella Care, in trial or onboarding at 4 hospitals.",
     caseStudy: "/projects/dalfin-stenella",
     stack: ["NestJS", "TypeScript", "PostgreSQL", "TimescaleDB", "Prisma", "RabbitMQ", "FastAPI", "Docker"],
     facts: [
       "Designed the on-premises deployment, a Docker Compose bundle of the NestJS backend, React dashboard and FastAPI telemetry service.",
       "Hospital IT staff install it themselves through a desktop installer, since patient data stays on site and no engineer is there to help.",
       "Licensing checks a cloud API with a 30-day offline grace period, so a network outage never stops monitoring.",
+      "The first 2-bed ICU pilot logged over 1 million device readings in 2 weeks and posted 1,221 results to the hospital's SIMRS in its first week, all accepted.",
     ],
   },
   {

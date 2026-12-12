@@ -24,7 +24,8 @@ const more = [
   "DBSS - Digital Banking Support System",
   "MyStarguard",
 ].map(pick)
-const currentRole = experience.find((role) => role.company === "Dalfin HealthCare")
+const currentRole = experience.find((role) => role.company === "Stenella Care")
+const dalfinRole = experience.find((role) => role.company === "Dalfin HealthCare")
 const contractRole = experience.find((role) => role.company === "Not Boring Company")
 const github = "https://github.com/xietsunzao"
 const linkedin = "https://linkedin.com/in/jefri-maruli"
@@ -100,7 +101,7 @@ export default function Home(): React.JSX.Element {
         <h1 className="hero-heading">I build the backends hospitals run on.</h1>
         <div className="mt-[clamp(28px,3vw,44px)] flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
           <p className="max-w-[48ch] text-[clamp(1.125rem,1.5vw,1.35rem)] leading-[1.5]">
-            Jefri Maruli, Senior Back End Engineer at Dalfin HealthCare. Below, one heart-rate
+            Jefri Maruli, Senior Back End Engineer at Stenella Care. Below, one heart-rate
             reading crosses the on-premises ICU platform I architect.
           </p>
           <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
@@ -126,11 +127,12 @@ export default function Home(): React.JSX.Element {
 
             <article className="grid gap-x-[clamp(32px,5vw,72px)] gap-y-5 lg:grid-cols-2">
               <div>
-                {currentRole && (
-                  <p className="meta-label">
-                    {[currentRole.company, currentRole.period].filter(Boolean).join(" · ")}
-                  </p>
-                )}
+                <p className="meta-label">
+                  {[dalfinRole, currentRole]
+                    .filter((role) => role !== undefined)
+                    .map((role) => [role.company, role.period].filter(Boolean).join(" · "))
+                    .join(", then ")}
+                </p>
                 <h3 className="mt-2 text-[clamp(1.4rem,2.4vw,2.1rem)] font-bold leading-[1.1] tracking-[-0.015em]">
                   {featured.title}
                 </h3>
@@ -265,9 +267,11 @@ export default function Home(): React.JSX.Element {
                 <p>
                   I&apos;m a Senior Back End Engineer specializing in high-reliability distributed
                   systems, on-premises healthcare telemetry, and national-scale API integrations.
-                  Since February 2025 I&apos;ve led backend architecture at Dalfin HealthCare on
-                  Stenella, an on-premises ICU monitoring platform that streams bedside vitals and
-                  integrates with hospital SIMRS over FHIR.
+                  From February 2025 to October 2026 I led backend architecture at Dalfin
+                  HealthCare on Stenella, an on-premises ICU monitoring platform that streams
+                  bedside vitals into hospital ICUs. Since November 2026 I work remotely for
+                  Stenella Care, deploying the platform in hospital ICU pilots and integrating it
+                  with each hospital&apos;s SIMRS.
                 </p>
                 <p>
                   From August 2025 to July 2026 I also worked on contract for Not Boring Company in
