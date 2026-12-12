@@ -27,6 +27,13 @@ const more = [
 const currentRole = experience.find((role) => role.company === "Stenella Care")
 const dalfinRole = experience.find((role) => role.company === "Dalfin HealthCare")
 const contractRole = experience.find((role) => role.company === "Not Boring Company")
+const stenellaFacts = [
+  "Built ICU flowsheet PDF exports with a server-drawn vitals graph, intake/output totals, labs and nurse signatures, with the template chosen per hospital license.",
+  "Integrated a public hospital's SIMRS on-site: device results and HMAC-signed chart links posted every 5 minutes per ICU patient, with 1,221 uploads in a 1-week pilot, all accepted.",
+  "Built and maintain the Rust desktop installer and Linux CLI that deploy the platform on hospital servers. The first 2-bed ICU pilot logged over 1 million device readings in 2 weeks.",
+] as const
+const factClass =
+  "relative pl-[22px] leading-[1.55] before:absolute before:left-0 before:top-[0.55em] before:h-2 before:w-2 before:border-[1.5px] before:border-foreground before:content-['']"
 const github = "https://github.com/xietsunzao"
 const linkedin = "https://linkedin.com/in/jefri-maruli"
 
@@ -125,14 +132,41 @@ export default function Home(): React.JSX.Element {
           <section id="work" className={sectionSpacing}>
             <h2 className={sectionHeading}>Work</h2>
 
-            <article className="grid gap-x-[clamp(32px,5vw,72px)] gap-y-5 lg:grid-cols-2">
+            {currentRole && (
+              <article className="grid gap-x-[clamp(32px,5vw,72px)] gap-y-5 lg:grid-cols-2">
+                <div>
+                  <p className="meta-label">
+                    {[currentRole.company, currentRole.period].filter(Boolean).join(" · ")}
+                  </p>
+                  <h3 className="mt-2 text-[clamp(1.25rem,2vw,1.75rem)] font-bold leading-[1.15] tracking-[-0.015em]">
+                    ICU Platform Rollout and SIMRS Integration
+                  </h3>
+                  <p className="mt-3 max-w-[60ch] leading-[1.65]">
+                    Remote role deploying the ICU monitoring platform at 4 hospitals in trial or
+                    onboarding: hospital-specific flowsheet exports, on-site SIMRS integration, and
+                    the installer that puts the platform on hospital servers.
+                  </p>
+                </div>
+                <div>
+                  <ul className="grid max-w-[60ch] gap-2.5">
+                    {stenellaFacts.map((fact) => (
+                      <li key={fact} className={factClass}>
+                        {fact}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="meta-label mt-5">{currentRole.stack.join(" · ")}</p>
+                </div>
+              </article>
+            )}
+
+            <article className="mt-12 grid gap-x-[clamp(32px,5vw,72px)] gap-y-5 border-t border-border pt-[26px] lg:grid-cols-2">
               <div>
-                <p className="meta-label">
-                  {[dalfinRole, currentRole]
-                    .filter((role) => role !== undefined)
-                    .map((role) => [role.company, role.period].filter(Boolean).join(" · "))
-                    .join(", then ")}
-                </p>
+                {dalfinRole && (
+                  <p className="meta-label">
+                    {[dalfinRole.company, dalfinRole.period].filter(Boolean).join(" · ")}
+                  </p>
+                )}
                 <h3 className="mt-2 text-[clamp(1.4rem,2.4vw,2.1rem)] font-bold leading-[1.1] tracking-[-0.015em]">
                   {featured.title}
                 </h3>
@@ -174,12 +208,12 @@ export default function Home(): React.JSX.Element {
                 <div>
                   <ul className="grid max-w-[60ch] gap-2.5">
                     <li className="relative pl-[22px] leading-[1.55] before:absolute before:left-0 before:top-[0.55em] before:h-2 before:w-2 before:border-[1.5px] before:border-foreground before:content-['']">
-                      Designed and built Go microservices communicating over gRPC and Protocol
-                      Buffers for real-time multiplayer gameplay state.
+                      Built 11 Go microservices communicating over gRPC and Protocol Buffers for
+                      real-time multiplayer gameplay state, owning auth, user, social and server.
                     </li>
                     <li className="relative pl-[22px] leading-[1.55] before:absolute before:left-0 before:top-[0.55em] before:h-2 before:w-2 before:border-[1.5px] before:border-foreground before:content-['']">
-                      Engineered Rust + Tokio automation bots managing wallets with secp256k1 keys,
-                      BIP39/BIP32 derivation, and Redis read caching under peak concurrency.
+                      Built Rust + Tokio automation bots managing wallets with secp256k1 keys and
+                      BIP39/BIP32 derivation.
                     </li>
                   </ul>
                   <p className="meta-label mt-5">{contractRole.stack.join(" · ")}</p>
