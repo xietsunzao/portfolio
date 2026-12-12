@@ -127,11 +127,12 @@ export default function Home(): React.JSX.Element {
 
             <article className="grid gap-x-[clamp(32px,5vw,72px)] gap-y-5 lg:grid-cols-2">
               <div>
-                {dalfinRole && (
-                  <p className="meta-label">
-                    {[dalfinRole.company, dalfinRole.period].filter(Boolean).join(" · ")}
-                  </p>
-                )}
+                <p className="meta-label">
+                  {[dalfinRole, currentRole]
+                    .filter((role) => role !== undefined)
+                    .map((role) => [role.company, role.period].filter(Boolean).join(" · "))
+                    .join(", then ")}
+                </p>
                 <h3 className="mt-2 text-[clamp(1.4rem,2.4vw,2.1rem)] font-bold leading-[1.1] tracking-[-0.015em]">
                   {featured.title}
                 </h3>
