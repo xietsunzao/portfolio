@@ -20,20 +20,9 @@ export function Navbar(): React.JSX.Element {
     <header className="border-b border-border">
       <div className="page-column flex items-center justify-between gap-4 py-1.5">
         <Link href="/" className="flex items-center gap-2.5 py-2.5 font-bold">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="hidden h-6 w-6 min-[400px]:block">
-            <path
-              d="M2.5 9c2.5 0 2.5 4.2 5 4.2S10 9 12 9s2.5 4.2 5 4.2S19.5 9 21.5 9"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-            <path
-              d="M2.5 15c2.5 0 2.5 4.2 5 4.2S10 15 12 15s2.5 4.2 5 4.2S19.5 15 21.5 15"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              opacity="0.5"
-            />
+          {/* Small cut of the JM mark: heavier strokes hold up at 24px. */}
+          <svg viewBox="32 40 192 176" fill="currentColor" aria-hidden="true" className="hidden h-6 w-auto min-[400px]:block">
+            <path d="M32 132H68V180H96V40H138L160 104L182 40H224V216H188V124L172 168H148L132 124V216H32Z" />
           </svg>
           <span>Jefri Maruli</span>
         </Link>
