@@ -18,7 +18,7 @@ function pick(title: string): Project {
   return project
 }
 
-const featured = pick("Dalfin Stenella Intelligent Care")
+const featured = pick("Dalfin Intelligent ICU Care")
 const more = [
   "SIMBG - Building Management System",
   "DBSS - Digital Banking Support System",

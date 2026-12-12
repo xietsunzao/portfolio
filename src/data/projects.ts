@@ -12,7 +12,7 @@ export type Project = {
 
 export const projects: readonly Project[] = [
   {
-    title: "Dalfin Stenella Intelligent Care",
+    title: "Dalfin Intelligent ICU Care",
     description:
       "Real-time ICU patient monitoring, installed on-premises in each hospital. Bedside devices stream vitals to a live dashboard for ICU staff, and device results and chart links go to the hospital's own SIMRS.",
     caseStudy: "/projects/dalfin-stenella",
