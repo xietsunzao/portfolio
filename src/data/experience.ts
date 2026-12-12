@@ -14,7 +14,7 @@ export const experience: readonly Role[] = [
     period: "Nov 2026 - Present",
     description:
       "Built ICU flowsheet PDF exports for 4 hospitals in trial or onboarding, with the template chosen per hospital license. Integrated a public hospital's SIMRS on-site: MRN lookup, admission, and device results posted every 5 minutes per ICU patient, with 1,221 uploads in a 1-week pilot, all accepted. Built and maintain the Rust desktop installer and Linux CLI that deploy the platform on hospital servers; the first 2-bed ICU pilot logged over 1 million device readings in 2 weeks.",
-    stack: ["TypeScript", "NestJS", "Prisma", "PostgreSQL", "Rust", "Tauri", "Docker Compose", "GitHub Actions"],
+    stack: ["TypeScript", "NestJS", "Prisma", "PostgreSQL", "Rust", "Go", "Tauri", "RabbitMQ", "Docker Compose", "CI/CD"],
   },
   {
     title: "Senior Back End Engineer",
