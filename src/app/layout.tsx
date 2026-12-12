@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: "%s | Jefri Maruli",
   },
   description:
-    "I build the backends hospitals and ministries run on. Senior Back End Engineer at Dalfin HealthCare, working on the Stenella ICU monitoring platform, Go gRPC microservices, and Rust wallet systems.",
+    "I build the backends hospitals and ministries run on. Senior Back End Engineer at Stenella Care, working on its ICU monitoring platform, Go gRPC microservices, and Rust wallet systems.",
   // Left without a title or description, which every page would inherit. Next fills in
   // each page's own instead.
   openGraph: { type: "website", siteName: "Jefri Maruli" },

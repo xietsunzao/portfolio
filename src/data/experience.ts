@@ -9,23 +9,30 @@ export type Role = {
 
 export const experience: readonly Role[] = [
   {
+    title: "Senior Back End Engineer (Remote)",
+    company: "Stenella Care",
+    period: "Nov 2026 - Present",
+    description:
+      "Built ICU flowsheet PDF exports for 4 hospitals in trial or onboarding, with the template chosen per hospital license. Integrated a public hospital's SIMRS on-site: MRN lookup, admission, and device results posted every 5 minutes per ICU patient, with 1,221 uploads in a 1-week pilot, all accepted. Built and maintain the Rust desktop installer and Linux CLI that deploy the platform on hospital servers; the first 2-bed ICU pilot logged over 1 million device readings in 2 weeks.",
+    stack: ["TypeScript", "NestJS", "Prisma", "PostgreSQL", "Rust", "Tauri", "Docker Compose", "GitHub Actions"],
+  },
+  {
     title: "Senior Back End Engineer",
     company: "Dalfin HealthCare",
-    period: "Feb 2025 - Present",
+    period: "Feb 2025 - Oct 2026",
     description:
-      "Built the API MVP for Stenella, Dalfin's ICU monitoring platform, including the FHIR REST APIs that let hospitals pull patient data into their own SIMRS. Leads the backend team.",
+      "Built the medical device webhook receiver for ICU telemetry: a transactional inbox claimed with FOR UPDATE SKIP LOCKED, retry with backoff, and idempotent alarm deduplication, writing per-minute vitals into TimescaleDB. Built a WebSocket gateway for live vitals and alarms per bed, with per-device routing so hospitals move off the legacy telemetry service without downtime. Designed the OAuth 2.0 authorization service with JWKS key rotation, and RBAC that gates hospital access by contract and payment status.",
     stack: [
       "NestJS",
       "TypeScript",
       "Prisma",
       "PostgreSQL",
+      "TimescaleDB",
+      "Redis",
+      "BullMQ",
+      "WebSocket",
       "Docker",
-      "CI/CD",
-      "FHIR",
-      "HL7",
-      "Microservices",
-      "REST API",
-      "Git",
+      "GitHub Actions",
     ],
   },
   {
@@ -33,7 +40,7 @@ export const experience: readonly Role[] = [
     company: "Not Boring Company",
     period: "Aug 2025 - Jul 2026",
     description:
-      "Designed and built the Go microservices behind a real-time multiplayer game, with gRPC and Protocol Buffers between services. Built Rust automation bots that manage wallets with secp256k1 keys and BIP39/BIP32 derivation, and Redis caching that cut database reads during peak gameplay.",
+      "Built Go gRPC microservices for a real-time multiplayer game: 11 services, owning auth, user, social and server. Built Rust automation bots that manage wallets with secp256k1 keys and BIP39/BIP32 derivation.",
     stack: ["Go", "gRPC", "Protocol Buffers", "Rust", "Tokio", "SQLx", "PostgreSQL", "Redis", "TypeScript"],
   },
   {
@@ -41,8 +48,10 @@ export const experience: readonly Role[] = [
     company: "Melkhior Teknologi",
     period: "Jan 2024 - Dec 2024",
     description:
-      "Built web apps and backend services with NestJS, Laravel and Next.js, deployed with Docker through CI/CD.",
+      "Migrated Ximpli-Me from a Laravel monolith to NestJS microservices. Built CIMB Niaga's branch publishing module (banner and TV content) and reconciliation module in Python and Node.js.",
     stack: [
+      "Python",
+      "Node.js",
       "JavaScript",
       "TypeScript",
       "NestJS",
