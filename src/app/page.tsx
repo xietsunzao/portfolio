@@ -20,6 +20,7 @@ function pick(title: string): Project {
 
 const featured = pick("Dalfin Intelligent ICU Care")
 const more = [
+  "Drift",
   "SIMBG - Building Management System",
   "DBSS - Digital Banking Support System",
   "MyStarguard",
