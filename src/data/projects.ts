@@ -24,6 +24,28 @@ export const projects: readonly Project[] = [
     ],
   },
   {
+    title: "Drift",
+    description:
+      "Personal desktop studio where AI agents draw vector art for Adobe Stock. A lead agent splits each picture among up to 3 painter agents, and every drawing passes a quality gate before upload.",
+    image: "/projects/drift.png",
+    imageAlt: "Drift's Batches page, a grid of vector art batches drawn by the agents",
+    stack: ["Rust", "Tauri 2", "Svelte 5", "TypeScript", "MCP", "Claude API"],
+    facts: [
+      "The agents draw through a 7-tool MCP server written in Rust.",
+      "Adobe Stock approval rose from 65% to 87% after batches moved to Drift.",
+    ],
+  },
+  {
+    title: "tukang",
+    description:
+      "Personal coding-agent harness. The model writes files and runs commands in a project folder through tool calling, and the terminal output streams live to the browser.",
+    stack: ["Rust", "axum", "Svelte 5", "TypeScript"],
+    facts: [
+      "Works with any OpenAI-compatible chat completions provider, including z.ai, OpenRouter and Ollama.",
+      "Ships with an adversarial test suite for its guardrails.",
+    ],
+  },
+  {
     title: "SIMBG - Building Management System",
     description:
       "Building permit system for Indonesia's Ministry of Public Works and Housing, including the APIs that exchange licensing requests and results with the national OSS system.",
