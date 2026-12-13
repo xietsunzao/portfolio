@@ -12,6 +12,8 @@ type BoxProps = {
   // Suffix of the note-* and value-* classes that swap the note for the reading's value.
   swap?: string
   labelClass?: string
+  // Animation delay for the outline, read by the reading-path keyframes.
+  delay?: string
 }
 
 type Label = {
@@ -97,7 +99,18 @@ function classes(...names: readonly (string | false | undefined)[]): string {
   return names.filter(Boolean).join(" ")
 }
 
-function Box({ x, y, width = 196, title, note, heavy = false, lit, swap, labelClass }: BoxProps): React.JSX.Element {
+export function Box({
+  x,
+  y,
+  width = 196,
+  title,
+  note,
+  heavy = false,
+  lit,
+  swap,
+  labelClass,
+  delay,
+}: BoxProps): React.JSX.Element {
   return (
     <>
       <rect
@@ -106,6 +119,7 @@ function Box({ x, y, width = 196, title, note, heavy = false, lit, swap, labelCl
         y={y}
         width={width}
         height={64}
+        style={delay ? ({ "--d": delay } as React.CSSProperties) : undefined}
       />
       <text className={classes("node-title", labelClass)} x={x + 10} y={y + 27}>
         {title}
@@ -266,7 +280,7 @@ export function SystemsScene(): React.JSX.Element {
                   Cloud
                 </text>
                 <Box x={1000} y={256} width={188} title="License API" note="30 days offline" />
-                <Box x={1000} y={400} width={188} title="Hospital SIMRS" note="results, chart links" />
+                <Box x={1000} y={400} width={188} title="Hospital SIMRS" note="results, links" />
               </g>
               <g className="group-legacy timed">
                 <Box x={262} y={112} title="Message broker" note="vitals queue" lit="broker" />
