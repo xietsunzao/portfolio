@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
+import { HeroWork } from "@/components/HeroWork"
 import { RoutingSwitch } from "@/components/RoutingSwitch"
 import { SystemsScene } from "@/components/SystemsScene"
 import "@/components/systems-scene.css"
@@ -43,7 +44,7 @@ const person = {
   "@type": "Person",
   name: "Jefri Maruli",
   url: siteUrl,
-  jobTitle: "Senior Back End Engineer",
+  jobTitle: "Software Engineer",
   worksFor: currentRole && { "@type": "Organization", name: currentRole.company },
   sameAs: [github, linkedin],
 }
@@ -105,26 +106,7 @@ export default function Home(): React.JSX.Element {
         // Escaping "<" stops a string in the data from closing the script tag.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, "\\u003c") }}
       />
-      <section className="page-column pb-[clamp(48px,6vw,88px)] pt-[clamp(40px,7vw,112px)]">
-        <h1 className="hero-heading">I build the backends hospitals run on.</h1>
-        <div className="mt-[clamp(28px,3vw,44px)] flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
-          <p className="max-w-[48ch] text-[clamp(1.125rem,1.5vw,1.35rem)] leading-[1.5]">
-            Jefri Maruli, Senior Back End Engineer at Stenella Care. Below, one heart-rate
-            reading crosses the on-premises ICU platform I architect.
-          </p>
-          <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
-            <Link
-              href="/projects/dalfin-stenella"
-              className="inline-flex min-h-12 items-center bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary/90"
-            >
-              Read the case study
-            </Link>
-            <Link href="/projects" className="pencil-link">
-              All work
-            </Link>
-          </div>
-        </div>
-      </section>
+      <HeroWork />
 
       <div className="page-column">
         <div className="spine">
@@ -300,7 +282,7 @@ export default function Home(): React.JSX.Element {
               </ol>
               <div className="max-w-[60ch] space-y-4 leading-[1.65]">
                 <p>
-                  I&apos;m a Senior Back End Engineer specializing in high-reliability distributed
+                  I&apos;m a software engineer, mostly on the backend, working on high-reliability distributed
                   systems, on-premises healthcare telemetry, and national-scale API integrations.
                   From February 2025 to October 2026 I led backend architecture at Dalfin
                   HealthCare on Stenella, an on-premises ICU monitoring platform that streams
