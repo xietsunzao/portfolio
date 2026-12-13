@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og"
 
-export const alt = "I build the backends hospitals run on. Jefri Maruli, senior backend developer."
+export const alt = "Software, end to end. Jefri Maruli, software engineer."
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
@@ -12,8 +12,8 @@ const hairline = "#cdcac3"
 const vermilion = "#da4620"
 
 // Fixed breaks, because Satori can't balance lines and "run on." would sit alone.
-const headline = ["I build the backends", "hospitals run on."]
-const label = "Jefri Maruli · Senior backend developer"
+const headline = ["Software,", "end to end."]
+const label = "Jefri Maruli, software engineer"
 const domain = "jefrimaruli.dev"
 
 // Satori reads TTF but not the WOFF2 that next/font serves, so this fetches a TTF subset

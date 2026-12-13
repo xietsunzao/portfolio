@@ -22,11 +22,11 @@ const mono = Martian_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Jefri Maruli, Senior Back End Engineer",
+    default: "Jefri Maruli, Software Engineer",
     template: "%s | Jefri Maruli",
   },
   description:
-    "I build the backends hospitals and ministries run on. Senior Back End Engineer at Stenella Care, working on its ICU monitoring platform, Go gRPC microservices, and Rust wallet systems.",
+    "Jefri Maruli, software engineer. Mostly backend, plus React, Svelte and Vue frontends. ICU monitoring, Go gRPC microservices, Rust desktop tools and national permit APIs.",
   // Left without a title or description, which every page would inherit. Next fills in
   // each page's own instead.
   openGraph: { type: "website", siteName: "Jefri Maruli" },
