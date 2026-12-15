@@ -88,6 +88,12 @@ const openSource = [
     href: "https://github.com/laravel/rust-framework/pull/912",
   },
   {
+    project: "go-redis",
+    context: "Redis's official Go client",
+    fix: "Blocking pops such as BLPOP and BZPOPMIN truncated their timeout to whole seconds, so 500ms waited 1s and 1.5s waited 1s. They now send the fractional value that Redis 6.0+ accepts.",
+    href: "https://github.com/redis/go-redis/pull/4530",
+  },
+  {
     project: "nakama",
     context: "Open-source AI agent platform, 5 merged PRs",
     fix: "Closed a remote code execution hole in custom tools. Handlers now run in a subprocess with an environment allowlist, so provider API keys never reach tool code.",
