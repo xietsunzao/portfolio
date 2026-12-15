@@ -94,6 +94,12 @@ const openSource = [
     href: "https://github.com/redis/go-redis/pull/4530",
   },
   {
+    project: "go-redis",
+    context: "Sentinel failover client",
+    fix: "Sentinel connections inherited OnConnect, so a hook that ran SELECT or SCRIPT LOAD made every sentinel reject it and master discovery failed. Added a SentinelOnConnect option, shaped like the existing SentinelDialer and SentinelTLSConfig.",
+    href: "https://github.com/redis/go-redis/pull/4554",
+  },
+  {
     project: "nakama",
     context: "Open-source AI agent platform, 5 merged PRs",
     fix: "Closed a remote code execution hole in custom tools. Handlers now run in a subprocess with an environment allowlist, so provider API keys never reach tool code.",
