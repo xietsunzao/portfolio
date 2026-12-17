@@ -79,19 +79,4 @@ export const experience: readonly Role[] = [
       "Developed and maintained the APIs that receive licensing requests from the national OSS system and send processed results back to it.",
     stack: ["PHP", "CodeIgniter", "OOP", "REST API", "MySQL", "Git", "GitLab"],
   },
-  {
-    title: "Mentor Back End Developer",
-    company: "STMIK Mardira Indonesia",
-    description:
-      "Mentored students in the backend developer program on REST API design, databases and server-side code.",
-    stack: ["MySQL", "PHP", "OOP", "REST API", "Git", "GitHub", "Slack"],
-  },
-  {
-    title: "Mentor Programming",
-    company: "Creative Student Association",
-    period: "Sep 2019 - Dec 2020",
-    description:
-      "Mentored a student team building an IoT smart presence system, and wrote project-based learning modules.",
-    stack: ["HTML/CSS", "JavaScript", "Node.js", "PHP", "MySQL", "Laravel", "Git", "GitHub"],
-  },
 ]

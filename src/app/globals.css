@@ -180,6 +180,17 @@
   }
 }
 
+@keyframes stack-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @layer components {
   /* Header, page sections, and footer share one disciplined column rail. */
   .page-column {
@@ -293,6 +304,10 @@
   }
   .signal-enter-d3 {
     animation: signal-enter 260ms var(--ease-out-strong) 135ms both;
+  }
+
+  .stack-reveal {
+    animation: stack-reveal 150ms var(--ease-out-strong) both;
   }
 
   .signal-flow-line {
@@ -436,7 +451,8 @@ html.theme-transitioning a {
   .signal-enter,
   .signal-enter-d1,
   .signal-enter-d2,
-  .signal-enter-d3 {
+  .signal-enter-d3,
+  .stack-reveal {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
