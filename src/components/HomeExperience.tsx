@@ -346,7 +346,7 @@ export function HomeExperience(): React.JSX.Element {
           />
         </div>
 
-        <AsciiSkyOverlay />
+        <AsciiSkyOverlay scene="observatory" />
 
         <div className="relative z-10 mx-auto flex min-h-[calc(100svh-72px)] max-w-[760px] flex-col items-center justify-center px-4 pb-20 pt-6 text-center sm:px-6 sm:pb-24 sm:pt-8">
           <div className="signal-enter mb-4">
