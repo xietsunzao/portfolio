@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useMemo, useState } from "react"
 import { AsciiSkyOverlay } from "@/components/AsciiSkyOverlay"
 import { ClosingBanner } from "@/components/ClosingBanner"
+import { ProjectScreenshotFrame, ProjectStackRow } from "@/components/ProjectFrame"
 import { allProjects } from "@/data/portfolio"
 import type { Project } from "@/data/projects"
 
@@ -229,7 +230,7 @@ export function ProjectsDirectory(): React.JSX.Element {
           <div className="space-y-8">
             {/* Flagship Case Study Spotlight */}
             {flagship && (
-              <article className="rounded-[20px] border border-border bg-secondary p-6 sm:p-8">
+              <article className="group rounded-[20px] border border-border bg-secondary p-6 sm:p-8">
                 <div className="grid gap-8 lg:grid-cols-[minmax(0,6.5fr)_minmax(0,5.5fr)] lg:items-start">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -249,15 +250,8 @@ export function ProjectsDirectory(): React.JSX.Element {
                       {flagship.description}
                     </p>
 
-                    <div className="mt-5 flex flex-wrap gap-1.5">
-                      {flagship.stack.map((tech) => (
-                        <span
-                          key={tech}
-                          className="rounded-full border border-border bg-background px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
-                        >
-                          {tech}
-                        </span>
-                      ))}
+                    <div className="mt-5">
+                      <ProjectStackRow stack={flagship.stack} />
                     </div>
 
                     <div className="mt-6 flex flex-wrap items-center gap-4">
@@ -297,39 +291,63 @@ export function ProjectsDirectory(): React.JSX.Element {
                   return (
                     <article
                       key={project.title}
-                      className="group flex flex-col overflow-hidden rounded-[16px] border border-border bg-secondary"
+                      className="project-card-frame group flex flex-col overflow-hidden rounded-[16px] border border-border bg-secondary"
                     >
                       {project.image ? (
-                        <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-background">
-                          <Image
-                            src={project.image}
-                            alt={project.imageAlt ?? project.title}
-                            fill
-                            sizes="(min-width: 768px) 540px, 100vw"
-                            className={`card-img-zoom object-cover ${
-                              project.image === "/projects/drift.png"
-                                ? "object-left-top"
-                                : "object-top"
-                            }`}
-                          />
-                        </div>
+                        <ProjectScreenshotFrame
+                          src={project.image}
+                          alt={project.imageAlt ?? project.title}
+                          sizes="(min-width: 768px) 540px, 100vw"
+                          objectPosition={
+                            project.image === "/projects/drift.png" ? "left-top" : "top"
+                          }
+                          brightSurface={project.image !== "/projects/drift.png"}
+                          variant="card"
+                          className="border-b border-border"
+                        />
                       ) : (
-                        <div className="flex aspect-[16/10] flex-col justify-between border-b border-border bg-background p-5 font-mono">
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                            <span>{project.title} · cli / agent harness</span>
-                            <span className="text-brand-ink font-semibold">Rust + axum</span>
-                          </div>
-                          <div className="space-y-1.5 text-xs text-foreground">
-                            <div>$ tukang run --provider openrouter</div>
-                            <div className="text-muted-foreground">
-                              &gt; streaming workspace tool calls to browser terminal
+                        <div className="project-ascii-mat relative border-b border-border p-2.5 sm:p-3">
+                          <span
+                            aria-hidden="true"
+                            className="project-ascii-corner project-ascii-corner-tl pointer-events-none absolute left-1.5 top-1 select-none"
+                          >
+                            +
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="project-ascii-corner project-ascii-corner-tr pointer-events-none absolute right-1.5 top-1 select-none"
+                          >
+                            +
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="project-ascii-corner project-ascii-corner-bl pointer-events-none absolute bottom-1 left-1.5 select-none"
+                          >
+                            +
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="project-ascii-corner project-ascii-corner-br pointer-events-none absolute bottom-1 right-1.5 select-none"
+                          >
+                            +
+                          </span>
+                          <div className="flex aspect-[16/10] flex-col justify-between rounded-[10px] border border-border/90 bg-background p-5 font-mono shadow-sm">
+                            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                              <span>{project.title} · cli / agent harness</span>
+                              <span className="text-brand-ink font-semibold">Rust + axum</span>
                             </div>
-                            <div className="text-brand-ink">
-                              ✓ adversarial guardrail test suite verified
+                            <div className="space-y-1.5 text-xs text-foreground">
+                              <div>$ tukang run --provider openrouter</div>
+                              <div className="text-muted-foreground">
+                                &gt; streaming workspace tool calls to browser terminal
+                              </div>
+                              <div className="text-brand-ink">
+                                ✓ adversarial guardrail test suite verified
+                              </div>
                             </div>
-                          </div>
-                          <div className="text-[11px] text-muted-foreground">
-                            {project.stack.join(" · ")}
+                            <div className="text-[11px] text-muted-foreground">
+                              {project.stack.join(" · ")}
+                            </div>
                           </div>
                         </div>
                       )}
@@ -362,10 +380,8 @@ export function ProjectsDirectory(): React.JSX.Element {
                           )}
                         </div>
 
-                        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                          <p className="font-mono text-[11px] text-muted-foreground">
-                            {project.stack.join(" · ")}
-                          </p>
+                        <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
+                          <ProjectStackRow stack={project.stack} />
                           <div className="flex items-center gap-4 text-xs">
                             {project.caseStudy && (
                               <Link href={project.caseStudy} className="pencil-link">

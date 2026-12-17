@@ -287,9 +287,68 @@
   .card-img-zoom {
     transition: transform 280ms var(--ease-out-strong);
   }
+
+  /* Observatory Matte Frame for project screenshots: quiet Bayer dot mat + corner ASCII reticles */
+  .project-card-frame {
+    transition:
+      transform 220ms var(--ease-out-strong),
+      border-color 200ms ease;
+  }
+  .project-ascii-mat {
+    background-color: oklch(var(--band));
+    background-image: radial-gradient(oklch(var(--foreground) / 0.12) 1px, transparent 1px);
+    background-size: 10px 10px;
+  }
+  .dark .project-ascii-mat {
+    background-color: oklch(var(--background));
+    background-image: radial-gradient(oklch(var(--foreground) / 0.11) 1px, transparent 1px);
+  }
+  .project-ascii-corner {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 11px;
+    line-height: 1;
+    color: oklch(var(--muted-foreground));
+    opacity: 0.42;
+    transition:
+      opacity 180ms ease,
+      color 180ms ease,
+      transform 200ms var(--ease-out-strong);
+  }
+  .project-glare-veil {
+    background-color: rgba(22, 21, 19, 0.08);
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+  .dark .project-glare-veil {
+    opacity: 1;
+  }
+
   @media (hover: hover) and (pointer: fine) {
     .group:hover .card-img-zoom {
       transform: scale(1.025);
+    }
+    .project-card-frame:hover {
+      transform: translateY(-2px);
+      border-color: oklch(var(--foreground) / 0.24);
+    }
+    .group:hover .project-ascii-corner {
+      opacity: 1;
+      color: oklch(var(--brand));
+    }
+    .group:hover .project-ascii-corner-tl {
+      transform: translate(-1px, -1px);
+    }
+    .group:hover .project-ascii-corner-tr {
+      transform: translate(1px, -1px);
+    }
+    .group:hover .project-ascii-corner-bl {
+      transform: translate(-1px, 1px);
+    }
+    .group:hover .project-ascii-corner-br {
+      transform: translate(1px, 1px);
+    }
+    .dark .group:hover .project-glare-veil {
+      opacity: 0;
     }
   }
 

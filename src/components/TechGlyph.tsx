@@ -109,11 +109,97 @@ export function TechGlyph({ name, className = "" }: TechGlyphProps): React.JSX.E
       )
 
     case "tauri":
+    case "tauri 2":
       return (
         <svg {...ICON_PROPS} className={cls}>
           <circle cx="5.7" cy="6" r="2.2" stroke="currentColor" strokeWidth="1.3" />
           <circle cx="10.3" cy="10" r="2.2" stroke="currentColor" strokeWidth="1.3" />
           <path d="M9.4 3.4c2.1.5 3.6 2.4 3.6 4.6M6.6 12.6C4.5 12.1 3 10.2 3 8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      )
+
+    case "svelte":
+    case "svelte 5":
+      return (
+        <svg {...ICON_PROPS} className={cls}>
+          <path d="M11.6 4.7c-.8-1.4-2.6-1.9-4.1-1.1L4.6 5.2c-1.1.6-1.6 2-.9 3.1.3.5.7.9 1.2 1.1-.6.8-.7 1.9-.2 2.8.8 1.4 2.6 1.9 4.1 1.1l2.9-1.6c1.1-.6 1.6-2 .9-3.1-.3-.5-.7-.9-1.2-1.1.6-.8.7-1.9.2-2.8Z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+        </svg>
+      )
+
+    case "mcp":
+      return (
+        <svg {...ICON_PROPS} className={cls}>
+          <circle cx="3.5" cy="4.5" r="1.4" stroke="currentColor" strokeWidth="1.25" />
+          <circle cx="3.5" cy="11.5" r="1.4" stroke="currentColor" strokeWidth="1.25" />
+          <circle cx="12.5" cy="8" r="1.4" stroke="currentColor" strokeWidth="1.25" />
+          <path d="M4.9 4.9 11.1 7.5M4.9 11.1 11.1 8.5M3.5 5.9v4.2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      )
+
+    case "claude api":
+      return (
+        <svg {...ICON_PROPS} className={cls}>
+          <path d="M8 2.4v11.2M2.4 8h11.2M4.1 4.1l7.8 7.8M11.9 4.1l-7.8 7.8" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+        </svg>
+      )
+
+    case "fastapi":
+      return (
+        <svg {...ICON_PROPS} className={cls}>
+          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.3" />
+          <path d="M8.7 4.4 5.9 8.4h2.2l-.8 3.2 2.8-4H7.9l.8-3.2Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+        </svg>
+      )
+
+    case "axum":
+      return (
+        <svg {...ICON_PROPS} className={cls}>
+          <path d="M8 2.3 13 5.2v5.6L8 13.7 3 10.8V5.2L8 2.3Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+          <path d="m5.8 10.2 2.2-4.6 2.2 4.6M6.6 8.8h2.8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )
+
+    case "vue.js":
+      return (
+        <svg {...ICON_PROPS} className={cls}>
+          <path d="M2.4 3.6 8 13.1l5.6-9.5h-2.4L8 9.1 4.8 3.6H2.4Z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+        </svg>
+      )
+
+    case "nuxt":
+      return (
+        <svg {...ICON_PROPS} className={cls}>
+          <path d="M2.2 12.2 6.6 4.6l4.4 7.6H2.2Z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+          <path d="M8.2 12.2 11 7.2l2.8 5H8.2Z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+        </svg>
+      )
+
+    case "express":
+      return (
+        <svg {...ICON_PROPS} className={cls}>
+          <path d="M3 5.5h5.2M3 8h4.2M3 10.5h5.2M10.2 6.2l3 4.3m0-4.3-3 4.3" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+        </svg>
+      )
+
+    case "docusaurus":
+      return (
+        <svg {...ICON_PROPS} className={cls}>
+          <path d="M3.2 3.4h4.2c1.1 0 1.8.6 2.1 1.4.3-.8 1-1.4 2.1-1.4h1.2v9.2h-1.8c-.9 0-1.5.4-1.5 1V4.8m0 8.8c0-.6-.6-1-1.5-1H3.2V3.4Z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+        </svg>
+      )
+
+    case "mdx":
+      return (
+        <svg {...ICON_PROPS} className={cls}>
+          <path d="M2.4 10.6V5.4l2.4 2.7 2.4-2.7v5.2M9.8 5.4l3.8 5.2m0-5.2-3.8 5.2" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )
+
+    case "webpack":
+      return (
+        <svg {...ICON_PROPS} className={cls}>
+          <path d="M8 2.2 13 5.1v5.8L8 13.8 3 10.9V5.1L8 2.2Z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+          <path d="M8 5.5 10.5 7v2.8L8 11.2 5.5 9.8V7L8 5.5Z" stroke="currentColor" strokeWidth="1.15" strokeLinejoin="round" />
         </svg>
       )
 
