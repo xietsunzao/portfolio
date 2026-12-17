@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { AsciiSkyOverlay } from "@/components/AsciiSkyOverlay"
 import { ClosingBanner } from "@/components/ClosingBanner"
+import { TechGlyph } from "@/components/TechGlyph"
 import {
   allExperience,
   backendStack,
@@ -258,6 +259,11 @@ export function HomeExperience(): React.JSX.Element {
   const [copied, setCopied] = useState<boolean>(false)
   const [faqCategory, setFaqCategory] = useState<FaqCategory>("All")
   const [openFaq, setOpenFaq] = useState<string | null>("scope")
+  const [expandedRoles, setExpandedRoles] = useState<Record<string, boolean>>({})
+
+  const toggleRoleStack = (roleKey: string) => {
+    setExpandedRoles((prev) => ({ ...prev, [roleKey]: !prev[roleKey] }))
+  }
 
   const ctaRef = useRef<HTMLDivElement>(null)
   const focusRef = useRef<HTMLDivElement>(null)
@@ -1221,20 +1227,22 @@ export function HomeExperience(): React.JSX.Element {
               </p>
             </div>
             <span className="font-mono text-xs tabular-nums text-muted-foreground">
-              2019 to Present · {allExperience.length} roles
+              2020 to Present · {allExperience.length} roles
             </span>
           </div>
 
           <ol className="relative mt-10 ml-1.5 border-l border-border pl-6 sm:pl-9">
             {allExperience.map((role, idx) => {
               const isCurrent = idx === 0
+              const roleKey = `${role.company}-${role.title}`
               const sentences = splitSentences(role.description)
-              const primaryStack = role.stack.slice(0, 6)
-              const overflowCount = role.stack.length - primaryStack.length
+              const isExpanded = Boolean(expandedRoles[roleKey])
+              const visibleStack = isExpanded ? role.stack : role.stack.slice(0, 6)
+              const overflowCount = role.stack.length - 6
               return (
                 <li
-                  key={`${role.company}-${role.title}`}
-                  className={`group relative grid gap-x-8 gap-y-3 border-t border-border py-7 transition-colors duration-150 first:border-t-0 first:pt-1 lg:grid-cols-[172px_minmax(0,1fr)_228px] lg:items-baseline ${
+                  key={roleKey}
+                  className={`group relative grid gap-x-8 gap-y-3 border-t border-border py-7 transition-colors duration-150 first:border-t-0 first:pt-1 lg:grid-cols-[164px_minmax(0,1fr)_252px] lg:items-baseline ${
                     isCurrent ? "pb-8" : ""
                   }`}
                 >
@@ -1299,23 +1307,36 @@ export function HomeExperience(): React.JSX.Element {
                     )}
                   </div>
 
-                  {/* Col 3: Quiet Inline Monochrome Stack Ledger */}
-                  <div
-                    className="flex flex-wrap gap-1.5 pt-1 lg:justify-end lg:pt-0"
-                    title={role.stack.join(", ")}
-                  >
-                    {primaryStack.map((tech) => (
+                  {/* Col 3: Quiet Inline Mini-Icon + Text Stack Ledger (Zero Pill Soup, Tap/Click +N Expand) */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1 lg:justify-end lg:pt-0">
+                    {visibleStack.map((tech, techIdx) => (
                       <span
                         key={tech}
-                        className="rounded-md border border-border/80 bg-secondary/50 px-2 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors duration-150 group-hover:border-border group-hover:text-foreground"
+                        className={`${
+                          techIdx >= 6 ? "stack-reveal " : ""
+                        }inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground transition-colors duration-150 group-hover:text-foreground`}
                       >
-                        {tech}
+                        <TechGlyph
+                          name={tech}
+                          className="opacity-70 transition-opacity duration-150 group-hover:opacity-100"
+                        />
+                        <span>{tech}</span>
                       </span>
                     ))}
                     {overflowCount > 0 && (
-                      <span className="px-1 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
-                        +{overflowCount}
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleRoleStack(roleKey)}
+                        aria-expanded={isExpanded}
+                        aria-label={
+                          isExpanded
+                            ? `Show fewer technologies for ${role.company}`
+                            : `Show ${overflowCount} more technologies for ${role.company}`
+                        }
+                        className="btn-press inline-flex min-h-6 touch-manipulation items-center rounded px-1.5 py-0.5 font-mono text-xs tabular-nums text-brand-ink hover:underline"
+                      >
+                        {isExpanded ? "less" : `+${overflowCount}`}
+                      </button>
                     )}
                   </div>
                 </li>
