@@ -1017,8 +1017,8 @@ export function HomeExperience(): React.JSX.Element {
             </h2>
             <p className="mt-4 max-w-[48ch] text-base leading-[1.6] text-muted-foreground">
               When core tools fail under production traffic, I trace the root cause and upstream the
-              fix. Six merged pull requests across NestJS, NestJS Swagger, go-redis, Laravel for
-              Rust, and nakama.
+              fix. Seven merged pull requests across NestJS, NestJS Swagger, NestJS Outbox, go-redis,
+              Laravel for Rust, and nakama.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <a
