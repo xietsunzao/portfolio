@@ -3,47 +3,95 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ThemeToggle } from "@/components/ThemeToggle"
+import { resumeUrl } from "@/data/portfolio"
 
-const links = [
-  { name: "Work", href: "/#work" },
+const navLinks = [
+  { name: "Systems", href: "/#systems" },
+  { name: "Pipeline", href: "/#pipeline" },
   { name: "Open Source", href: "/#open-source" },
-  { name: "About", href: "/#about" },
-  { name: "Contact", href: "/#contact" },
+  { name: "Projects", href: "/projects" },
+  { name: "FAQ", href: "/#faq" },
 ] as const
 
 export function Navbar(): React.JSX.Element {
   const pathname = usePathname()
-  // No scroll-spy on the home page; Work is marked only while inside the projects pages.
+  const isHome = pathname === "/"
   const inProjects = pathname.startsWith("/projects")
 
   return (
-    <header className="border-b border-border">
-      <div className="page-column flex items-center justify-between gap-4 py-1.5">
-        <Link href="/" className="flex items-center gap-2.5 py-2.5 font-bold">
-          {/* Small cut of the JM mark: heavier strokes hold up at 24px. */}
-          <svg viewBox="32 40 192 176" fill="currentColor" aria-hidden="true" className="hidden h-6 w-auto min-[400px]:block">
-            <path d="M32 132H68V180H96V40H138L160 104L182 40H224V216H188V124L172 168H148L132 124V216H32Z" />
-          </svg>
-          <span>Jefri Maruli</span>
+    <header
+      className={
+        isHome
+          ? "absolute inset-x-0 top-0 z-30"
+          : "sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md"
+      }
+    >
+      <div className="page-column flex h-16 items-center justify-between gap-3 sm:h-[72px]">
+        <Link
+          href="/"
+          className="btn-press flex shrink-0 items-center gap-2.5 whitespace-nowrap py-1"
+        >
+          <span
+            aria-hidden="true"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] bg-foreground text-xs font-bold tracking-tight text-background"
+          >
+            JM
+          </span>
+          <span className="text-[15px] font-bold tracking-[-0.015em] text-foreground">
+            Jefri Maruli
+          </span>
         </Link>
-        <nav aria-label="Main">
-          <ul className="flex items-center gap-x-4 sm:gap-x-8">
-            {links.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  aria-current={link.name === "Work" && inProjects ? "true" : undefined}
-                  className="nav-link"
-                >
-                  {link.name}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <ThemeToggle />
-            </li>
+
+        <nav aria-label="Main" className="hidden md:block">
+          <ul className="flex items-center gap-7 text-sm font-medium">
+            {navLinks.map((link) => {
+              const isCurrent = link.href === "/projects" && inProjects
+              return (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    aria-current={isCurrent ? "page" : undefined}
+                    className="nav-link"
+                  >
+                    {link.name}
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
         </nav>
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          <Link
+            href={inProjects ? "/" : "/projects"}
+            className="btn-press inline-flex h-8 items-center whitespace-nowrap rounded-full border border-border bg-background/75 px-2.5 text-xs font-medium text-foreground backdrop-blur-sm md:hidden"
+          >
+            {inProjects ? "Home" : "Projects"}
+          </Link>
+          <ThemeToggle />
+          <a
+            href={resumeUrl}
+            className="btn-press inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 sm:h-9 sm:px-4 sm:text-sm"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+              className="hidden sm:inline-block"
+            >
+              <path
+                d="M8 2.5V10.5M8 10.5L4.75 7.25M8 10.5L11.25 7.25M3 13H13"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>Resume</span>
+          </a>
+        </div>
       </div>
     </header>
   )
