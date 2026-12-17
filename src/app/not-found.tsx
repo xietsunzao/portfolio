@@ -44,7 +44,7 @@ export default function NotFound(): React.JSX.Element {
         />
       </div>
 
-      <AsciiSkyOverlay compact />
+      <AsciiSkyOverlay scene="pier" />
 
       <div className="relative z-10 mx-auto max-w-[540px] px-5 py-20 text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/85 px-3.5 py-1 font-mono text-xs font-semibold tabular-nums text-foreground backdrop-blur-sm">

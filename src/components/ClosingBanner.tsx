@@ -57,7 +57,7 @@ export function ClosingBanner({
         />
       </div>
 
-      <AsciiSkyOverlay compact />
+      <AsciiSkyOverlay scene="pier" />
 
       <div className="relative z-10 mx-auto max-w-[600px] px-5 py-24 text-center sm:py-28">
         <h2 className="text-balance text-[clamp(2rem,4vw,3.1rem)] font-bold leading-[1.06] tracking-[-0.035em]">
@@ -75,7 +75,7 @@ export function ClosingBanner({
           </a>
           <a
             href={resumeUrl}
-            className="btn-press inline-flex min-h-12 items-center rounded-full border border-border bg-background/85 px-6 py-3 text-sm font-semibold text-foreground backdrop-blur-sm hover:border-foreground/40"
+            className="btn-press inline-flex min-h-12 items-center rounded-full border border-foreground/25 bg-background/95 px-6 py-3 text-sm font-semibold text-foreground shadow-sm hover:border-foreground/50 hover:bg-background"
           >
             Resume PDF
           </a>

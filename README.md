@@ -27,9 +27,9 @@ Key project files:
 
 ## Anti-Slop UI Standard (Mandatory for Future UI Refines & Refactors)
 
-Every future UI update, section addition, or visual refactor in this repository **must** follow the 5-skill anti-slop workflow installed globally across all Antigravity profiles. Do not improvise generic SaaS/AI layouts or bypass the verification gates below.
+Every future UI update, section addition, or visual refactor in this repository **must** follow the 6-skill anti-slop workflow installed globally across all Antigravity profiles. Do not improvise generic SaaS/AI layouts or bypass the verification gates below.
 
-### 1. Required 5-Skill Stack & Responsibilities
+### 1. Required 6-Skill Stack & Responsibilities
 
 | # | Skill Pack | Installed Skill(s) | Responsibility in UI Refines & Refactors |
 | --- | --- | --- | --- |
@@ -38,6 +38,7 @@ Every future UI update, section addition, or visual refactor in this repository 
 | 3 | **Impeccable** (`pbakaus/impeccable`) | `impeccable` (`v4.13.16`, engine `0.1.51`) | Design critique, contrast/craft floor auditing, `DESIGN.md` token enforcement, and **mandatory static anti-slop detection** (`impeccable detect --json --changed` must return `[]`). |
 | 4 | **Taste Skill** (`Leonxlnx/taste-skill`) | `design-taste-frontend` (`v2.5.1`) | Enforce editorial visual hierarchy, equal column edges (`max-w-[1152px]`), plain specific copy, bespoke visual craft (distinct top vs bottom horizons), and zero generic AI landing-page tropes. |
 | 5 | **Emil Design Engineering** (`emilkowalski/skills`) | 22 skills (`emil-design-eng`, `prototype`, `animate`, `review-animations`, `improve-animations`, `remove-animations`, `choreograph`, `fix-layout-shift`, `interrupt-ui`, `break-ui`, `mobile-native`, `apple-design`, `gestures`, etc.) | Govern every animation, micro-interaction, prototype exploration, and touch/mobile detail: GPU-only properties, custom `cubic-bezier(0.23, 1, 0.32, 1)`, interruptibility, hover pointer gating, layout-shift prevention, and worst-case data stress testing. |
+| 6 | **PrettySites Web Builder** (`prettysites/web-builder`) | `prettysites-web-builder` | Reference library for motion-led landing craft (`depth-and-interaction.md`, `type-and-text-motion.md`, `scroll.md`, `surfaces-and-buttons.md`, `3d-and-webgl.md`) and live pointer-driven atmosphere choreography. |
 
 ---
 

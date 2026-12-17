@@ -113,7 +113,7 @@ export function ProjectsDirectory(): React.JSX.Element {
           />
         </div>
 
-        <AsciiSkyOverlay compact className="opacity-45" />
+        <AsciiSkyOverlay scene="ambient" className="opacity-45" />
 
         <div className="page-column relative z-10 py-14 sm:py-16">
           <Link
