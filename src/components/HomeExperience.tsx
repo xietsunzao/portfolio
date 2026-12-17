@@ -178,31 +178,61 @@ function resolveQuery(input: string, focus: FocusMode): PromptAnswer {
 function SignalNodeMark(): React.JSX.Element {
   return (
     <svg
-      width="84"
-      height="46"
-      viewBox="0 0 84 46"
+      width="88"
+      height="50"
+      viewBox="0 0 84 48"
       fill="none"
+      shapeRendering="crispEdges"
       aria-hidden="true"
-      style={{ imageRendering: "pixelated" }}
     >
-      <rect x="6" y="10" width="3" height="3" className="fill-brand" />
-      <rect x="75" y="8" width="3" height="3" className="fill-brand" />
-      <rect x="71" y="14" width="2" height="2" className="fill-foreground/50" />
-      <rect x="12" y="21" width="10" height="3" className="fill-foreground/45" />
-      <rect x="16" y="26" width="6" height="3" className="fill-foreground/30" />
-      <rect x="62" y="21" width="10" height="3" className="fill-foreground/45" />
-      <rect x="62" y="26" width="6" height="3" className="fill-foreground/30" />
-      <rect x="25" y="9" width="34" height="26" className="fill-foreground" />
-      <rect x="28" y="12" width="28" height="20" className="fill-background" />
-      <path
-        d="M30 22 H36 L39 15 L43 28 L46 19 L49 22 H54"
-        className="stroke-brand"
-        strokeWidth="2.4"
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-      />
-      <rect x="33" y="35" width="5" height="4" className="fill-foreground/70" />
-      <rect x="46" y="35" width="5" height="4" className="fill-foreground/70" />
+      {/* Floating quantized pixel sparkles */}
+      <g className="signal-spark-a">
+        <rect x="6" y="8" width="3" height="3" className="fill-brand" />
+        <rect x="7" y="6" width="1" height="7" className="fill-brand" />
+        <rect x="4" y="9" width="7" height="1" className="fill-brand" />
+      </g>
+      <g className="signal-spark-b">
+        <rect x="74" y="7" width="3" height="3" className="fill-brand" />
+        <rect x="70" y="14" width="2" height="2" className="fill-foreground/60" />
+      </g>
+
+      {/* Hover-bobbing flying telemetry core with quantized flapping wings */}
+      <g className="signal-flight">
+        {/* Left pixel wing (flaps 4 discrete steps) */}
+        <g className="signal-wing-l">
+          <rect x="10" y="19" width="13" height="3" className="fill-foreground/65" />
+          <rect x="14" y="23" width="9" height="3" className="fill-foreground/45" />
+          <rect x="18" y="27" width="5" height="2" className="fill-brand/80" />
+        </g>
+
+        {/* Right pixel wing (flaps 4 discrete steps) */}
+        <g className="signal-wing-r">
+          <rect x="61" y="19" width="13" height="3" className="fill-foreground/65" />
+          <rect x="61" y="23" width="9" height="3" className="fill-foreground/45" />
+          <rect x="61" y="27" width="5" height="2" className="fill-brand/80" />
+        </g>
+
+        {/* Tiny pixel telemetry antenna on top of chassis */}
+        <rect x="41" y="4" width="2" height="4" className="fill-foreground/75" />
+        <rect x="40" y="2" width="4" height="2" className="signal-ecg-pulse fill-brand" />
+
+        {/* Telemetry monitor chassis */}
+        <rect x="25" y="9" width="34" height="26" className="fill-foreground" />
+        <rect x="28" y="12" width="28" height="20" className="fill-background" />
+
+        {/* Crisp live vermilion ECG waveform */}
+        <path
+          d="M30 22 H36 L39 15 L43 28 L46 19 L49 22 H54"
+          className="signal-ecg-pulse stroke-brand"
+          strokeWidth="2.4"
+          strokeLinecap="square"
+          strokeLinejoin="miter"
+        />
+
+        {/* Stabilizer feet */}
+        <rect x="33" y="35" width="5" height="4" className="fill-foreground/75" />
+        <rect x="46" y="35" width="5" height="4" className="fill-foreground/75" />
+      </g>
     </svg>
   )
 }
@@ -332,7 +362,7 @@ export function HomeExperience(): React.JSX.Element {
             <span className="relative inline-block font-semibold text-foreground">
               running
               <svg
-                className="absolute -bottom-1 left-0 h-[6px] w-full text-brand"
+                className="hero-running-line absolute -bottom-1 left-0 h-[6px] w-full text-brand"
                 viewBox="0 0 64 6"
                 fill="none"
                 preserveAspectRatio="none"
@@ -346,7 +376,7 @@ export function HomeExperience(): React.JSX.Element {
                 />
               </svg>
               <svg
-                className="absolute -right-2.5 -top-1.5 h-2.5 w-2.5 text-brand"
+                className="hero-running-spark absolute -right-2.5 -top-1.5 h-2.5 w-2.5 text-brand"
                 viewBox="0 0 8 8"
                 fill="none"
                 aria-hidden="true"
@@ -614,7 +644,22 @@ export function HomeExperience(): React.JSX.Element {
             className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hover:underline hover:decoration-brand hover:decoration-2 hover:underline-offset-4"
           >
             <span>Explore 11 shipped projects</span>
-            <span aria-hidden="true">↗</span>
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+              className="shrink-0"
+            >
+              <path
+                d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </Link>
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
             {STACK_STRIP.map((tech) => (
