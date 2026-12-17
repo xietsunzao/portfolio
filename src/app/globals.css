@@ -5,45 +5,51 @@
 /* Bare "L C H" triplets: tailwind.config.ts wraps them in oklch() so opacity modifiers work. */
 @layer base {
   :root {
-    --background: 0.975 0.007 90;
-    --foreground: 0.25 0.01 90;
-    --card: 0.975 0.007 90;
-    --card-foreground: 0.25 0.01 90;
-    --popover: 0.975 0.007 90;
-    --popover-foreground: 0.25 0.01 90;
-    --primary: 0.25 0.01 90;
-    --primary-foreground: 0.975 0.007 90;
-    --secondary: 0.94 0.008 90;
-    --secondary-foreground: 0.25 0.01 90;
-    --muted: 0.94 0.008 90;
-    --muted-foreground: 0.47 0.01 90;
-    --accent: 0.94 0.008 90;
-    --accent-foreground: 0.25 0.01 90;
-    --border: 0.84 0.01 90;
-    --input: 0.84 0.01 90;
-    --ring: 0.6 0.19 35;
-    --brand: 0.6 0.19 35;
-    --radius: 0rem;
+    --background: 0.972 0.008 90;
+    --foreground: 0.235 0.008 85;
+    --card: 0.972 0.008 90;
+    --card-foreground: 0.235 0.008 85;
+    --popover: 0.946 0.009 88;
+    --popover-foreground: 0.235 0.008 85;
+    --primary: 0.235 0.008 85;
+    --primary-foreground: 0.972 0.008 90;
+    --secondary: 0.945 0.009 88;
+    --secondary-foreground: 0.235 0.008 85;
+    --muted: 0.945 0.009 88;
+    --muted-foreground: 0.46 0.01 85;
+    --accent: 0.945 0.009 88;
+    --accent-foreground: 0.235 0.008 85;
+    --border: 0.855 0.01 88;
+    --input: 0.855 0.01 88;
+    --ring: 0.59 0.18 35;
+    --brand: 0.59 0.18 35;
+    --brand-ink: 0.48 0.17 34;
+    --band: 0.954 0.008 88;
+    --radius: 0.75rem;
+    --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
   }
   .dark {
-    --background: 0.2 0.008 90;
-    --foreground: 0.93 0.008 90;
-    --card: 0.2 0.008 90;
-    --card-foreground: 0.93 0.008 90;
-    --popover: 0.2 0.008 90;
-    --popover-foreground: 0.93 0.008 90;
-    --primary: 0.93 0.008 90;
-    --primary-foreground: 0.2 0.008 90;
-    --secondary: 0.25 0.008 90;
-    --secondary-foreground: 0.93 0.008 90;
-    --muted: 0.25 0.008 90;
-    --muted-foreground: 0.72 0.01 90;
-    --accent: 0.25 0.008 90;
-    --accent-foreground: 0.93 0.008 90;
-    --border: 0.34 0.008 90;
-    --input: 0.34 0.008 90;
-    --ring: 0.7 0.17 38;
-    --brand: 0.7 0.17 38;
+    --background: 0.195 0.005 85;
+    --foreground: 0.935 0.008 90;
+    --card: 0.195 0.005 85;
+    --card-foreground: 0.935 0.008 90;
+    --popover: 0.232 0.005 85;
+    --popover-foreground: 0.935 0.008 90;
+    --primary: 0.935 0.008 90;
+    --primary-foreground: 0.195 0.005 85;
+    --secondary: 0.232 0.005 85;
+    --secondary-foreground: 0.935 0.008 90;
+    --muted: 0.232 0.005 85;
+    --muted-foreground: 0.71 0.01 85;
+    --accent: 0.232 0.005 85;
+    --accent-foreground: 0.935 0.008 90;
+    --border: 0.305 0.006 85;
+    --input: 0.305 0.006 85;
+    --ring: 0.68 0.17 36;
+    --brand: 0.68 0.17 36;
+    --brand-ink: 0.72 0.16 36;
+    --band: 0.212 0.005 85;
   }
 }
 
@@ -54,84 +60,192 @@
   body {
     @apply bg-background text-foreground;
   }
-  /* Vermilion fails 4.5:1 as light-mode text but clears the 3:1 minimum for a focus mark. */
+  ::selection {
+    background: oklch(var(--brand));
+    color: oklch(0.975 0.007 90);
+  }
+  /* Vermilion clears the 3:1 non-text contrast minimum for focus rings in both themes. */
   :focus-visible {
     outline: 2px solid oklch(var(--ring));
     outline-offset: 2px;
   }
 }
 
+@keyframes signal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes signal-packet {
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+
 @layer components {
-  /* Header, sections and footer share one column so their edges line up. */
+  /* Header, page sections, and footer share one disciplined column rail. */
   .page-column {
     margin-inline: auto;
-    max-width: 80rem;
-    padding-inline: clamp(20px, 5vw, 72px);
+    max-width: 72rem;
+    padding-inline: clamp(20px, 4vw, 32px);
   }
 
-  .spine {
-    --spine-pad: clamp(26px, 4vw, 56px);
-    padding-left: var(--spine-pad);
-    border-left: 1px solid oklch(var(--border));
+  .surface-band {
+    background-color: oklch(var(--band));
   }
-  /* Both markers are offset so their centres land on the 1px spine line. */
-  .spine-node,
-  .spine-tick {
-    position: relative;
+
+  /* High-contrast vermilion ink for small text (>=5.3:1 on Paper Light, >=6.8:1 on Warm Charcoal). */
+  .text-brand-ink {
+    color: oklch(var(--brand-ink));
   }
-  .spine-node::before {
-    content: "";
+
+  /* Emil Kowalski tactile button press and specific-property transitions. */
+  .btn-press {
+    transition:
+      transform 160ms var(--ease-out-strong),
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      opacity 160ms ease;
+  }
+  .btn-press:active {
+    transform: scale(0.97);
+  }
+
+  /* Tactile pill switch toggle (Paper Light left <-> Dark Charcoal right, zero SSR flicker). */
+  .theme-switch {
+    --switch-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    transition:
+      border-color 220ms ease,
+      background-color 360ms var(--switch-ease);
+  }
+  .theme-switch-thumb {
+    transform: translateX(0);
+    transition:
+      transform 380ms var(--switch-ease),
+      background-color 320ms ease,
+      color 320ms ease;
+  }
+  .dark .theme-switch-thumb {
+    transform: translateX(20px);
+  }
+  @media (min-width: 640px) {
+    .dark .theme-switch-thumb {
+      transform: translateX(26px);
+    }
+  }
+  .theme-switch:active .theme-switch-thumb {
+    transform: translateX(0) scale(0.92);
+  }
+  .dark .theme-switch:active .theme-switch-thumb {
+    transform: translateX(20px) scale(0.92);
+  }
+  @media (min-width: 640px) {
+    .dark .theme-switch:active .theme-switch-thumb {
+      transform: translateX(26px) scale(0.92);
+    }
+  }
+
+  .theme-toggle-icon {
     position: absolute;
-    left: calc(-1 * var(--spine-pad) - 7px);
-    top: 0.32em;
-    width: 13px;
-    height: 13px;
-    background: oklch(var(--background));
-    border: 2px solid oklch(var(--foreground));
+    transition:
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 220ms ease;
   }
-  .spine-tick::before {
-    content: "";
-    position: absolute;
-    left: calc(-1 * var(--spine-pad) - 4px);
-    top: 0.5em;
-    width: 7px;
-    height: 7px;
-    background: oklch(var(--foreground));
+  /* Thumb icons: Sun active in Paper Light, Moon active in Dark Charcoal */
+  .theme-toggle-sun {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  .theme-toggle-moon {
+    opacity: 0;
+    transform: scale(0.6) rotate(-45deg);
+  }
+  .dark .theme-toggle-sun {
+    opacity: 0;
+    transform: scale(0.6) rotate(45deg);
+  }
+  .dark .theme-toggle-moon {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+
+  /* Fallback crossfade for pixel-art scenes on browsers without View Transitions API. */
+  html.theme-transitioning .scene-layer {
+    transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .card-img-zoom {
+    transition: transform 280ms var(--ease-out-strong);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .group:hover .card-img-zoom {
+      transform: scale(1.025);
+    }
+  }
+
+  .signal-enter {
+    animation: signal-enter 260ms var(--ease-out-strong) both;
+  }
+  .signal-enter-d1 {
+    animation: signal-enter 260ms var(--ease-out-strong) 45ms both;
+  }
+  .signal-enter-d2 {
+    animation: signal-enter 260ms var(--ease-out-strong) 90ms both;
+  }
+  .signal-enter-d3 {
+    animation: signal-enter 260ms var(--ease-out-strong) 135ms both;
+  }
+
+  .signal-flow-line {
+    stroke-dasharray: 0.1 60;
+    stroke-linecap: round;
+    animation: signal-packet 1.1s linear infinite;
+  }
+  .signal-flow-paused {
+    animation-play-state: paused;
   }
 
   .display-heading {
-    @apply text-balance text-[clamp(2.2rem,4.6vw,4.4rem)] font-bold leading-[1.03] tracking-[-0.025em];
-  }
-  /* Home page only: the 38-character line takes two lines at 1440. */
-  .hero-heading {
-    @apply text-balance text-[clamp(2.25rem,9.6vw,8rem)] font-bold leading-[0.96] tracking-[-0.035em];
+    @apply text-balance text-[clamp(2.15rem,4.4vw,3.6rem)] font-bold leading-[1.05] tracking-[-0.03em];
   }
   .section-heading {
-    @apply mb-8 text-[clamp(1.6rem,2.8vw,2.4rem)] font-bold leading-[1.1] tracking-[-0.015em];
+    @apply text-balance text-[clamp(1.75rem,3vw,2.45rem)] font-bold leading-[1.1] tracking-[-0.025em];
   }
 
-  /* Dates, stacks and the line above a title, in the text face, since mono stays inside diagrams. */
   .meta-label {
     @apply text-[0.875rem] leading-snug text-muted-foreground;
   }
 
   .pencil-link {
     display: inline-block;
-    padding-block: 8px 2px;
+    padding-block: 6px 2px;
     font-weight: 600;
     border-bottom: 2px solid oklch(var(--brand));
+    transition:
+      border-color 160ms ease,
+      color 160ms ease;
   }
-  .pencil-link:hover {
-    border-color: oklch(var(--foreground));
+  @media (hover: hover) and (pointer: fine) {
+    .pencil-link:hover {
+      border-color: oklch(var(--foreground));
+    }
   }
 
   .nav-link {
     display: inline-block;
-    padding-block: 10px;
+    padding-block: 6px;
     color: oklch(var(--muted-foreground));
     text-decoration-color: oklch(var(--brand));
     text-decoration-thickness: 2px;
     text-underline-offset: 6px;
+    transition: color 160ms ease;
   }
   .nav-link:hover,
   .nav-link[aria-current] {
@@ -140,7 +254,43 @@
   }
 }
 
-/* !important so it beats class-level durations and inline transition styles. */
+/* Smooth native View Transition reveal expanding from the theme toggle switch.
+ * pointer-events: none keeps the switch and page 100% interruptible mid-transition. */
+::view-transition,
+::view-transition-group(root),
+::view-transition-image-pair(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* Fallback smooth color interpolation on browsers without View Transitions API. */
+html.theme-transitioning,
+html.theme-transitioning body,
+html.theme-transitioning header,
+html.theme-transitioning section,
+html.theme-transitioning article,
+html.theme-transitioning footer,
+html.theme-transitioning button,
+html.theme-transitioning a {
+  transition:
+    background-color 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* !important so reduced-motion preference beats utility durations and inline styles. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
@@ -152,5 +302,17 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
+  }
+  .signal-enter,
+  .signal-enter-d1,
+  .signal-enter-d2,
+  .signal-enter-d3 {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .signal-flow-line {
+    animation: none !important;
+    stroke-dasharray: none;
   }
 }

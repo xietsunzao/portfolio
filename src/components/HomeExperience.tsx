@@ -1,0 +1,1389 @@
+"use client"
+
+import Image from "next/image"
+import Link from "next/link"
+import { useEffect, useRef, useState } from "react"
+import { AsciiSkyOverlay } from "@/components/AsciiSkyOverlay"
+import { ClosingBanner } from "@/components/ClosingBanner"
+import {
+  allExperience,
+  backendStack,
+  contractRole,
+  currentRole,
+  dalfinRole,
+  emailAddress,
+  faqItems,
+  githubUrl,
+  linkedinUrl,
+  openSourceItems,
+  ossSnippets,
+  resumeUrl,
+  showcaseProjects,
+  stenellaFacts,
+  telemetryNodes,
+} from "@/data/portfolio"
+
+type ShowcaseId = "icu" | "routing" | "drift" | "simbg"
+type RouteMode = "off" | "shadow" | "primary"
+type FocusMode = "systems" | "oss" | "career"
+type FaqCategory = "All" | "Backend" | "Rollout" | "Working together"
+
+interface PromptAnswer {
+  title: string
+  badge: string
+  summary: string
+  bullets: readonly string[]
+  ctaLabel: string
+  ctaHref: string
+}
+
+const FOCUS_MODES: ReadonlyArray<{ id: FocusMode; label: string; desc: string }> = [
+  { id: "systems", label: "Systems", desc: "ICU telemetry, Go gRPC & Rust architecture" },
+  { id: "oss", label: "Open Source", desc: "Merged fixes in NestJS, go-redis & Laravel Rust" },
+  { id: "career", label: "Career", desc: "7 years across healthcare, gaming & ministry APIs" },
+]
+
+const QUICK_CHIPS = [
+  {
+    id: "icu",
+    label: "ICU telemetry",
+    query: "How does your on-premises ICU telemetry pipeline handle bedside vitals?",
+  },
+  {
+    id: "go-rust",
+    label: "Go gRPC & Rust",
+    query: "Tell me about the 11 Go gRPC microservices and Rust tools you built.",
+  },
+  {
+    id: "oss",
+    label: "Open source PRs",
+    query: "Which open source bugs did you fix and get merged upstream?",
+  },
+  {
+    id: "simrs",
+    label: "Hospital rollout",
+    query: "How do hospital IT teams deploy Stenella and sync with SIMRS?",
+  },
+] as const
+
+const SHOWCASE_TABS: ReadonlyArray<{
+  id: ShowcaseId
+  title: string
+  desc: string
+}> = [
+  {
+    id: "icu",
+    title: "ICU telemetry pipeline",
+    desc: "Inspect every hop from bedside monitor to transactional inbox, TimescaleDB, and per-bed WebSocket feed.",
+  },
+  {
+    id: "routing",
+    title: "Zero-downtime Bed 4 cutover",
+    desc: "Toggle Off, Shadow, and Primary routing per device so hospitals migrate without nurses losing the screen.",
+  },
+  {
+    id: "drift",
+    title: "Drift desktop AI studio",
+    desc: "Rust + Tauri 2 + Svelte 5 studio driving multi-agent vector art through a 7-tool MCP server (65% to 87% approval).",
+  },
+  {
+    id: "simbg",
+    title: "SIMBG national permit APIs",
+    desc: "Three years building licensing exchange APIs between Indonesia's Ministry of Public Works and the national OSS.",
+  },
+]
+
+const STACK_STRIP = [
+  "NestJS & TypeScript",
+  "Go & gRPC",
+  "Rust & Tokio",
+  "TimescaleDB",
+  "React & Next.js",
+  "Svelte 5",
+] as const
+
+function resolveQuery(input: string, focus: FocusMode): PromptAnswer {
+  const q = input.toLowerCase()
+  const isOss =
+    /\b(oss|open[\s-]?source|prs?|pull requests?|nestjs|go-redis|redis|nakama|laravel)\b/.test(q)
+  const isGoRust =
+    /\b(go|grpc|protobuf|rust|tokio|wallet|drift|tukang|mcp|microservices?)\b/.test(q)
+  const isSimrs =
+    /\b(simrs|hospital|rollout|installer|pilot|career|experience|resume)\b/.test(q)
+  const isIcu =
+    /\b(icu|telemetry|vitals|bedside|webhook|timescaledb|skip locked|bed 4|stenella|dalfin)\b/.test(
+      q,
+    )
+
+  if (isOss || (focus === "oss" && !isIcu && !isGoRust && !isSimrs)) {
+    return {
+      title: "6 Merged Upstream Open-Source PRs",
+      badge: "NestJS · go-redis · Laravel Rust · nakama",
+      summary:
+        "Production bugs diagnosed in real systems and fixed upstream across core TypeScript, Go, and Rust libraries.",
+      bullets: [
+        "NestJS #18874: Fixed async gRPC client-streaming handlers hanging forever by draining the request buffer on subscribe.",
+        "go-redis #4554 & #4530: Added SentinelOnConnect option and fixed fractional blocking pop timeouts (BLPOP / BZPOPMIN).",
+        "Laravel Rust #912 & nakama #653: Fixed search:import dropping 700/1,200 rows and closed a tool RCE hole via subprocess env allowlist.",
+      ],
+      ctaLabel: "Jump to Open Source code",
+      ctaHref: "#open-source",
+    }
+  }
+  if (isGoRust && !isIcu) {
+    return {
+      title: "Go gRPC Microservices & Rust Systems",
+      badge: "Not Boring Company · Stenella Care · Drift",
+      summary:
+        "Built 11 real-time Go microservices over gRPC/Protobuf alongside production Rust installers, CLI tooling, and MCP servers.",
+      bullets: [
+        "11 Go microservices owning auth, user, social, and multiplayer game state over gRPC and Protocol Buffers.",
+        "Rust + Tokio wallet automation bots handling secp256k1 keys and BIP39/BIP32 derivation.",
+        "Cross-platform Rust + Tauri desktop installer & Linux CLI deploying Stenella across hospital servers, plus Drift (7-tool Rust MCP server).",
+      ],
+      ctaLabel: "Inspect shipped projects",
+      ctaHref: "#projects",
+    }
+  }
+  if ((isSimrs && !isIcu) || (focus === "career" && !isIcu && !isGoRust)) {
+    return {
+      title: "On-Premises Hospital Rollout & SIMRS",
+      badge: "Stenella Care · 4 Hospitals",
+      summary:
+        "Deploying and integrating on-premises ICU monitoring directly inside hospital LANs where patient data cannot leave the building.",
+      bullets: [
+        "1,221 / 1,221 SIMRS uploads accepted in a 1-week public hospital pilot (vitals + HMAC-signed chart links every 5 minutes).",
+        "First 2-bed ICU pilot logged over 1 million device readings in 2 weeks using the Rust desktop installer.",
+        "Cloud licensing with a 30-day offline grace period so network outages never interrupt patient monitoring.",
+      ],
+      ctaLabel: "Read full ICU case study",
+      ctaHref: "/projects/dalfin-stenella",
+    }
+  }
+  return {
+    title: "Real-Time ICU Telemetry Architecture",
+    badge: "Dalfin HealthCare · Stenella",
+    summary:
+      "Fault-tolerant webhook ingestion and per-bed WebSocket streaming designed for zero-downtime migration off a legacy telemetry service.",
+    bullets: [
+      "Transactional inbox in PostgreSQL claimed with FOR UPDATE SKIP LOCKED, retry backoff, and idempotent alarm deduplication.",
+      "Per-minute vitals written to TimescaleDB with an 85% automated test coverage gate enforced on every pull request.",
+      "Per-device Off, Shadow, and Primary cutover routing so hospitals migrate one ICU bed at a time without nurses losing the screen.",
+    ],
+    ctaLabel: "Try live Bed-4 switch below",
+    ctaHref: "#systems",
+  }
+}
+
+function SignalNodeMark(): React.JSX.Element {
+  return (
+    <svg
+      width="84"
+      height="46"
+      viewBox="0 0 84 46"
+      fill="none"
+      aria-hidden="true"
+      style={{ imageRendering: "pixelated" }}
+    >
+      <rect x="6" y="10" width="3" height="3" className="fill-brand" />
+      <rect x="75" y="8" width="3" height="3" className="fill-brand" />
+      <rect x="71" y="14" width="2" height="2" className="fill-foreground/50" />
+      <rect x="12" y="21" width="10" height="3" className="fill-foreground/45" />
+      <rect x="16" y="26" width="6" height="3" className="fill-foreground/30" />
+      <rect x="62" y="21" width="10" height="3" className="fill-foreground/45" />
+      <rect x="62" y="26" width="6" height="3" className="fill-foreground/30" />
+      <rect x="25" y="9" width="34" height="26" className="fill-foreground" />
+      <rect x="28" y="12" width="28" height="20" className="fill-background" />
+      <path
+        d="M30 22 H36 L39 15 L43 28 L46 19 L49 22 H54"
+        className="stroke-brand"
+        strokeWidth="2.4"
+        strokeLinecap="square"
+        strokeLinejoin="miter"
+      />
+      <rect x="33" y="35" width="5" height="4" className="fill-foreground/70" />
+      <rect x="46" y="35" width="5" height="4" className="fill-foreground/70" />
+    </svg>
+  )
+}
+
+function splitSentences(text: string): string[] {
+  return text
+    .split(/(?<=\.)\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+export function HomeExperience(): React.JSX.Element {
+  const [ctaMenuOpen, setCtaMenuOpen] = useState<boolean>(false)
+  const [focusMenuOpen, setFocusMenuOpen] = useState<boolean>(false)
+  const [focusMode, setFocusMode] = useState<FocusMode>("systems")
+  const [query, setQuery] = useState<string>("")
+  const [answer, setAnswer] = useState<PromptAnswer | null>(null)
+  const [activeShowcase, setActiveShowcase] = useState<ShowcaseId>("icu")
+  const [selectedNodeId, setSelectedNodeId] = useState<string>("inbox")
+  const [routeMode, setRouteMode] = useState<RouteMode>("shadow")
+  const [flowPaused, setFlowPaused] = useState<boolean>(false)
+  const [activeSnippet, setActiveSnippet] = useState<number>(0)
+  const [copied, setCopied] = useState<boolean>(false)
+  const [faqCategory, setFaqCategory] = useState<FaqCategory>("All")
+  const [openFaq, setOpenFaq] = useState<string | null>("scope")
+
+  const ctaRef = useRef<HTMLDivElement>(null)
+  const focusRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (ctaRef.current && !ctaRef.current.contains(e.target as Node)) setCtaMenuOpen(false)
+      if (focusRef.current && !focusRef.current.contains(e.target as Node)) setFocusMenuOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setCtaMenuOpen(false)
+        setFocusMenuOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", onDown)
+    document.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("mousedown", onDown)
+      document.removeEventListener("keydown", onKey)
+    }
+  }, [])
+
+  const submitQuery = (text: string) => {
+    const clean = text.trim()
+    if (!clean) {
+      inputRef.current?.focus()
+      return
+    }
+    setAnswer(resolveQuery(clean, focusMode))
+  }
+
+  const handleChipClick = (chip: (typeof QUICK_CHIPS)[number]) => {
+    setQuery(chip.query)
+    setAnswer(resolveQuery(chip.query, focusMode))
+  }
+
+  const handleCopySnippet = () => {
+    const snippet = ossSnippets[activeSnippet]
+    navigator.clipboard?.writeText(snippet.lines.join("\n")).catch(() => undefined)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1600)
+  }
+
+  const activeNode = telemetryNodes.find((n) => n.id === selectedNodeId) ?? telemetryNodes[2]
+  const currentFocus = FOCUS_MODES.find((m) => m.id === focusMode) ?? FOCUS_MODES[0]
+  const currentSnippet = ossSnippets[activeSnippet]
+  const visibleFaqs =
+    faqCategory === "All" ? faqItems : faqItems.filter((item) => item.category === faqCategory)
+
+  return (
+    <div className="bg-background text-foreground">
+      {/* 1. Coastal Cliff Observatory Pixel-Art Hero + Live Transparent ASCII Sky */}
+      <section id="top" className="relative overflow-hidden bg-background pt-16 sm:pt-[72px]">
+        <div className="pointer-events-none absolute inset-0">
+          <Image
+            src="/scenes/observatory-dark.jpg"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="scene-layer object-cover object-bottom opacity-0 dark:opacity-100"
+          />
+          <Image
+            src="/scenes/observatory-light.jpg"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="scene-layer object-cover object-bottom opacity-100 dark:opacity-0"
+          />
+          <div
+            className="scene-layer absolute inset-0 opacity-0 dark:opacity-100"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(22,21,19,0.52) 0%, rgba(22,21,19,0.14) 28%, rgba(22,21,19,0.16) 72%, rgba(22,21,19,0.68) 100%)",
+            }}
+          />
+          <div
+            className="scene-layer absolute inset-0 opacity-100 dark:opacity-0"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(247,245,240,0.48) 0%, rgba(247,245,240,0.12) 30%, rgba(247,245,240,0.12) 74%, rgba(247,245,240,0.62) 100%)",
+            }}
+          />
+        </div>
+
+        <AsciiSkyOverlay />
+
+        <div className="relative z-10 mx-auto flex min-h-[calc(100svh-72px)] max-w-[760px] flex-col items-center justify-center px-4 pb-20 pt-6 text-center sm:px-6 sm:pb-24 sm:pt-8">
+          <div className="signal-enter mb-4">
+            <SignalNodeMark />
+          </div>
+
+          <h1 className="signal-enter text-balance text-[clamp(2.55rem,5.6vw,4.9rem)] font-bold leading-[1.01] tracking-[-0.038em]">
+            Backend, end to end.
+          </h1>
+
+          <p className="signal-enter-d1 mt-4 max-w-[660px] text-balance text-[clamp(1rem,1.35vw,1.15rem)] leading-[1.55] text-muted-foreground">
+            ICU telemetry, Go gRPC microservices, and Rust tools. Built to stay{" "}
+            <span className="relative inline-block font-semibold text-foreground">
+              running
+              <svg
+                className="absolute -bottom-1 left-0 h-[6px] w-full text-brand"
+                viewBox="0 0 64 6"
+                fill="none"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M1 4.4C18 1.4 45 1.2 63 3.9"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <svg
+                className="absolute -right-2.5 -top-1.5 h-2.5 w-2.5 text-brand"
+                viewBox="0 0 8 8"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 0L4.9 3.1L8 4L4.9 4.9L4 8L3.1 4.9L0 4L3.1 3.1L4 0Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </span>{" "}
+            in production.
+          </p>
+
+          {/* Split Pill CTA (z-40 paints cleanly above frosted composer) */}
+          <div ref={ctaRef} className="signal-enter-d2 relative z-40 mt-7 inline-flex items-center">
+            <div className="inline-flex h-12 items-stretch overflow-hidden rounded-full bg-primary text-primary-foreground shadow-lg">
+              <Link
+                href="/projects/dalfin-stenella"
+                className="btn-press inline-flex items-center gap-2.5 whitespace-nowrap px-6 text-[15px] font-semibold hover:opacity-90"
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M3 4.5H13M3 8H10.5M3 11.5H8"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span>Read ICU Case Study</span>
+              </Link>
+              <span className="w-px bg-primary-foreground/25" aria-hidden="true" />
+              <button
+                type="button"
+                aria-label="More quick actions"
+                aria-expanded={ctaMenuOpen}
+                onClick={() => setCtaMenuOpen((o) => !o)}
+                className="btn-press inline-flex w-11 items-center justify-center hover:opacity-85"
+              >
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M4 6L8 10L12 6"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            {ctaMenuOpen && (
+              <div
+                role="menu"
+                style={{ transformOrigin: "top center" }}
+                className="absolute left-1/2 top-[calc(100%+10px)] z-50 w-56 -translate-x-1/2 rounded-[14px] border border-border bg-secondary p-1.5 text-left text-sm text-foreground shadow-2xl"
+              >
+                <a
+                  href={resumeUrl}
+                  role="menuitem"
+                  className="block rounded-[10px] px-3 py-2 font-medium transition-colors hover:bg-background"
+                >
+                  Download Resume (PDF)
+                </a>
+                <a
+                  href={githubUrl}
+                  role="menuitem"
+                  className="block rounded-[10px] px-3 py-2 font-medium transition-colors hover:bg-background"
+                >
+                  GitHub (@xietsunzao)
+                </a>
+                <a
+                  href={linkedinUrl}
+                  role="menuitem"
+                  className="block rounded-[10px] px-3 py-2 font-medium transition-colors hover:bg-background"
+                >
+                  LinkedIn Profile
+                </a>
+                <div className="my-1 h-px bg-border" />
+                <a
+                  href={`mailto:${emailAddress}`}
+                  role="menuitem"
+                  className="text-brand-ink block rounded-[10px] px-3 py-2 font-semibold transition-colors hover:bg-background"
+                >
+                  Email {emailAddress}
+                </a>
+              </div>
+            )}
+          </div>
+
+          {/* Interactive Portfolio Command Composer */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              submitQuery(query)
+            }}
+            className="signal-enter-d3 relative z-20 mt-8 w-full max-w-[680px] rounded-[20px] border border-border bg-background/90 p-4 text-left shadow-[0_18px_46px_rgba(0,0,0,0.22)] backdrop-blur-md"
+          >
+            <label htmlFor="portfolio-composer" className="sr-only">
+              Explore Jefri Maruli&apos;s engineering work
+            </label>
+            <textarea
+              id="portfolio-composer"
+              ref={inputRef}
+              rows={2}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault()
+                  submitQuery(query)
+                }
+              }}
+              placeholder="Ask about ICU telemetry, Go gRPC services, Rust tools, or open-source PRs..."
+              className="w-full resize-none bg-transparent text-[15px] leading-[1.45] text-foreground placeholder:text-muted-foreground/80 focus:outline-none sm:text-base"
+            />
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <div ref={focusRef} className="relative flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFocusMenuOpen((o) => !o)}
+                  aria-expanded={focusMenuOpen}
+                  className="btn-press inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-secondary px-3.5 text-xs font-semibold text-foreground"
+                >
+                  <span className="text-brand" aria-hidden="true">
+                    ✦
+                  </span>
+                  <span>{currentFocus.label}</span>
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M4 6L8 10L12 6"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </button>
+
+                {focusMenuOpen && (
+                  <div
+                    role="menu"
+                    style={{ transformOrigin: "top left" }}
+                    className="absolute left-0 top-[calc(100%+8px)] z-30 w-64 rounded-[14px] border border-border bg-secondary p-1.5 text-foreground shadow-2xl"
+                  >
+                    {FOCUS_MODES.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setFocusMode(m.id)
+                          setFocusMenuOpen(false)
+                        }}
+                        className={`block w-full rounded-[10px] px-3 py-2 text-left transition-colors ${
+                          focusMode === m.id ? "bg-background" : "hover:bg-background/60"
+                        }`}
+                      >
+                        <div className="text-xs font-semibold">{m.label}</div>
+                        <div className="text-[11px] text-muted-foreground">{m.desc}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <a
+                  href={githubUrl}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.38-2.22-.26-4.55-1.14-4.55-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.36 9.36 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.81 0 .27.18.59.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z" />
+                  </svg>
+                  <span className="hidden sm:inline">GitHub @xietsunzao</span>
+                  <span className="sm:hidden">GitHub</span>
+                </a>
+              </div>
+
+              <button
+                type="submit"
+                aria-label="Inspect engineering proof"
+                className="btn-press inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M8 12.5V3.5M8 3.5L4.25 7.25M8 3.5L11.75 7.25"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            {answer && (
+              <div
+                role="status"
+                className="mt-4 rounded-[14px] border border-border bg-secondary/75 p-4 text-left"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-foreground">{answer.title}</span>
+                  <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                    {answer.badge}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs leading-[1.55] text-muted-foreground">
+                  {answer.summary}
+                </p>
+                <ul className="mt-2.5 space-y-1.5 text-xs leading-[1.5] text-foreground">
+                  {answer.bullets.map((b) => (
+                    <li key={b} className="flex gap-2">
+                      <span className="text-brand" aria-hidden="true">
+                        ›
+                      </span>
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5">
+                  {answer.ctaHref.startsWith("/") ? (
+                    <Link
+                      href={answer.ctaHref}
+                      className="pencil-link text-xs"
+                    >
+                      {answer.ctaLabel} →
+                    </Link>
+                  ) : (
+                    <a href={answer.ctaHref} className="pencil-link text-xs">
+                      {answer.ctaLabel} →
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setAnswer(null)}
+                    className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            )}
+          </form>
+
+          {/* 4 Quick Prompt Chips */}
+          <div className="signal-enter-d3 relative z-10 mt-4 flex flex-wrap justify-center gap-2">
+            {QUICK_CHIPS.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => handleChipClick(chip)}
+                className="btn-press inline-flex items-center gap-2 rounded-full border border-border bg-background/85 px-3.5 py-2 text-xs font-medium text-foreground backdrop-blur-sm hover:border-foreground/35"
+              >
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+                <span>{chip.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Stack & Proof Strip */}
+      <section className="border-y border-border bg-background">
+        <div className="page-column flex flex-wrap items-center justify-between gap-4 py-6">
+          <Link
+            href="/projects"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hover:underline hover:decoration-brand hover:decoration-2 hover:underline-offset-4"
+          >
+            <span>Explore 11 shipped projects</span>
+            <span aria-hidden="true">↗</span>
+          </Link>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+            {STACK_STRIP.map((tech) => (
+              <span
+                key={tech}
+                className="rounded-full border border-border bg-secondary px-3 py-1.5 text-foreground"
+              >
+                {tech}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Interactive 4-Tab Systems Showcase */}
+      <section id="systems" className="page-column scroll-mt-20 py-20">
+        <div className="mx-auto max-w-[600px] text-center">
+          <h2 className="text-balance text-[clamp(1.9rem,3.6vw,2.85rem)] font-bold leading-[1.08] tracking-[-0.03em]">
+            See the systems in action
+          </h2>
+          <p className="mt-3 text-base leading-[1.55] text-muted-foreground">
+            Inspect real production architecture, live routing cutover, and shipped desktop tools.
+          </p>
+        </div>
+
+        <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,4.5fr)_minmax(0,7.5fr)] lg:items-start">
+          <div className="space-y-2.5" role="tablist" aria-label="Shipped systems showcase">
+            {SHOWCASE_TABS.map((tab) => {
+              const isActive = activeShowcase === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveShowcase(tab.id)}
+                  className={`btn-press block w-full rounded-[14px] border p-4 text-left ${
+                    isActive
+                      ? "border-border bg-secondary"
+                      : "border-transparent bg-transparent hover:bg-secondary/50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[15px] font-bold text-foreground">{tab.title}</span>
+                    {isActive && (
+                      <span
+                        className="inline-block h-2 w-2 rounded-full bg-brand"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-sm leading-[1.55] text-muted-foreground">{tab.desc}</p>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="min-w-0 rounded-[18px] border border-border bg-secondary p-5 sm:p-7">
+            {activeShowcase === "icu" && (
+              <div>
+                <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border pb-4">
+                  <div>
+                    <div className="text-base font-bold text-foreground">
+                      Stenella ICU Telemetry Path
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Select any stage to inspect the real hospital data path
+                    </div>
+                  </div>
+                  <span className="text-brand-ink text-xs font-semibold tabular-nums">
+                    85% PR test gate · 1M+ readings
+                  </span>
+                </div>
+
+                <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    {telemetryNodes.map((node) => {
+                      const active = node.id === selectedNodeId
+                      return (
+                        <button
+                          key={node.id}
+                          type="button"
+                          onClick={() => setSelectedNodeId(node.id)}
+                          aria-pressed={active}
+                          className={`btn-press block w-full rounded-[10px] border bg-background px-3.5 py-2.5 text-left font-mono ${
+                            active
+                              ? "border-brand"
+                              : "border-border hover:border-foreground/30"
+                          }`}
+                        >
+                          <div className="text-xs font-semibold text-foreground">{node.title}</div>
+                          <div className="mt-0.5 text-[11px] text-muted-foreground">{node.note}</div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div className="flex flex-col justify-between rounded-[12px] border border-border bg-background p-5">
+                    <div>
+                      <div className="text-brand-ink text-xs font-semibold">Selected component</div>
+                      <h3 className="mt-1.5 text-lg font-bold text-foreground">
+                        {activeNode.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-[1.6] text-muted-foreground">
+                        {activeNode.detail}
+                      </p>
+                    </div>
+                    <div className="mt-5 border-t border-border pt-3.5 text-xs font-semibold tabular-nums text-foreground">
+                      {activeNode.metric}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeShowcase === "routing" && (
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+                  <div>
+                    <div className="text-base font-bold text-foreground">
+                      Bed 4 Per-Device Routing
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Zero-downtime hospital cutover from RabbitMQ/FastAPI to NestJS webhook inbox
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="inline-flex rounded-full border border-border bg-background p-0.5"
+                      role="radiogroup"
+                      aria-label="Bed 4 mode"
+                    >
+                      {(["off", "shadow", "primary"] as const).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          role="radio"
+                          aria-checked={routeMode === m}
+                          onClick={() => setRouteMode(m)}
+                          className={`btn-press rounded-full px-3 py-1 text-xs font-semibold capitalize ${
+                            routeMode === m
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {m}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setFlowPaused((p) => !p)}
+                      className="btn-press rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                    >
+                      {flowPaused ? "Play" : "Pause"}
+                    </button>
+                  </div>
+                </div>
+
+                <svg
+                  viewBox="0 0 460 205"
+                  className="mt-5 w-full font-mono"
+                  role="img"
+                  aria-label="Bed 4 routing diagram"
+                >
+                  <path
+                    d="M112,102 H152 V46 H184"
+                    fill="none"
+                    className={
+                      routeMode === "primary" ? "stroke-border" : "stroke-muted-foreground"
+                    }
+                    strokeWidth="1.6"
+                  />
+                  <path
+                    d="M112,102 H152 V158 H184"
+                    fill="none"
+                    className={routeMode === "off" ? "stroke-border" : "stroke-foreground"}
+                    strokeWidth="1.6"
+                  />
+                  <path
+                    d="M324,46 H352 V102 H370"
+                    fill="none"
+                    className={
+                      routeMode === "primary" ? "stroke-border" : "stroke-muted-foreground"
+                    }
+                    strokeWidth="1.6"
+                  />
+                  <path
+                    d="M324,158 H352 V102 H370"
+                    fill="none"
+                    className={routeMode === "primary" ? "stroke-foreground" : "stroke-border"}
+                    strokeWidth="1.6"
+                    strokeDasharray={routeMode === "shadow" ? "4 4" : undefined}
+                  />
+
+                  {(routeMode === "off" || routeMode === "shadow") && (
+                    <path
+                      d="M112,102 H152 V46 H352 V102 H370"
+                      fill="none"
+                      strokeWidth="6"
+                      className={`signal-flow-line stroke-brand ${flowPaused ? "signal-flow-paused" : ""}`}
+                    />
+                  )}
+                  {routeMode === "shadow" && (
+                    <path
+                      d="M112,102 H152 V158 H240"
+                      fill="none"
+                      strokeWidth="6"
+                      className={`signal-flow-line stroke-brand ${flowPaused ? "signal-flow-paused" : ""}`}
+                    />
+                  )}
+                  {routeMode === "primary" && (
+                    <path
+                      d="M112,102 H152 V158 H352 V102 H370"
+                      fill="none"
+                      strokeWidth="6"
+                      className={`signal-flow-line stroke-brand ${flowPaused ? "signal-flow-paused" : ""}`}
+                    />
+                  )}
+
+                  <rect
+                    x="4"
+                    y="72"
+                    width="108"
+                    height="60"
+                    rx="8"
+                    className="fill-background stroke-border"
+                    strokeWidth="1.5"
+                  />
+                  <text x="14" y="97" className="fill-foreground text-xs font-semibold">
+                    Bed 4
+                  </text>
+                  <text x="14" y="116" className="fill-muted-foreground text-[11px]">
+                    HR 96 · live
+                  </text>
+
+                  <g opacity={routeMode === "primary" ? 0.35 : 1}>
+                    <rect
+                      x="184"
+                      y="16"
+                      width="140"
+                      height="60"
+                      rx="8"
+                      className="fill-background stroke-border"
+                      strokeWidth="1.5"
+                    />
+                    <text x="194" y="41" className="fill-foreground text-xs font-semibold">
+                      Legacy service
+                    </text>
+                    <text x="194" y="60" className="fill-muted-foreground text-[11px]">
+                      RabbitMQ + FastAPI
+                    </text>
+                  </g>
+
+                  <g opacity={routeMode === "off" ? 0.35 : 1}>
+                    <rect
+                      x="184"
+                      y="128"
+                      width="140"
+                      height="60"
+                      rx="8"
+                      className={`fill-background ${routeMode === "off" ? "stroke-border" : "stroke-brand"}`}
+                      strokeWidth={routeMode === "primary" ? "2" : "1.5"}
+                    />
+                    <text x="194" y="153" className="fill-foreground text-xs font-semibold">
+                      Webhook inbox
+                    </text>
+                    <text x="194" y="172" className="fill-muted-foreground text-[11px]">
+                      SKIP LOCKED + TSDB
+                    </text>
+                  </g>
+
+                  <rect
+                    x="370"
+                    y="72"
+                    width="86"
+                    height="60"
+                    rx="8"
+                    className="fill-background stroke-border"
+                    strokeWidth="1.5"
+                  />
+                  <text x="380" y="97" className="fill-foreground text-xs font-semibold">
+                    Nurses
+                  </text>
+                  <text x="380" y="116" className="fill-muted-foreground text-[11px]">
+                    bed 4 tile
+                  </text>
+                </svg>
+              </div>
+            )}
+
+            {activeShowcase === "drift" && (
+              <div>
+                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[12px] border border-border">
+                  <Image
+                    src="/projects/drift.png"
+                    alt="Drift desktop AI vector studio"
+                    fill
+                    sizes="(min-width: 1024px) 660px, 100vw"
+                    className="object-cover object-left-top"
+                  />
+                </div>
+                <p className="mt-4 text-sm leading-[1.6] text-muted-foreground">
+                  <strong className="text-foreground">Drift.</strong> Desktop studio written in
+                  Rust, Tauri 2, and Svelte 5 with a 7-tool MCP server. Adobe Stock approval rose
+                  from 65% to 87%.
+                </p>
+              </div>
+            )}
+
+            {activeShowcase === "simbg" && (
+              <div>
+                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[12px] border border-border">
+                  <Image
+                    src="/projects/project-1.png"
+                    alt="SIMBG Building Management System"
+                    fill
+                    sizes="(min-width: 1024px) 660px, 100vw"
+                    className="object-cover object-top"
+                  />
+                </div>
+                <p className="mt-4 text-sm leading-[1.6] text-muted-foreground">
+                  <strong className="text-foreground">SIMBG.</strong> National building-permit APIs
+                  for Indonesia&apos;s Ministry of Public Works and Housing exchanging licensing
+                  requests with OSS.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. 3-Step Visual Workflow Band */}
+      <section id="pipeline" className="surface-band scroll-mt-20 border-y border-border py-20">
+        <div className="page-column">
+          <h2 className="text-center text-balance text-[clamp(1.85rem,3.4vw,2.65rem)] font-bold tracking-[-0.03em]">
+            From bedside monitor to hospital record
+          </h2>
+
+          <ol className="mt-12 grid gap-6 md:grid-cols-3">
+            {[
+              {
+                pill: "POST /webhooks/vitals",
+                stat: "1M+ readings / 2 wks",
+                title: "Receive bedside streams",
+                body: stenellaFacts[2],
+              },
+              {
+                pill: "FOR UPDATE SKIP LOCKED",
+                stat: "85% PR test gate",
+                title: "Claim without duplicates",
+                body: "Transactional inbox with exponential retry backoff and idempotent alarm deduplication into TimescaleDB.",
+              },
+              {
+                pill: "HMAC-signed SIMRS sync",
+                stat: "1,221 / 1,221 accepted",
+                title: "Live dashboard & SIMRS",
+                body: stenellaFacts[1],
+              },
+            ].map((step) => (
+              <li
+                key={step.title}
+                className="flex flex-col justify-between rounded-[16px] border border-border bg-background p-6"
+              >
+                <div>
+                  <div className="mb-5 rounded-[12px] border border-border bg-secondary p-3.5 font-mono">
+                    <div className="text-[11px] font-semibold text-foreground">{step.pill}</div>
+                    <div className="text-brand-ink mt-1.5 text-xs font-semibold tabular-nums">
+                      ✓ {step.stat}
+                    </div>
+                  </div>
+                  <h3 className="text-lg font-bold tracking-[-0.015em] text-foreground">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-[1.6] text-muted-foreground">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-5">
+            <Link
+              href="/projects/dalfin-stenella"
+              className="btn-press inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+            >
+              Read full Stenella case study →
+            </Link>
+            <a href={githubUrl} className="pencil-link text-sm">
+              Inspect GitHub repositories
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Open Source Code Proof */}
+      <section id="open-source" className="page-column scroll-mt-20 py-20">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
+          <div>
+            <h2 className="text-balance text-[clamp(1.85rem,3.4vw,2.65rem)] font-bold leading-[1.08] tracking-[-0.03em]">
+              Shipped upstream in open source
+            </h2>
+            <p className="mt-4 max-w-[48ch] text-base leading-[1.6] text-muted-foreground">
+              When core tools fail under production traffic, I trace the root cause and upstream the
+              fix. Six merged pull requests across NestJS, NestJS Swagger, go-redis, Laravel for
+              Rust, and nakama.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a
+                href={currentSnippet.prUrl}
+                className="btn-press inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+              >
+                Open PR on GitHub →
+              </a>
+            </div>
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {openSourceItems.map((item) => (
+                <li key={item.href}>
+                  <a
+                    href={item.href}
+                    className="btn-press inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground hover:border-foreground/35 hover:text-foreground"
+                  >
+                    <span>{item.project}</span>
+                    <span className="font-mono text-[11px] tabular-nums">{item.prNumber}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="min-w-0">
+            <div className="mb-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Open source PR examples">
+              {ossSnippets.map((s, idx) => {
+                const active = idx === activeSnippet
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveSnippet(idx)}
+                    className={`btn-press rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-transparent text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {s.tab}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="overflow-hidden rounded-[16px] border border-border bg-secondary">
+              <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3 text-xs">
+                <span className="font-mono text-muted-foreground">{currentSnippet.filename}</span>
+                <button
+                  type="button"
+                  onClick={handleCopySnippet}
+                  className="text-brand-ink btn-press text-xs font-semibold"
+                >
+                  {copied ? "Copied" : "Copy"}
+                </button>
+              </div>
+              <pre className="overflow-x-auto p-4 font-mono text-[12.5px] leading-[1.65] text-foreground">
+                {currentSnippet.lines.map((line, i) => (
+                  <div key={i} className="flex gap-4">
+                    <span className="w-4 select-none text-right tabular-nums text-muted-foreground/55">
+                      {i + 1}
+                    </span>
+                    <span>{line}</span>
+                  </div>
+                ))}
+              </pre>
+              <div className="border-t border-border px-4 py-3 text-xs leading-[1.55] text-muted-foreground">
+                {currentSnippet.summary}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Selected Projects & Career Record */}
+      <section
+        id="projects"
+        className="page-column scroll-mt-20 border-t border-border py-20"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-balance text-[clamp(1.85rem,3.4vw,2.65rem)] font-bold tracking-[-0.03em]">
+              Selected projects &amp; roles
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {currentRole.company} · {dalfinRole.company} · {contractRole.company} · Ministry of
+              Public Works
+            </p>
+          </div>
+          <Link href="/projects" className="pencil-link text-sm">
+            All 11 projects →
+          </Link>
+        </div>
+
+        <div className="mt-10 grid gap-5 sm:grid-cols-2">
+          {showcaseProjects.map((project) => (
+            <article
+              key={project.title}
+              className="group flex flex-col overflow-hidden rounded-[16px] border border-border bg-secondary"
+            >
+              {project.image && (
+                <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-background">
+                  <Image
+                    src={project.image}
+                    alt={project.imageAlt ?? project.title}
+                    fill
+                    sizes="(min-width: 640px) 540px, 100vw"
+                    className={`card-img-zoom object-cover ${
+                      project.image === "/projects/drift.png" ? "object-left-top" : "object-top"
+                    }`}
+                  />
+                </div>
+              )}
+              <div className="flex flex-1 flex-col justify-between p-5">
+                <div>
+                  <h3 className="text-base font-bold text-foreground">{project.title}</h3>
+                  <p className="mt-1.5 text-sm leading-[1.55] text-muted-foreground">
+                    {project.description}
+                  </p>
+                </div>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3.5">
+                  <p className="font-mono text-[11px] text-muted-foreground">
+                    {project.stack.join(" · ")}
+                  </p>
+                  <div className="flex items-center gap-4 text-xs">
+                    {project.demo && (
+                      <a href={project.demo} className="pencil-link">
+                        Live site
+                      </a>
+                    )}
+                    {project.github && (
+                      <a href={project.github} className="pencil-link">
+                        Code
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* Chronological Editorial Timeline (No Cards: Linear/Stripe Spine Craft) */}
+        <div id="about" className="mt-20 scroll-mt-20 border-t border-border pt-16">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-balance text-[clamp(1.85rem,3.4vw,2.65rem)] font-bold leading-[1.08] tracking-[-0.03em] text-foreground">
+                Experience
+              </h2>
+              <p className="mt-2 max-w-[54ch] text-sm leading-[1.6] text-muted-foreground">
+                Chronological record across hospital ICU platforms, Go gRPC multiplayer services,
+                and Indonesia&apos;s national building-permit APIs.
+              </p>
+            </div>
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+              2019 to Present · {allExperience.length} roles
+            </span>
+          </div>
+
+          <ol className="relative mt-10 ml-1.5 border-l border-border pl-6 sm:pl-9">
+            {allExperience.map((role, idx) => {
+              const isCurrent = idx === 0
+              const sentences = splitSentences(role.description)
+              const primaryStack = role.stack.slice(0, 6)
+              const overflowCount = role.stack.length - primaryStack.length
+              return (
+                <li
+                  key={`${role.company}-${role.title}`}
+                  className={`group relative grid gap-x-8 gap-y-3 border-t border-border py-7 transition-colors duration-150 first:border-t-0 first:pt-1 lg:grid-cols-[172px_minmax(0,1fr)_228px] lg:items-baseline ${
+                    isCurrent ? "pb-8" : ""
+                  }`}
+                >
+                  {/* Spine Node aligned cleanly on the 1px vertical timeline rail */}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -left-[30px] h-[11px] w-[11px] rounded-full ring-4 ring-background transition-colors duration-150 sm:-left-[42px] ${
+                      idx === 0 ? "top-[7px]" : "top-[33px]"
+                    } ${
+                      isCurrent
+                        ? "bg-brand"
+                        : "border-2 border-border bg-background group-hover:border-foreground"
+                    }`}
+                  />
+
+                  {/* Col 1: Monospace Period & Active Indicator */}
+                  <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-start lg:gap-1.5">
+                    {role.period && (
+                      <span
+                        className={`font-mono text-xs tabular-nums transition-colors duration-150 ${
+                          isCurrent
+                            ? "text-brand-ink font-semibold"
+                            : "text-muted-foreground group-hover:text-foreground"
+                        }`}
+                      >
+                        {role.period}
+                      </span>
+                    )}
+                    {isCurrent && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+                        Current
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Col 2: Company, Role & Scannable Impact Lines */}
+                  <div className="min-w-0">
+                    <h3 className="text-base font-bold leading-[1.3] tracking-[-0.015em] text-foreground">
+                      <span>{role.company}</span>
+                      <span className="font-medium text-muted-foreground"> · {role.title}</span>
+                    </h3>
+
+                    {sentences.length > 1 ? (
+                      <ul className="mt-3 max-w-[58ch] space-y-2 text-sm leading-[1.62] text-muted-foreground">
+                        {sentences.map((line) => (
+                          <li key={line} className="flex gap-2.5">
+                            <span
+                              aria-hidden="true"
+                              className={`mt-[0.55em] h-1 w-1 shrink-0 rounded-full ${
+                                isCurrent ? "bg-brand" : "bg-muted-foreground/60"
+                              }`}
+                            />
+                            <span>{line}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-2.5 max-w-[58ch] text-sm leading-[1.62] text-muted-foreground">
+                        {role.description}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Col 3: Quiet Inline Monochrome Stack Ledger */}
+                  <div
+                    className="flex flex-wrap gap-1.5 pt-1 lg:justify-end lg:pt-0"
+                    title={role.stack.join(", ")}
+                  >
+                    {primaryStack.map((tech) => (
+                      <span
+                        key={tech}
+                        className="rounded-md border border-border/80 bg-secondary/50 px-2 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors duration-150 group-hover:border-border group-hover:text-foreground"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                    {overflowCount > 0 && (
+                      <span className="px-1 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                        +{overflowCount}
+                      </span>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+
+          {/* Open 4-Column Typographic Core Stack Strip (Zero Card Box Wrapper) */}
+          <div className="mt-14 border-t border-border pt-10">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h3 className="text-sm font-bold tracking-[-0.01em] text-foreground">
+                Core backend stack
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Backend and distributed systems first, paired with React, Next.js, Svelte 5, and
+                Vue frontends.
+              </p>
+            </div>
+
+            <dl className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+              {backendStack.map((row) => (
+                <div key={row.group} className="border-t border-border/70 pt-3.5">
+                  <dt className="text-xs font-semibold text-foreground">{row.group}</dt>
+                  <dd className="mt-1.5 text-xs leading-[1.65] text-muted-foreground">
+                    {row.items}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Filterable Hiring FAQ */}
+      <section id="faq" className="page-column scroll-mt-20 border-t border-border py-20">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,4.5fr)_minmax(0,7.5fr)]">
+          <div>
+            <h2 className="text-balance text-[clamp(1.85rem,3.4vw,2.65rem)] font-bold leading-[1.08] tracking-[-0.03em]">
+              Frequently asked questions
+            </h2>
+            <p className="mt-3 max-w-[38ch] text-sm leading-[1.6] text-muted-foreground">
+              Quick answers for recruiters and engineering managers evaluating fit.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <a
+                href="#top"
+                className="btn-press rounded-full border border-border bg-secondary px-4 py-2 text-xs font-semibold text-foreground hover:border-foreground/35"
+              >
+                Ask in composer ↑
+              </a>
+              <a href={resumeUrl} className="pencil-link text-xs">
+                Download Resume →
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="FAQ categories">
+              {(["All", "Backend", "Rollout", "Working together"] as const).map((cat) => {
+                const active = faqCategory === cat
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setFaqCategory(cat)}
+                    className={`btn-press rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-secondary text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="divide-y divide-border border-y border-border">
+              {visibleFaqs.map((item) => {
+                const isOpen = openFaq === item.id
+                return (
+                  <div key={item.id} className="py-4">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenFaq(isOpen ? null : item.id)}
+                      className="flex w-full items-center justify-between gap-4 text-left text-[15px] font-bold text-foreground"
+                    >
+                      <span>{item.q}</span>
+                      <span
+                        aria-hidden="true"
+                        className="shrink-0 text-lg leading-none text-muted-foreground"
+                      >
+                        {isOpen ? "−" : "+"}
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <p className="mt-2.5 max-w-[62ch] text-sm leading-[1.65] text-muted-foreground">
+                        {item.a}
+                      </p>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Distinct Lantern Harbor Pier Closing Banner + Live ASCII Sky */}
+      <ClosingBanner />
+    </div>
+  )
+}

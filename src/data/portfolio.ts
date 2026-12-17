@@ -1,0 +1,282 @@
+import { experience, type Role } from "@/data/experience"
+import { projects, type Project } from "@/data/projects"
+
+export interface OpenSourceItem {
+  project: string
+  context: string
+  fix: string
+  prNumber: string
+  href: string
+}
+
+export interface TelemetryNode {
+  id: string
+  title: string
+  note: string
+  detail: string
+  metric: string
+}
+
+export interface OssSnippet {
+  id: string
+  tab: string
+  filename: string
+  prUrl: string
+  summary: string
+  lines: readonly string[]
+}
+
+export interface FaqItem {
+  id: string
+  category: "Backend" | "Rollout" | "Working together"
+  q: string
+  a: string
+}
+
+export const githubUrl = "https://github.com/xietsunzao"
+export const linkedinUrl = "https://linkedin.com/in/jefri-maruli"
+export const resumeUrl = "https://cv.jefrimaruli.dev/resume.pdf"
+export const emailAddress = "jefrimaruli@gmail.com"
+
+export const allExperience: readonly Role[] = experience
+export const allProjects: readonly Project[] = projects
+
+export function pickProject(title: string): Project {
+  const found = projects.find((p) => p.title === title)
+  if (!found) throw new Error(`Unknown project: ${title}`)
+  return found
+}
+
+export const flagshipProject = pickProject("Dalfin Intelligent ICU Care")
+export const showcaseProjects: readonly Project[] = [
+  "Drift",
+  "SIMBG - Building Management System",
+  "DBSS - Digital Banking Support System",
+  "MyStarguard",
+].map(pickProject)
+
+export const currentRole = experience.find((r) => r.company === "Stenella Care")!
+export const dalfinRole = experience.find((r) => r.company === "Dalfin HealthCare")!
+export const contractRole = experience.find((r) => r.company === "Not Boring Company")!
+
+export const stenellaFacts: readonly string[] = [
+  "Built ICU flowsheet PDF exports with a server-drawn vitals graph, intake/output totals, labs and nurse signatures, with the template chosen per hospital license.",
+  "Integrated a public hospital's SIMRS on-site: device results and HMAC-signed chart links posted every 5 minutes per ICU patient, with 1,221 uploads in a 1-week pilot, all accepted.",
+  "Built and maintain the Rust desktop installer and Linux CLI that deploy the platform on hospital servers. The first 2-bed ICU pilot logged over 1 million device readings in 2 weeks.",
+]
+
+export const telemetryNodes: readonly TelemetryNode[] = [
+  {
+    id: "device",
+    title: "Bedside medical device",
+    note: "monitors, pumps",
+    detail:
+      "Streams bedside vitals and clinical alarms over the hospital LAN with zero cloud dependency.",
+    metric: "1M+ readings / 2-week pilot",
+  },
+  {
+    id: "webhook",
+    title: "Webhook receiver",
+    note: "retry with backoff, alarm deduplication",
+    detail:
+      "Accepts device payloads directly into NestJS with idempotent alarm deduplication and exponential backoff.",
+    metric: "Zero dropped alarms",
+  },
+  {
+    id: "inbox",
+    title: "Transactional inbox",
+    note: "claimed with FOR UPDATE SKIP LOCKED",
+    detail:
+      "PostgreSQL row-level locking lets concurrent workers drain incoming readings safely without duplicate processing.",
+    metric: "85% PR test coverage gate",
+  },
+  {
+    id: "tsdb",
+    title: "TimescaleDB",
+    note: "patient vitals per minute",
+    detail:
+      "Stores continuous per-minute vitals history for ICU flowsheet PDF exports and on-site SIMRS sync every 5 minutes.",
+    metric: "1,221 / 1,221 SIMRS uploads",
+  },
+  {
+    id: "ws",
+    title: "WebSocket gateway",
+    note: "live vitals and alarms for each bed",
+    detail:
+      "Pushes live vitals per bed to the nurses' React dashboard with per-device Off, Shadow, and Primary cutover routing.",
+    metric: "Zero-downtime bed migration",
+  },
+]
+
+export const openSourceItems: readonly OpenSourceItem[] = [
+  {
+    project: "NestJS",
+    context: "Core framework, microservices",
+    fix: "Async gRPC client-streaming handlers that awaited the whole request stream never answered. The request buffer now drains when the handler subscribes.",
+    prNumber: "#18874",
+    href: "https://github.com/nestjs/nest/pull/18874",
+  },
+  {
+    project: "NestJS Swagger",
+    context: "Official OpenAPI module",
+    fix: "Named enums declared with type: Number or String were emitted inline instead of as a shared $ref, producing duplicate client enum types.",
+    prNumber: "#4366",
+    href: "https://github.com/nestjs/swagger/pull/4366",
+  },
+  {
+    project: "go-redis",
+    context: "Official Go client (Sentinel)",
+    fix: "Sentinel connections inherited OnConnect, causing SELECT or SCRIPT LOAD hooks to break master discovery. Added a dedicated SentinelOnConnect option.",
+    prNumber: "#4554",
+    href: "https://github.com/redis/go-redis/pull/4554",
+  },
+  {
+    project: "go-redis",
+    context: "Official Go client (Blocking pops)",
+    fix: "BLPOP and BZPOPMIN truncated timeouts to whole seconds, so 500ms waited 1s. Now forwards the fractional timeout Redis 6.0+ accepts.",
+    prNumber: "#4530",
+    href: "https://github.com/redis/go-redis/pull/4530",
+  },
+  {
+    project: "Laravel for Rust",
+    context: "Official Rust framework",
+    fix: "Fixed search:import silently skipping 700 of 1,200 rows during batched indexing.",
+    prNumber: "#912",
+    href: "https://github.com/laravel/rust-framework/pull/912",
+  },
+  {
+    project: "nakama",
+    context: "Open-source AI agent platform (5 merged PRs)",
+    fix: "Closed a remote code execution hole in custom tools by isolating handlers in a subprocess with an environment allowlist.",
+    prNumber: "#653",
+    href: "https://github.com/ahmadrosid/nakama/pull/653",
+  },
+]
+
+export const ossSnippets: readonly OssSnippet[] = [
+  {
+    id: "nestjs",
+    tab: "NestJS",
+    filename: "nestjs/nest · PR #18874",
+    prUrl: "https://github.com/nestjs/nest/pull/18874",
+    summary:
+      "Async gRPC client-streaming handlers awaiting the full request stream hung until deadline. Now drains the buffer on subscribe.",
+    lines: [
+      "// packages/microservices/server/server-grpc.ts",
+      "const stream$ = new Observable((observer) => {",
+      "  call.on('data', (chunk) => observer.next(chunk));",
+      "  call.on('error', (err) => observer.error(err));",
+      "  call.on('end', () => observer.complete());",
+      "});",
+      "// Drain buffered chunks when async handler subscribes",
+      "const response = await handler(stream$, metadata, call);",
+    ],
+  },
+  {
+    id: "go-redis",
+    tab: "go-redis",
+    filename: "redis/go-redis · PR #4554",
+    prUrl: "https://github.com/redis/go-redis/pull/4554",
+    summary:
+      "Sentinel connections inherited OnConnect, causing SELECT or SCRIPT LOAD hooks to break master discovery. Added SentinelOnConnect.",
+    lines: [
+      "// failover.go",
+      "type FailoverOptions struct {",
+      "  MasterName        string",
+      "  SentinelAddrs     []string",
+      "  OnConnect         func(ctx context.Context, cn *Conn) error",
+      "  // Dedicated hook isolated from master OnConnect",
+      "  SentinelOnConnect func(ctx context.Context, cn *Conn) error",
+      "}",
+    ],
+  },
+  {
+    id: "laravel-rust",
+    tab: "Laravel Rust",
+    filename: "laravel/rust-framework · PR #912",
+    prUrl: "https://github.com/laravel/rust-framework/pull/912",
+    summary:
+      "Fixed search:import silently dropping 700 out of 1,200 rows during batched indexing.",
+    lines: [
+      "// crates/search/src/commands/import.rs",
+      "let mut offset = 0usize;",
+      "while let Some(batch) = fetch_batch(offset, chunk_size).await? {",
+      "  if batch.is_empty() { break; }",
+      "  index.upsert_documents(&batch).await?;",
+      "  offset += batch.len(); // advance by fetched batch size",
+      "}",
+    ],
+  },
+  {
+    id: "nakama",
+    tab: "nakama",
+    filename: "ahmadrosid/nakama · PR #653",
+    prUrl: "https://github.com/ahmadrosid/nakama/pull/653",
+    summary:
+      "Closed a remote code execution hole in custom tools by isolating handlers in a subprocess with an explicit environment allowlist.",
+    lines: [
+      "// src/tools/sandbox.ts",
+      "const safeEnv = Object.fromEntries(",
+      "  ALLOWED_TOOL_ENV.filter((k) => k in process.env)",
+      "    .map((k) => [k, process.env[k]!])",
+      ");",
+      "// Provider API keys never cross into custom tool child process",
+      "spawn(cmd, args, { env: safeEnv, stdio: ['ignore', 'pipe', 'pipe'] });",
+    ],
+  },
+]
+
+export const faqItems: readonly FaqItem[] = [
+  {
+    id: "scope",
+    category: "Backend",
+    q: "Are you strictly backend, or do you ship frontend interfaces too?",
+    a: "Primary strength is backend and distributed systems (TypeScript/NestJS, Go/gRPC, Rust/Tokio, PostgreSQL/TimescaleDB), paired with production React, Next.js, Svelte 5, and Vue frontends so I can own features end to end.",
+  },
+  {
+    id: "icu",
+    category: "Rollout",
+    q: "What makes hospital on-premises telemetry different from standard cloud SaaS?",
+    a: "Patient vitals stay on the hospital's local network with unreliable internet, non-technical hospital IT staff installing updates themselves via a Rust desktop installer, a 30-day offline license grace period, and zero-downtime per-bed cutover.",
+  },
+  {
+    id: "scale",
+    category: "Backend",
+    q: "What scale and reliability guarantees have you shipped in production?",
+    a: "Over 1 million ICU device readings logged in a 2-week 2-bed pilot, 1,221 of 1,221 SIMRS uploads accepted in a 1-week hospital pilot, an 85% PR test coverage gate, 11 real-time Go gRPC microservices, and 3 years on Indonesia's national SIMBG permit APIs.",
+  },
+  {
+    id: "oss-why",
+    category: "Backend",
+    q: "How did your open-source PRs to NestJS and go-redis happen?",
+    a: "Every PR started from hitting a real production edge case, isolating a minimal reproduction, writing regression tests, and submitting a clean fix upstream rather than maintaining fragile local patches.",
+  },
+  {
+    id: "remote",
+    category: "Working together",
+    q: "Do you work remotely with international teams?",
+    a: "Yes. I currently work remotely for Stenella Care and previously worked on contract for Not Boring Company in Singapore, collaborating asynchronously across architecture specs, code reviews, and on-site/remote rollouts.",
+  },
+  {
+    id: "contact",
+    category: "Working together",
+    q: "What is the fastest way to reach you about a senior backend or full-stack role?",
+    a: "Email jefrimaruli@gmail.com directly or grab the latest PDF resume from the top bar. I reply fastest to email with role scope and engineering team context.",
+  },
+]
+
+export const backendStack = [
+  { group: "Languages & Runtimes", items: "TypeScript, Go, Rust (Tokio), Node.js, PHP" },
+  {
+    group: "Frameworks & Protocols",
+    items: "NestJS, gRPC, Protocol Buffers, FastAPI, Laravel, CodeIgniter, WebSocket",
+  },
+  {
+    group: "Data & Messaging",
+    items: "PostgreSQL, TimescaleDB, Prisma, SQLx, Redis, RabbitMQ, MySQL, MongoDB",
+  },
+  {
+    group: "Infrastructure & Delivery",
+    items: "Docker Compose, On-Premises Deployment, Tauri Installer, MinIO, CI/CD, GitLab",
+  },
+] as const

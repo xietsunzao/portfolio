@@ -233,7 +233,7 @@ export function ReadingPath(): React.JSX.Element {
   }
 
   return (
-    <div ref={root} className="reading-path mt-8" data-state={state}>
+    <div ref={root} className="reading-path" data-state={state}>
       <Drawing layout={desktop} />
       <Drawing layout={mobile} />
       {state !== "still" && (
