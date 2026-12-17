@@ -124,6 +124,13 @@ export const openSourceItems: readonly OpenSourceItem[] = [
     href: "https://github.com/nestjs/swagger/pull/4366",
   },
   {
+    project: "NestJS Outbox",
+    context: "Official transactional outbox (PostgreSQL store)",
+    fix: "Requeuing or purging dead letters by more than 65,535 ids failed on PostgreSQL's parameter limit. The ids now travel as one jsonb parameter.",
+    prNumber: "#129",
+    href: "https://github.com/nestjs/outbox/pull/129",
+  },
+  {
     project: "go-redis",
     context: "Official Go client (Sentinel)",
     fix: "Sentinel connections inherited OnConnect, causing SELECT or SCRIPT LOAD hooks to break master discovery. Added a dedicated SentinelOnConnect option.",
@@ -170,6 +177,23 @@ export const ossSnippets: readonly OssSnippet[] = [
       "});",
       "// Drain buffered chunks when async handler subscribes",
       "const response = await handler(stream$, metadata, call);",
+    ],
+  },
+  {
+    id: "nestjs-outbox",
+    tab: "NestJS Outbox",
+    filename: "nestjs/outbox · PR #129",
+    prUrl: "https://github.com/nestjs/outbox/pull/129",
+    summary:
+      "Requeuing or purging dead letters by more than 65,535 ids failed on PostgreSQL's parameter limit. The ids now travel as one jsonb parameter.",
+    lines: [
+      "// lib/postgres/postgres-outbox.store.ts",
+      "// A statement takes at most 65,535 parameters",
+      "const idIn = (p: SqlParams, col: string, ids: string[]) =>",
+      "  `${col} IN (SELECT jsonb_array_elements_text(${p.json(ids)}))`;",
+      "",
+      "- p.in('d.id', ids)   // one parameter per id",
+      "+ idIn(p, 'd.id', ids) // one jsonb parameter",
     ],
   },
   {
