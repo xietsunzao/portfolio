@@ -259,6 +259,7 @@ export function HomeExperience(): React.JSX.Element {
   const [focusMenuOpen, setFocusMenuOpen] = useState<boolean>(false)
   const [focusMode, setFocusMode] = useState<FocusMode>("systems")
   const [query, setQuery] = useState<string>("")
+  const [askedQuery, setAskedQuery] = useState<string>("")
   const [answer, setAnswer] = useState<ComposerPromptAnswer | null>(null)
   const [answerSource, setAnswerSource] = useState<ComposerAnswerSource>("local")
   const [answerLoading, setAnswerLoading] = useState<boolean>(false)
@@ -346,6 +347,8 @@ export function HomeExperience(): React.JSX.Element {
     const controller = new AbortController()
     askAbortRef.current = controller
 
+    setAskedQuery(clean)
+    setQuery(clean)
     setAnswerLoading(true)
 
     try {
@@ -409,6 +412,7 @@ export function HomeExperience(): React.JSX.Element {
     askAbortRef.current?.abort()
     askAbortRef.current = null
     setAnswerLoading(false)
+    setAskedQuery(chip.query)
     setQuery(chip.query)
     setAnswerSource("local")
     setAnswer(resolveQuery(chip.query, focusMode))
@@ -555,8 +559,8 @@ export function HomeExperience(): React.JSX.Element {
             in production.
           </p>
 
-          {/* Split Pill CTA (z-40 paints cleanly above frosted composer) */}
-          <div ref={ctaRef} className="signal-enter-d2 relative z-40 mt-7 inline-flex items-center">
+          {/* Split Pill CTA (z-30 paints above frosted composer z-20 and below sticky header z-40) */}
+          <div ref={ctaRef} className="signal-enter-d2 relative z-30 mt-7 inline-flex items-center">
             <div className="inline-flex h-12 items-stretch overflow-hidden rounded-full bg-primary text-primary-foreground shadow-lg">
               <Link
                 href="/projects/dalfin-stenella"
@@ -761,15 +765,6 @@ export function HomeExperience(): React.JSX.Element {
                 </button>
               </div>
             </div>
-
-            <ComposerAnswerPanel
-              answer={answer}
-              source={answerSource}
-              loading={answerLoading}
-              runId={answerRunId}
-              onDismiss={dismissAnswer}
-              onResolvingChange={setComposerResolving}
-            />
           </form>
 
           {/* 4 Quick Command Prompts (Zero Fake Status Dots) */}
@@ -1797,6 +1792,21 @@ export function HomeExperience(): React.JSX.Element {
 
       {/* 8. Distinct Lantern Harbor Pier Closing Banner + Live ASCII Sky */}
       <ClosingBanner />
+
+      {/* Zero-Stretch Coastal Observatory Dossier Overlay */}
+      <ComposerAnswerPanel
+        answer={answer}
+        askedQuery={askedQuery}
+        source={answerSource}
+        loading={answerLoading}
+        cooldownSec={cooldownSec}
+        runId={answerRunId}
+        onSubmitFollowUp={(nextQ) => {
+          void submitQuery(nextQ)
+        }}
+        onDismiss={dismissAnswer}
+        onResolvingChange={setComposerResolving}
+      />
     </div>
   )
 }

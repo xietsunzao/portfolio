@@ -219,6 +219,26 @@
   }
 }
 
+@keyframes composer-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes composer-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes iso-island-enter {
   from {
     opacity: 0;
@@ -267,6 +287,12 @@
 
 @layer components {
   /* Header, page sections, and footer share one disciplined column rail. */
+  .site-header {
+    transition:
+      background-color 220ms ease,
+      border-color 220ms ease;
+  }
+
   .page-column {
     margin-inline: auto;
     max-width: 72rem;
@@ -454,18 +480,12 @@
     transform: rotate(45deg);
   }
 
-  /* Interruptible Hero Composer ASCII answer reveal (composite + grid-row only). */
-  .composer-drawer {
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: 0;
-    transition:
-      grid-template-rows 240ms var(--ease-out-strong),
-      opacity 180ms ease;
+  /* Zero-stretch Coastal Observatory Dossier Sheet overlay (GPU opacity + transform only). */
+  .composer-scrim {
+    animation: composer-scrim-in 180ms ease both;
   }
-  .composer-drawer[data-open="true"] {
-    grid-template-rows: 1fr;
-    opacity: 1;
+  .composer-sheet-enter {
+    animation: composer-sheet-in 210ms var(--ease-out-strong) both;
   }
   .composer-answer-enter {
     animation: composer-line-in 200ms var(--ease-out-strong) both;
@@ -859,6 +879,8 @@ html.theme-transitioning a {
   .signal-enter-d3,
   .stack-reveal,
   .oss-code-swap,
+  .composer-scrim,
+  .composer-sheet-enter,
   .composer-answer-enter,
   .composer-line-1,
   .composer-line-2,
