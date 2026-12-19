@@ -394,6 +394,55 @@
     color: oklch(var(--brand-ink));
   }
 
+  /* Editorial numbered hairline FAQ ledger & smooth grid-row accordion (Option A #faq). */
+  .faq-tab {
+    position: relative;
+    transition: color 160ms ease;
+  }
+  .faq-tab::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background-color: oklch(var(--brand));
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 200ms var(--ease-out-strong);
+  }
+  .faq-tab[data-active="true"]::after {
+    transform: scaleX(1);
+  }
+  .faq-row {
+    transition: background-color 160ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .faq-row:hover {
+      background-color: oklch(var(--secondary) / 0.62);
+    }
+  }
+  .faq-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 220ms var(--ease-out-strong),
+      opacity 180ms ease;
+  }
+  .faq-panel[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .faq-plus {
+    transition:
+      transform 200ms var(--ease-out-strong),
+      color 160ms ease;
+  }
+  .faq-plus[data-open="true"] {
+    transform: rotate(45deg);
+  }
+
   /* Observatory Matte Frame for project screenshots: quiet Bayer dot mat + corner ASCII reticles */
   .project-card-frame {
     transition:
