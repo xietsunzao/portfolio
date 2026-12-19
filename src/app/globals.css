@@ -88,6 +88,12 @@
   }
 }
 
+@keyframes iso-dash-run {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+
 /* Quantized pixel-art flight & telemetry motion for hero SignalNodeMark (step-end cadence). */
 @keyframes signal-hover-bob {
   0%,
@@ -188,6 +194,52 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes iso-island-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes iso-part-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-11px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes iso-pip-pulse {
+  0%,
+  18%,
+  100% {
+    opacity: 0.24;
+  }
+  32%,
+  46% {
+    opacity: 0.96;
+  }
+}
+
+@keyframes iso-platter-sweep {
+  0%,
+  25%,
+  100% {
+    opacity: 0.08;
+  }
+  42%,
+  56% {
+    opacity: 0.72;
   }
 }
 
@@ -378,6 +430,157 @@
     animation-play-state: paused;
   }
 
+  /* OS-Visualized soft edge vignette mask + interactive 3D hardware hover & dashed sync trace */
+  .iso-stage-mask {
+    -webkit-mask-image:
+      linear-gradient(
+        to bottom,
+        transparent 0,
+        oklch(var(--foreground)) 18px,
+        oklch(var(--foreground)) calc(100% - 12px),
+        transparent 100%
+      ),
+      linear-gradient(
+        to right,
+        transparent 0,
+        oklch(var(--foreground)) 18px,
+        oklch(var(--foreground)) calc(100% - 18px),
+        transparent 100%
+      );
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(
+        to bottom,
+        transparent 0,
+        oklch(var(--foreground)) 18px,
+        oklch(var(--foreground)) calc(100% - 12px),
+        transparent 100%
+      ),
+      linear-gradient(
+        to right,
+        transparent 0,
+        oklch(var(--foreground)) 18px,
+        oklch(var(--foreground)) calc(100% - 18px),
+        transparent 100%
+      );
+    mask-composite: intersect;
+  }
+  .iso-dash-run {
+    animation: iso-dash-run 1.3s linear infinite;
+  }
+  /* Composite-only 3D entity choreography (ZERO CSS filter transitions, pure opacity + transform) */
+  .iso-ent {
+    opacity: 1;
+    transition: opacity 320ms var(--ease-out-strong);
+  }
+  .iso-ent[role="button"] {
+    cursor: pointer;
+  }
+  .iso-ent-traversed {
+    opacity: 0.78;
+  }
+  .iso-ent-dim {
+    opacity: 0.34;
+  }
+  .iso-ent-body {
+    transform: translateY(0);
+    transition: transform 340ms var(--ease-out-strong);
+  }
+  .iso-ent-active .iso-ent-body {
+    transform: translateY(-7px);
+    transition-delay: 95ms;
+  }
+  .iso-ent-dim .iso-ent-body {
+    transform: translateY(2px);
+  }
+  /* Organic shrinking-gap sequential drop-in wave on stage mount / tab swap */
+  .iso-seq-0 {
+    animation: iso-island-enter 380ms var(--ease-out-strong) 0ms both;
+  }
+  .iso-seq-1 {
+    animation: iso-island-enter 360ms var(--ease-out-strong) 65ms both;
+  }
+  .iso-seq-2 {
+    animation: iso-island-enter 360ms var(--ease-out-strong) 120ms both;
+  }
+  .iso-seq-3 {
+    animation: iso-island-enter 340ms var(--ease-out-strong) 165ms both;
+  }
+  .iso-seq-4 {
+    animation: iso-island-enter 340ms var(--ease-out-strong) 205ms both;
+  }
+  .iso-seq-5 {
+    animation: iso-island-enter 320ms var(--ease-out-strong) 240ms both;
+  }
+  .iso-seq-6 {
+    animation: iso-island-enter 320ms var(--ease-out-strong) 270ms both;
+  }
+  /* Per-sub-component micro-articulation (cards, chip caps, hub tiers, platters, screens) */
+  .iso-sub {
+    transform: translateY(0);
+    transition: transform 360ms var(--ease-out-strong);
+  }
+  .iso-ent-active .iso-sub-1 {
+    transform: translateY(-3.5px);
+    transition-delay: 115ms;
+  }
+  .iso-ent-active .iso-sub-2 {
+    transform: translateY(-5px);
+    transition-delay: 155ms;
+  }
+  .iso-ent-active .iso-sub-3 {
+    transform: translateY(-2.5px);
+    transition-delay: 190ms;
+  }
+  .iso-ent-active .iso-hub-core {
+    transform: translateY(-2.5px);
+    transition-delay: 115ms;
+  }
+  .iso-ent-active .iso-hub-top {
+    transform: translateY(-6px);
+    transition-delay: 155ms;
+  }
+  .iso-part-1 {
+    animation: iso-part-drop 290ms var(--ease-out-strong) 75ms both;
+  }
+  .iso-part-2 {
+    animation: iso-part-drop 280ms var(--ease-out-strong) 130ms both;
+  }
+  .iso-part-3 {
+    animation: iso-part-drop 260ms var(--ease-out-strong) 175ms both;
+  }
+  /* Sequential lock-claim LED pips & cylinder platter write sweep (pure opacity, GPU-composited) */
+  .iso-pip-0 {
+    animation: iso-pip-pulse 1.95s ease-in-out 0ms infinite;
+  }
+  .iso-pip-1 {
+    animation: iso-pip-pulse 1.95s ease-in-out 650ms infinite;
+  }
+  .iso-pip-2 {
+    animation: iso-pip-pulse 1.95s ease-in-out 1300ms infinite;
+  }
+  .iso-platter-0 {
+    opacity: 0.14;
+    animation: iso-platter-sweep 2.2s ease-in-out 0ms infinite;
+  }
+  .iso-platter-1 {
+    opacity: 0.14;
+    animation: iso-platter-sweep 2.2s ease-in-out 760ms infinite;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .iso-ent[role="button"]:hover {
+      opacity: 1;
+    }
+    .iso-ent[role="button"]:hover .iso-ent-body {
+      transform: translateY(-5px);
+      transition-delay: 0ms;
+    }
+    .iso-ent-active[role="button"]:hover .iso-ent-body {
+      transform: translateY(-8px);
+      transition-delay: 0ms;
+    }
+  }
+
   /* Hero flying telemetry emblem & subheadline accent (enabled only when motion is allowed). */
   @media (prefers-reduced-motion: no-preference) {
     .signal-flight {
@@ -511,13 +714,31 @@ html.theme-transitioning a {
   .signal-enter-d1,
   .signal-enter-d2,
   .signal-enter-d3,
-  .stack-reveal {
+  .stack-reveal,
+  .iso-seq-0,
+  .iso-seq-1,
+  .iso-seq-2,
+  .iso-seq-3,
+  .iso-seq-4,
+  .iso-seq-5,
+  .iso-seq-6,
+  .iso-part-1,
+  .iso-part-2,
+  .iso-part-3 {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
-  .signal-flow-line {
+  .signal-flow-line,
+  .iso-dash-run,
+  .iso-pip-0,
+  .iso-pip-1,
+  .iso-pip-2,
+  .iso-platter-0,
+  .iso-platter-1 {
     animation: none !important;
+  }
+  .signal-flow-line {
     stroke-dasharray: none;
   }
 }

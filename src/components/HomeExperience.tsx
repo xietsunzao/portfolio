@@ -5,6 +5,10 @@ import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { AsciiSkyOverlay } from "@/components/AsciiSkyOverlay"
 import { ClosingBanner } from "@/components/ClosingBanner"
+import {
+  IsometricTelemetryStage,
+  type TelemetryNodeId,
+} from "@/components/IsometricTelemetryStage"
 import { ProjectScreenshotFrame, ProjectStackRow } from "@/components/ProjectFrame"
 import { TechGlyph } from "@/components/TechGlyph"
 import {
@@ -253,7 +257,7 @@ export function HomeExperience(): React.JSX.Element {
   const [query, setQuery] = useState<string>("")
   const [answer, setAnswer] = useState<PromptAnswer | null>(null)
   const [activeShowcase, setActiveShowcase] = useState<ShowcaseId>("icu")
-  const [selectedNodeId, setSelectedNodeId] = useState<string>("inbox")
+  const [selectedNodeId, setSelectedNodeId] = useState<TelemetryNodeId>("inbox")
   const [routeMode, setRouteMode] = useState<RouteMode>("shadow")
   const [flowPaused, setFlowPaused] = useState<boolean>(false)
   const [activeSnippet, setActiveSnippet] = useState<number>(0)
@@ -726,63 +730,89 @@ export function HomeExperience(): React.JSX.Element {
 
           <div className="min-w-0 rounded-[18px] border border-border bg-secondary p-5 sm:p-7">
             {activeShowcase === "icu" && (
-              <div>
-                <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border pb-4">
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
                   <div>
                     <div className="text-base font-bold text-foreground">
                       Stenella ICU Telemetry Path
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      Select any stage to inspect the real hospital data path
+                      Click any 3D hardware module or stage pill to inspect the hospital data path
                     </div>
                   </div>
-                  <span className="text-brand-ink text-xs font-semibold tabular-nums">
-                    85% PR test gate · 1M+ readings
-                  </span>
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-brand-ink font-mono text-xs font-semibold tabular-nums">
+                      85% PR gate · 1M+ readings
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setFlowPaused((p) => !p)}
+                      className="btn-press rounded-full border border-border bg-background px-3 py-1 font-mono text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      {flowPaused ? "Play" : "Pause"}
+                    </button>
+                  </div>
                 </div>
 
-                <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    {telemetryNodes.map((node) => {
-                      const active = node.id === selectedNodeId
-                      return (
-                        <button
-                          key={node.id}
-                          type="button"
-                          onClick={() => setSelectedNodeId(node.id)}
-                          aria-pressed={active}
-                          className={`btn-press block w-full rounded-[10px] border bg-background px-3.5 py-2.5 text-left font-mono ${
-                            active
-                              ? "border-brand"
-                              : "border-border hover:border-foreground/30"
-                          }`}
-                        >
-                          <div className="text-xs font-semibold text-foreground">{node.title}</div>
-                          <div className="mt-0.5 text-[11px] text-muted-foreground">{node.note}</div>
-                        </button>
-                      )
-                    })}
+                <IsometricTelemetryStage
+                  variant="pipeline"
+                  selectedNodeId={selectedNodeId}
+                  onSelectNode={setSelectedNodeId}
+                  paused={flowPaused}
+                  ariaLabel="3D isometric Stenella ICU telemetry pipeline from Bed 4 monitor through NestJS webhook inbox, TimescaleDB, SIMRS sync, and live WebSocket nurses dashboard"
+                />
+
+                <div
+                  className="flex flex-wrap gap-1.5"
+                  role="tablist"
+                  aria-label="ICU telemetry stages"
+                >
+                  {telemetryNodes.map((node, i) => {
+                    const nodeId = node.id as TelemetryNodeId
+                    const active = nodeId === selectedNodeId
+                    return (
+                      <button
+                        key={node.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setSelectedNodeId(nodeId)}
+                        className={`btn-press inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-xs ${
+                          active
+                            ? "border-brand bg-background font-semibold text-foreground"
+                            : "border-border bg-background/60 text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+                        }`}
+                      >
+                        <span className={active ? "text-brand-ink" : "opacity-65"}>
+                          0{i + 1}
+                        </span>
+                        <span>{node.title}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-baseline justify-between gap-4 rounded-[12px] border border-border bg-background px-4 py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-bold text-foreground">{activeNode.title}</h3>
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        {activeNode.note}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-sm leading-[1.6] text-muted-foreground">
+                      {activeNode.detail}
+                    </p>
                   </div>
-                  <div className="flex flex-col justify-between rounded-[12px] border border-border bg-background p-5">
-                    <div>
-                      <div className="text-brand-ink text-xs font-semibold">Selected component</div>
-                      <h3 className="mt-1.5 text-lg font-bold text-foreground">
-                        {activeNode.title}
-                      </h3>
-                      <p className="mt-2 text-sm leading-[1.6] text-muted-foreground">
-                        {activeNode.detail}
-                      </p>
-                    </div>
-                    <div className="mt-5 border-t border-border pt-3.5 text-xs font-semibold tabular-nums text-foreground">
-                      {activeNode.metric}
-                    </div>
+                  <div className="font-mono text-xs font-semibold tabular-nums text-brand-ink">
+                    {activeNode.metric}
                   </div>
                 </div>
               </div>
             )}
 
             {activeShowcase === "routing" && (
-              <div>
+              <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
                   <div>
                     <div className="text-base font-bold text-foreground">
@@ -818,142 +848,33 @@ export function HomeExperience(): React.JSX.Element {
                     <button
                       type="button"
                       onClick={() => setFlowPaused((p) => !p)}
-                      className="btn-press rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                      className="btn-press rounded-full border border-border bg-background px-3 py-1 font-mono text-xs text-muted-foreground hover:text-foreground"
                     >
                       {flowPaused ? "Play" : "Pause"}
                     </button>
                   </div>
                 </div>
 
-                <svg
-                  viewBox="0 0 460 205"
-                  className="mt-5 w-full font-mono"
-                  role="img"
-                  aria-label="Bed 4 routing diagram"
-                >
-                  <path
-                    d="M112,102 H152 V46 H184"
-                    fill="none"
-                    className={
-                      routeMode === "primary" ? "stroke-border" : "stroke-muted-foreground"
-                    }
-                    strokeWidth="1.6"
-                  />
-                  <path
-                    d="M112,102 H152 V158 H184"
-                    fill="none"
-                    className={routeMode === "off" ? "stroke-border" : "stroke-foreground"}
-                    strokeWidth="1.6"
-                  />
-                  <path
-                    d="M324,46 H352 V102 H370"
-                    fill="none"
-                    className={
-                      routeMode === "primary" ? "stroke-border" : "stroke-muted-foreground"
-                    }
-                    strokeWidth="1.6"
-                  />
-                  <path
-                    d="M324,158 H352 V102 H370"
-                    fill="none"
-                    className={routeMode === "primary" ? "stroke-foreground" : "stroke-border"}
-                    strokeWidth="1.6"
-                    strokeDasharray={routeMode === "shadow" ? "4 4" : undefined}
-                  />
+                <IsometricTelemetryStage
+                  variant="cutover"
+                  routeMode={routeMode}
+                  paused={flowPaused}
+                  ariaLabel="3D isometric Bed 4 per-device cutover routing diagram switching between legacy RabbitMQ/FastAPI and NestJS webhook inbox"
+                />
 
-                  {(routeMode === "off" || routeMode === "shadow") && (
-                    <path
-                      d="M112,102 H152 V46 H352 V102 H370"
-                      fill="none"
-                      strokeWidth="6"
-                      className={`signal-flow-line stroke-brand ${flowPaused ? "signal-flow-paused" : ""}`}
-                    />
-                  )}
-                  {routeMode === "shadow" && (
-                    <path
-                      d="M112,102 H152 V158 H240"
-                      fill="none"
-                      strokeWidth="6"
-                      className={`signal-flow-line stroke-brand ${flowPaused ? "signal-flow-paused" : ""}`}
-                    />
-                  )}
-                  {routeMode === "primary" && (
-                    <path
-                      d="M112,102 H152 V158 H352 V102 H370"
-                      fill="none"
-                      strokeWidth="6"
-                      className={`signal-flow-line stroke-brand ${flowPaused ? "signal-flow-paused" : ""}`}
-                    />
-                  )}
-
-                  <rect
-                    x="4"
-                    y="72"
-                    width="108"
-                    height="60"
-                    rx="8"
-                    className="fill-background stroke-border"
-                    strokeWidth="1.5"
-                  />
-                  <text x="14" y="97" className="fill-foreground text-xs font-semibold">
-                    Bed 4
-                  </text>
-                  <text x="14" y="116" className="fill-muted-foreground text-[11px]">
-                    HR 96 · live
-                  </text>
-
-                  <g opacity={routeMode === "primary" ? 0.35 : 1}>
-                    <rect
-                      x="184"
-                      y="16"
-                      width="140"
-                      height="60"
-                      rx="8"
-                      className="fill-background stroke-border"
-                      strokeWidth="1.5"
-                    />
-                    <text x="194" y="41" className="fill-foreground text-xs font-semibold">
-                      Legacy service
-                    </text>
-                    <text x="194" y="60" className="fill-muted-foreground text-[11px]">
-                      RabbitMQ + FastAPI
-                    </text>
-                  </g>
-
-                  <g opacity={routeMode === "off" ? 0.35 : 1}>
-                    <rect
-                      x="184"
-                      y="128"
-                      width="140"
-                      height="60"
-                      rx="8"
-                      className={`fill-background ${routeMode === "off" ? "stroke-border" : "stroke-brand"}`}
-                      strokeWidth={routeMode === "primary" ? "2" : "1.5"}
-                    />
-                    <text x="194" y="153" className="fill-foreground text-xs font-semibold">
-                      Webhook inbox
-                    </text>
-                    <text x="194" y="172" className="fill-muted-foreground text-[11px]">
-                      SKIP LOCKED + TSDB
-                    </text>
-                  </g>
-
-                  <rect
-                    x="370"
-                    y="72"
-                    width="86"
-                    height="60"
-                    rx="8"
-                    className="fill-background stroke-border"
-                    strokeWidth="1.5"
-                  />
-                  <text x="380" y="97" className="fill-foreground text-xs font-semibold">
-                    Nurses
-                  </text>
-                  <text x="380" y="116" className="fill-muted-foreground text-[11px]">
-                    bed 4 tile
-                  </text>
-                </svg>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-border bg-background px-4 py-3 text-xs text-muted-foreground">
+                  <span>
+                    {routeMode === "off" &&
+                      "Legacy RabbitMQ + FastAPI serves Bed 4 while the NestJS webhook inbox stays idle."}
+                    {routeMode === "shadow" &&
+                      "Bed 4 forks readings to both paths so engineers compare parity while nurses stay on the legacy feed."}
+                    {routeMode === "primary" &&
+                      "NestJS SKIP LOCKED inbox + TimescaleDB own Bed 4 live WebSocket delivery with zero screen downtime."}
+                  </span>
+                  <span className="font-mono font-semibold uppercase text-brand-ink">
+                    Mode: {routeMode}
+                  </span>
+                </div>
               </div>
             )}
 
