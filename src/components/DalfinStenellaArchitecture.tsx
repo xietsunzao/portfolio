@@ -1,249 +1,412 @@
+"use client"
+
+import { useId, useMemo, useRef, useState } from "react"
 import {
-  Activity,
-  Building2,
-  Database,
-  Download,
-  KeyRound,
-  LayoutDashboard,
-  Server,
-  User,
-  Waves,
-  Waypoints,
-} from "lucide-react"
-import type { LucideIcon } from "lucide-react"
+  buildEcgPoints,
+  getIsoPalette,
+  iso,
+  IsoChipPins,
+  IsoCylinder,
+  IsoDefs,
+  IsoFaceText,
+  IsoLayeredHub,
+  IsoPadTicks,
+  IsoPipe,
+  IsoPrism,
+  IsoRoundedShadow,
+  measureIsoPath,
+  type Pt3,
+  ptsStr,
+  sampleMeasuredPath,
+} from "@/components/isometric/isoPrimitives"
+import { useIsoAnimation } from "@/components/isometric/useIsoAnimation"
 
-function Box({
-  x,
-  y,
-  w,
-  h,
-  icon: Icon,
-  label,
-  sublabel,
-  accent = false,
-}: {
-  x: number
-  y: number
-  w: number
-  h: number
-  icon: LucideIcon
-  label: string
-  sublabel: string
-  accent?: boolean
-}) {
-  return (
-    <g>
-      <rect
-        x={x}
-        y={y}
-        width={w}
-        height={h}
-        className={accent ? "fill-brand/10 stroke-brand" : "fill-card stroke-border"}
-        strokeWidth={1.5}
-      />
-      <foreignObject x={x + 12} y={y + h / 2 - 11} width={22} height={22}>
-        <Icon className={accent ? "h-[22px] w-[22px] text-brand" : "h-[22px] w-[22px] text-muted-foreground"} strokeWidth={1.75} />
-      </foreignObject>
-      <text x={x + 42} y={y + h / 2 - 3} className="fill-foreground text-[13px] font-medium">
-        {label}
-      </text>
-      <text x={x + 42} y={y + h / 2 + 13} className="fill-muted-foreground text-[10px]">
-        {sublabel}
-      </text>
-    </g>
-  )
+type C4NodeId =
+  | "devices"
+  | "broker"
+  | "tsdb"
+  | "api"
+  | "dashboard"
+  | "license"
+  | "simrs"
+  | "installer"
+
+const C4_INFO: Record<C4NodeId, { title: string; zone: string; summary: string }> = {
+  devices: {
+    title: "Medical devices",
+    zone: "Hospital on-premises",
+    summary:
+      "Patient monitors, infusion pumps, and ventilators emit continuous bedside vitals and clinical alarms on the hospital LAN.",
+  },
+  broker: {
+    title: "Broker & transactional inbox",
+    zone: "Hospital on-premises",
+    summary:
+      "Queues incoming readings and claims rows with FOR UPDATE SKIP LOCKED so bursts never drop or duplicate clinical alarms.",
+  },
+  tsdb: {
+    title: "TimescaleDB",
+    zone: "Hospital on-premises",
+    summary:
+      "Stores per-minute patient vitals locally on site for continuous trend charts and ICU flowsheet PDF exports.",
+  },
+  api: {
+    title: "Backend API (NestJS)",
+    zone: "Hospital on-premises",
+    summary:
+      "Handles OAuth 2.0 / RBAC auth, hospital licensing validation, and 5-minute HMAC-signed SIMRS uploads.",
+  },
+  dashboard: {
+    title: "Clinician dashboard",
+    zone: "Hospital on-premises",
+    summary:
+      "Real-time React ICU display giving nursing staff live WebSocket vitals and alarms for every monitored bed.",
+  },
+  license: {
+    title: "Cloud license API",
+    zone: "External cloud",
+    summary:
+      "Validates per-hospital contract status with a 30-day offline grace period so internet outages never halt monitoring.",
+  },
+  simrs: {
+    title: "Hospital SIMRS",
+    zone: "Hospital-owned external",
+    summary:
+      "Receives device results and HMAC-signed chart links every 5 minutes per ICU patient (1,221/1,221 accepted in pilot).",
+  },
+  installer: {
+    title: "Rust desktop installer",
+    zone: "On-site deployment",
+    summary:
+      "Cross-platform installer & Linux CLI enabling hospital IT staff to deploy and update the Docker Compose stack without an engineer on site.",
+  },
 }
 
-function Person({ cx, cy, label, sublabel }: { cx: number; cy: number; label: string; sublabel: string }) {
-  return (
-    <g>
-      <circle cx={cx} cy={cy} r={22} className="fill-secondary stroke-border" strokeWidth={1.5} />
-      <foreignObject x={cx - 11} y={cy - 11} width={22} height={22}>
-        <User className="h-[22px] w-[22px] text-foreground" strokeWidth={1.75} />
-      </foreignObject>
-      <text x={cx} y={cy + 38} textAnchor="middle" className="fill-foreground text-[12px] font-medium">
-        {label}
-      </text>
-      <text x={cx} y={cy + 52} textAnchor="middle" className="fill-muted-foreground text-[10px]">
-        {sublabel}
-      </text>
-    </g>
-  )
+const C4_PIPES: Record<string, readonly Pt3[]> = {
+  devToBroker: [
+    [-116, 12, 10],
+    [-58, 12, 10],
+  ],
+  brokerToTsdb: [
+    [16, 58, 10],
+    [16, 118, 10],
+  ],
+  brokerToDash: [
+    [-20, 58, 10],
+    [-20, 92, 10],
+    [-106, 92, 10],
+    [-106, 126, 10],
+  ],
+  brokerToApi: [
+    [0, -58, 10],
+    [0, -118, 10],
+  ],
+  apiToCloud: [
+    [54, -172, 10],
+    [126, -172, 10],
+  ],
+  apiToSimrs: [
+    [54, -142, 10],
+    [94, -142, 10],
+    [94, -36, 10],
+    [126, -36, 10],
+  ],
+  installerToSite: [
+    [126, 112, 10],
+    [76, 112, 10],
+  ],
 }
 
-function GroupLabel({ x, y, label }: { x: number; y: number; label: string }) {
-  return (
-    <text x={x} y={y} className="fill-muted-foreground text-[11px] font-medium">
-      {label}
-    </text>
+export function DalfinStenellaArchitecture(): React.JSX.Element {
+  const uid = useId().replace(/:/g, "")
+  const [selected, setSelected] = useState<C4NodeId>("broker")
+  const [paused, setPaused] = useState(false)
+
+  const ecgRef = useRef<SVGPolylineElement>(null)
+  const pktRefs = useRef<(SVGGElement | null)[]>([])
+
+  const measured = useMemo(
+    () => ({
+      devToBroker: measureIsoPath(C4_PIPES.devToBroker),
+      brokerToTsdb: measureIsoPath(C4_PIPES.brokerToTsdb),
+      brokerToDash: measureIsoPath(C4_PIPES.brokerToDash),
+      brokerToApi: measureIsoPath(C4_PIPES.brokerToApi),
+      apiToCloud: measureIsoPath(C4_PIPES.apiToCloud),
+      apiToSimrs: measureIsoPath(C4_PIPES.apiToSimrs),
+    }),
+    [],
   )
-}
 
-// One pass, then rest until the pointer enters the diagram. The last dot stops at 3.9 s, inside the
-// 5 s that WCAG 2.2.2 allows for motion with no pause control.
-function FlowDot({ pathId, duration = 2.4, delay = 0 }: { pathId: string; duration?: number; delay?: number }) {
-  return (
-    <circle r={3} className="fill-brand motion-reduce:hidden">
-      <animateMotion
-        dur={`${duration}s`}
-        begin={`${delay}s;c4Diagram.mouseover`}
-        repeatCount="1"
-        restart="whenNotActive"
-        fill="freeze"
-      >
-        <mpath href={`#${pathId}`} />
-      </animateMotion>
-    </circle>
+  const packets = useMemo(
+    () => [
+      { id: "c1", path: measured.devToBroker, phase: 0.1, speed: 0.42, label: "HR 96", kind: "accent" as const },
+      { id: "c2", path: measured.brokerToTsdb, phase: 0.35, speed: 0.38, label: "", kind: "data" as const },
+      { id: "c3", path: measured.brokerToDash, phase: 0.55, speed: 0.34, label: "WS", kind: "ok" as const },
+      { id: "c4", path: measured.brokerToApi, phase: 0.25, speed: 0.34, label: "", kind: "accent" as const },
+      { id: "c5", path: measured.apiToCloud, phase: 0.15, speed: 0.24, label: "30d", kind: "accent" as const },
+      { id: "c6", path: measured.apiToSimrs, phase: 0.52, speed: 0.22, label: "5m", kind: "ok" as const },
+    ],
+    [measured],
   )
-}
 
-function Arrow({
-  id,
-  d,
-  label,
-  labelX,
-  labelY,
-  cloudSync = false,
-  live = false,
-  liveDelay = 0,
-}: {
-  id?: string
-  d: string
-  label?: string
-  labelX?: number
-  labelY?: number
-  cloudSync?: boolean
-  live?: boolean
-  liveDelay?: number
-}) {
+  const { hostRef, isDark } = useIsoAnimation((t) => {
+    if (ecgRef.current) {
+      ecgRef.current.setAttribute("points", buildEcgPoints(-151.4, -14, 34, 36, t))
+    }
+    for (let i = 0; i < packets.length; i++) {
+      const node = pktRefs.current[i]
+      if (!node) continue
+      const sp = packets[i]
+      const s = sampleMeasuredPath(sp.path, t * sp.speed + sp.phase, 14)
+      node.setAttribute("transform", `translate(${s.x.toFixed(2)} ${s.y.toFixed(2)})`)
+      node.setAttribute("opacity", s.alpha.toFixed(3))
+    }
+  }, paused)
+
+  const palette = getIsoPalette(isDark)
+  const activeInfo = C4_INFO[selected]
+
+  const entClass = (id: C4NodeId) => {
+    const active = selected === id
+    const dim = !active && selected !== "broker" && id !== "broker"
+    return `iso-ent ${active ? "iso-ent-active" : dim ? "iso-ent-dim" : ""}`
+  }
+
+  const hit = (id: C4NodeId) => ({
+    role: "button" as const,
+    tabIndex: 0,
+    "aria-label": `Inspect ${C4_INFO[id].title}`,
+    onClick: () => setSelected(id),
+    onKeyDown: (e: React.KeyboardEvent<SVGGElement>) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault()
+        setSelected(id)
+      }
+    },
+  })
+
   return (
-    <g>
-      <path
-        id={id}
-        d={d}
-        fill="none"
-        className={cloudSync ? "stroke-brand" : "stroke-muted-foreground"}
-        strokeWidth={1.5}
-        strokeDasharray={cloudSync ? "5 4" : undefined}
-        markerEnd="url(#arrowhead)"
-      />
-      {live && id && <FlowDot pathId={id} delay={liveDelay} />}
-      {label && (
-        <text x={labelX} y={labelY} textAnchor="middle" className="fill-muted-foreground text-[10px]">
-          {label}
-        </text>
-      )}
-    </g>
-  )
-}
-
-function LegendItem({ x, y, children, swatch }: { x: number; y: number; children: string; swatch: React.ReactNode }) {
-  return (
-    <g transform={`translate(${x}, ${y})`}>
-      {swatch}
-      <text x={38} y={4} className="fill-muted-foreground text-[10px]">
-        {children}
-      </text>
-    </g>
-  )
-}
-
-export function DalfinStenellaArchitecture() {
-  return (
-    <svg
-      id="c4Diagram"
-      viewBox="0 0 1080 730"
-      className="h-auto w-full"
-      role="img"
-      aria-label="Stenella Care platform container diagram, C4 model level 2"
-    >
-      <defs>
-        <marker id="arrowhead" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-          <path d="M0,0 L8,4 L0,8 Z" className="fill-muted-foreground" />
-        </marker>
-      </defs>
-
-      <text x={140} y={26} className="fill-foreground text-[13px] font-semibold">
-        Stenella Care platform, container diagram (C4 level 2)
-      </text>
-
-      {/* Hospital site group */}
-      <rect x={140} y={60} width={620} height={430} className="fill-transparent stroke-muted-foreground" strokeWidth={1} strokeDasharray="3 4" />
-      <GroupLabel x={160} y={50} label="Hospital site, on-premises" />
-
-      <Box x={180} y={100} w={230} h={60} icon={Activity} label="Medical devices" sublabel="patient monitor, pump, ventilator" />
-      <Box x={180} y={220} w={230} h={50} icon={Waypoints} label="Message broker" sublabel="device vitals queue" />
-      <Box x={180} y={330} w={230} h={50} icon={Waves} label="Telemetry service" sublabel="ingest + WebSocket broadcast" />
-      <Box x={180} y={425} w={230} h={50} icon={Database} label="Time-series database" sublabel="patient vitals history" />
-
-      <Box x={500} y={100} w={230} h={60} icon={Server} label="Backend API" sublabel="auth, business logic" />
-      <Box x={500} y={325} w={230} h={60} icon={LayoutDashboard} label="Dashboard" sublabel="live view for clinicians" />
-
-      {/* Cloud group */}
-      <rect x={810} y={60} width={270} height={130} className="fill-transparent stroke-muted-foreground" strokeWidth={1} strokeDasharray="3 4" />
-      <GroupLabel x={830} y={50} label="Cloud" />
-
-      <Box x={840} y={100} w={210} h={60} icon={KeyRound} label="License / contract API" sublabel="30-day offline grace period" accent />
-
-      {/* External system: the hospital's own SIMRS, not ours to run or host */}
-      <Box x={840} y={210} w={210} h={60} icon={Building2} label="SIMRS" sublabel="hospital's own management system" />
-
-      {/* Deployment artifact, not part of either running system */}
-      <Box x={840} y={380} w={210} h={50} icon={Download} label="Desktop installer" sublabel="ships the stack to hospital IT" />
-
-      {/* On-prem real-time pipeline with animated flow dots */}
-      <Arrow id="flow-1" d="M295,160 V220" live liveDelay={0} />
-      <Arrow id="flow-2" d="M295,270 V330" live liveDelay={0.5} />
-      <Arrow id="flow-3" d="M295,380 V425" live liveDelay={1} />
-      <Arrow id="flow-4" d="M410,355 H500" label="live vitals" labelX={455} labelY={345} live liveDelay={1.5} />
-      <Arrow d="M615,160 V325" label="auth, API calls" labelX={665} labelY={245} />
-
-      {/* External sync, periodic rather than continuous */}
-      <Arrow d="M730,130 H840" label="validate license" labelX={785} labelY={120} cloudSync />
-      <Arrow d="M730,150 H780 V240 H840" label="patient data sync" labelX={745} labelY={200} cloudSync />
-
-      {/* Deployment */}
-      <Arrow d="M840,405 H760" label="installs & runs the stack" labelX={800} labelY={395} />
-
-      {/* Actors */}
-      <Person cx={615} cy={590} label="Clinician" sublabel="ICU nursing staff" />
-      <Arrow d="M615,568 V385" label="views live vitals" labelX={665} labelY={480} />
-
-      <Person cx={945} cy={590} label="Hospital IT" sublabel="installs per site" />
-      <Arrow d="M945,568 V430" label="runs installer" labelX={995} labelY={500} />
-
-      {/* Legend */}
-      <line x1={140} y1={672} x2={1050} y2={672} className="stroke-border" strokeWidth={1} />
-      <g>
-        <LegendItem
-          x={160}
-          y={700}
-          swatch={<line x1={0} y1={0} x2={28} y2={0} className="stroke-muted-foreground" strokeWidth={1.5} />}
+    <div ref={hostRef} className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="font-mono text-xs text-muted-foreground">
+          Stenella Care container deployment (C4 level 2) · click any 3D island
+        </div>
+        <button
+          type="button"
+          onClick={() => setPaused((p) => !p)}
+          className="btn-press rounded-full border border-border bg-background px-3 py-1 font-mono text-xs text-muted-foreground hover:text-foreground"
         >
-          Synchronous call
-        </LegendItem>
-        <LegendItem
-          x={400}
-          y={700}
-          swatch={<line x1={0} y1={0} x2={28} y2={0} className="stroke-brand" strokeWidth={1.5} strokeDasharray="5 4" />}
+          {paused ? "Play" : "Pause"}
+        </button>
+      </div>
+
+      <div className="overflow-hidden rounded-[14px] border border-border bg-background">
+        <svg
+          viewBox="-356 -232 764 452"
+          className="iso-stage-mask block h-auto w-full select-none"
+          style={{ aspectRatio: "16 / 9.5" }}
+          role="img"
+          aria-label="Stenella Care 3D isometric C4 container diagram showing hospital on-premises islands, cloud license API, hospital SIMRS, and Rust desktop installer"
         >
-          Periodic external sync
-        </LegendItem>
-        <LegendItem
-          x={640}
-          y={700}
-          swatch={<rect x={0} y={-8} width={28} height={16} className="fill-transparent stroke-muted-foreground" strokeWidth={1} strokeDasharray="3 3" />}
-        >
-          Deployment boundary
-        </LegendItem>
-        <LegendItem
-          x={880}
-          y={700}
-          swatch={<circle cx={14} cy={0} r={9} className="fill-secondary stroke-border" strokeWidth={1.5} />}
-        >
-          Actor
-        </LegendItem>
-      </g>
-    </svg>
+          <IsoDefs prefix={uid} palette={palette} />
+          <rect
+            x="-1200"
+            y="-700"
+            width="2400"
+            height="1400"
+            fill={`url(#${uid}-grid)`}
+            mask={`url(#${uid}-grid-mask)`}
+          />
+
+          {/* Subtle On-Premises vs External Boundary Divider Wall (OS Visualized User/Kernel wall tribute!) */}
+          <path
+            d={`M${iso(96, -230, 0).join(" ")}L${iso(96, 215, 0).join(" ")}`}
+            fill="none"
+            stroke={palette.tickStroke}
+            strokeWidth={1.3}
+            strokeDasharray="6 6"
+            opacity={0.7}
+          />
+          <IsoFaceText x={-112} y={-210} z={2} plane="top-y" text="HOSPITAL ON-PREMISES" fill={palette.inkMuted} fontSize={10} fontWeight={700} letterSpacing={1.2} />
+          <IsoFaceText x={258} y={-20} z={2} plane="top-y" text="EXTERNAL & DEPLOY" fill={palette.accent} fontSize={9.5} fontWeight={700} letterSpacing={1.1} />
+
+          {/* Floor Shadows */}
+          <g>
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={-54} y0={-206} x1={54} y1={-118} r={8} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={-222} y0={-28} x1={-116} y1={66} r={8} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={-58} y0={-58} x1={58} y1={58} r={9} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={-166} y0={126} x1={-56} y1={216} r={8} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={-26} y0={118} x1={76} y1={206} r={8} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={126} y0={-206} x1={224} y1={-132} r={8} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={126} y0={-76} x1={224} y1={6} r={8} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={126} y0={74} x1={224} y1={154} r={8} />
+          </g>
+
+          {/* Pipes */}
+          <g>
+            <IsoPipe pts3D={C4_PIPES.devToBroker} palette={palette} kind="wire" paused={paused} />
+            <IsoPipe pts3D={C4_PIPES.brokerToTsdb} palette={palette} kind="wire" paused={paused} />
+            <IsoPipe pts3D={C4_PIPES.brokerToDash} palette={palette} kind="wire" paused={paused} />
+            <IsoPipe pts3D={C4_PIPES.brokerToApi} palette={palette} kind="wire" paused={paused} />
+            <IsoPipe pts3D={C4_PIPES.apiToCloud} palette={palette} kind="gate" paused={paused} />
+            <IsoPipe pts3D={C4_PIPES.apiToSimrs} palette={palette} kind="gate" paused={paused} />
+            <IsoPipe pts3D={C4_PIPES.installerToSite} palette={palette} kind="legacy" />
+          </g>
+
+          {/* 1. Top: NestJS Backend API Chip */}
+          <g className={entClass("api")} {...hit("api")}>
+            <g className="iso-ent-body">
+              <IsoChipPins x0={-48} y0={-200} x1={48} y1={-124} z={0} count={6} palette={palette} />
+              <IsoPrism prefix={uid} x0={-48} y0={-200} x1={48} y1={-124} z0={4} z1={18} r={6} tone={palette.chipBase} stroke={palette.ink} spec={palette.spec} highlight={0.28} />
+              <IsoPrism prefix={uid} x0={-36} y0={-190} x1={36} y1={-134} z0={18} z1={28} r={6} tone={palette.chipLid} stroke={palette.ink} spec={palette.spec} highlight={0.78} />
+              <IsoFaceText x={-1} y={-161} z={28.2} plane="top-y" text="NESTJS" fill={palette.topText} fontSize={10.5} fontWeight={700} letterSpacing={0.4} />
+            </g>
+          </g>
+
+          {/* 2. Left: Bedside Medical Devices */}
+          <g className={entClass("devices")} {...hit("devices")}>
+            <g className="iso-ent-body">
+              <IsoPadTicks x0={-222} y0={-28} x1={-116} y1={66} z0={0} z1={18} stroke={palette.tickStroke} />
+              <IsoPrism prefix={uid} x0={-222} y0={-28} x1={-116} y1={66} z0={0} z1={18} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
+              <IsoPrism prefix={uid} x0={-206} y0={-16} x1={-188} y1={32} z0={18} z1={48} r={3} tone={palette.cardWarm} stroke={palette.ink} spec={palette.spec} />
+              <IsoPrism prefix={uid} x0={-174} y0={-18} x1={-152} y1={26} z0={18} z1={54} r={4} tone={palette.lid} stroke={palette.ink} spec={palette.spec} />
+              <polygon
+                points={ptsStr([iso(-151.6, -15, 49), iso(-151.6, 22, 49), iso(-151.6, 22, 24), iso(-151.6, -15, 24)])}
+                fill={palette.screenFill}
+                stroke={palette.ink}
+                strokeWidth={0.9}
+              />
+              <polyline ref={ecgRef} points={buildEcgPoints(-151.4, -14, 34, 36, 0.85)} fill="none" stroke={palette.screenGlow} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+              <IsoFaceText x={-169} y={66} z={9} plane="left" text="Devices" fill={palette.wallText} fontSize={13} fontWeight={650} />
+            </g>
+          </g>
+
+          {/* 3. Center: 3-Tier Broker / Transactional Inbox Hub */}
+          <g className={entClass("broker")} {...hit("broker")}>
+            <g className="iso-ent-body">
+              <IsoLayeredHub prefix={uid} cx={0} cy={0} halfW={46} halfD={46} topText="INBOX" coreText="TELEMETRY" palette={palette} />
+            </g>
+          </g>
+
+          {/* 4. Bottom-Left: Clinician Dashboard */}
+          <g className={entClass("dashboard")} {...hit("dashboard")}>
+            <g className="iso-ent-body">
+              <IsoPadTicks x0={-166} y0={126} x1={-56} y1={216} z0={0} z1={18} stroke={palette.tickStroke} />
+              <IsoPrism prefix={uid} x0={-166} y0={126} x1={-56} y1={216} z0={0} z1={18} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
+              <IsoPrism prefix={uid} x0={-140} y0={150} x1={-80} y1={160} z0={18} z1={68} r={3} tone={palette.lid} stroke={palette.ink} spec={palette.spec} />
+              <polygon
+                points={ptsStr([iso(-135, 160.4, 62), iso(-85, 160.4, 62), iso(-85, 160.4, 28), iso(-135, 160.4, 28)])}
+                fill={palette.screenFill}
+                stroke={palette.ink}
+                strokeWidth={0.9}
+              />
+              <polyline points={ptsStr([iso(-128, 160.8, 49), iso(-98, 160.8, 49)])} fill="none" stroke={palette.screenOk} strokeWidth={2.2} strokeLinecap="round" />
+              <polyline points={ptsStr([iso(-128, 160.8, 39), iso(-104, 160.8, 39)])} fill="none" stroke={palette.screenGlow} strokeWidth={2.2} strokeLinecap="round" />
+              <IsoFaceText x={-111} y={216} z={9} plane="left" text="Dashboard" fill={palette.wallText} fontSize={13} fontWeight={650} />
+            </g>
+          </g>
+
+          {/* 5. Bottom-Center: TimescaleDB Cylinder */}
+          <g className={entClass("tsdb")} {...hit("tsdb")}>
+            <g className="iso-ent-body">
+              <IsoPadTicks x0={-26} y0={118} x1={76} y1={206} z0={0} z1={18} stroke={palette.tickStroke} />
+              <IsoPrism prefix={uid} x0={-26} y0={118} x1={76} y1={206} z0={0} z1={18} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
+              <IsoCylinder prefix={uid} cx={25} cy={156} z0={18} h={42} radius={22} palette={palette} />
+              <IsoFaceText x={25} y={206} z={9} plane="left" text="TimescaleDB" fill={palette.wallText} fontSize={13} fontWeight={650} />
+            </g>
+          </g>
+
+          {/* 6. Satellite Top-Right: Cloud License API */}
+          <g className={entClass("license")} {...hit("license")}>
+            <g className="iso-ent-body">
+              <IsoPrism prefix={uid} x0={126} y0={-206} x1={224} y1={-132} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
+              <IsoPrism prefix={uid} x0={144} y0={-192} x1={206} y1={-146} z0={16} z1={36} r={6} tone={palette.hubCore} stroke={palette.ink} spec={palette.spec} highlight={0.5} />
+              <IsoFaceText x={174} y={-168} z={36.2} plane="top-y" text="30d GRACE" fill={palette.coreText} fontSize={8} fontWeight={700} />
+              <IsoFaceText x={175} y={-132} z={8} plane="left" text="Cloud License" fill={palette.wallText} fontSize={12} fontWeight={650} />
+            </g>
+          </g>
+
+          {/* 7. Satellite Mid-Right: Hospital SIMRS */}
+          <g className={entClass("simrs")} {...hit("simrs")}>
+            <g className="iso-ent-body">
+              <IsoPrism prefix={uid} x0={126} y0={-76} x1={224} y1={6} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
+              <IsoPrism prefix={uid} x0={146} y0={-60} x1={204} y1={-12} z0={16} z1={38} r={6} tone={palette.lid} stroke={palette.ink} spec={palette.spec} />
+              <IsoFaceText x={175} y={-36} z={38.2} plane="top-y" text="SIMRS" fill={palette.topText} fontSize={11} fontWeight={700} />
+              <IsoFaceText x={175} y={6} z={8} plane="left" text="Hospital SIMRS" fill={palette.wallText} fontSize={12} fontWeight={650} />
+            </g>
+          </g>
+
+          {/* 8. Satellite Bottom-Right: Rust Desktop Installer */}
+          <g className={entClass("installer")} {...hit("installer")}>
+            <g className="iso-ent-body">
+              <IsoPrism prefix={uid} x0={126} y0={74} x1={224} y1={154} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
+              <IsoPrism prefix={uid} x0={146} y0={90} x1={204} y1={134} z0={16} z1={36} r={5} tone={palette.sage} stroke={palette.ink} spec={palette.spec} />
+              <IsoFaceText x={174} y={113} z={36.2} plane="top-y" text="RUST CLI" fill={palette.wallText} fontSize={8.2} fontWeight={700} />
+              <IsoFaceText x={175} y={154} z={8} plane="left" text="Installer" fill={palette.wallText} fontSize={12} fontWeight={650} />
+            </g>
+          </g>
+
+          {/* 60fps Direct-DOM Packets */}
+          <g className="pointer-events-none">
+            {packets.map((sp, i) => {
+              const fill =
+                sp.kind === "ok"
+                  ? palette.okPill
+                  : sp.kind === "data"
+                    ? palette.dataPill
+                    : palette.accentPill
+              const pillW = sp.label ? sp.label.length * 5.6 + 12 : 0
+              return (
+                <g
+                  key={sp.id}
+                  ref={(el) => {
+                    pktRefs.current[i] = el
+                  }}
+                  opacity={0}
+                >
+                  {sp.label ? (
+                    <>
+                      <rect x={-pillW / 2} y={-8.5} width={pillW} height={17} rx={8.5} fill={fill} stroke="#fff" strokeWidth={1.35} />
+                      <text x={0} y={0.5} fill="#fff" fontSize={8.2} fontWeight={700} textAnchor="middle" dominantBaseline="central" style={{ fontFamily: "var(--font-mono), ui-monospace, monospace" }}>
+                        {sp.label}
+                      </text>
+                    </>
+                  ) : (
+                    <>
+                      <circle r={5.2} fill={palette.pipeHi} opacity={0.85} />
+                      <circle r={2.9} fill="#fff" stroke={fill} strokeWidth={1.6} />
+                    </>
+                  )}
+                </g>
+              )
+            })}
+          </g>
+        </svg>
+      </div>
+
+      {/* Synced Module Readout & Clean Legend */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-border bg-background px-4 py-3.5">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-bold text-foreground">{activeInfo.title}</span>
+            <span className="font-mono text-[11px] text-brand-ink">{activeInfo.zone}</span>
+          </div>
+          <p className="mt-1 text-xs leading-[1.58] text-muted-foreground">{activeInfo.summary}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-1.5 w-4 rounded-full bg-brand" aria-hidden="true" />
+            Live LAN vitals
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="inline-block h-0.5 w-4 border-t-2 border-dashed border-brand"
+              aria-hidden="true"
+            />
+            Periodic sync
+          </span>
+        </div>
+      </div>
+    </div>
   )
 }

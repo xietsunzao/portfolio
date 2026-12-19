@@ -39,9 +39,9 @@ const PILOT_FACTS = [
   },
 ] as const
 
-// Diagrams preserve minimum readable SVG width and scroll horizontally on narrow phones.
+// Responsive 3D isometric + ASCII patina diagram frames (no horizontal overflow on phones).
 const diagramFrame =
-  "mt-7 overflow-x-auto rounded-[16px] border border-border bg-secondary/50 p-4 sm:p-7"
+  "mt-7 rounded-[16px] border border-border bg-secondary/50 p-4 sm:p-6"
 
 export default function DalfinStenellaCaseStudy(): React.JSX.Element {
   return (
@@ -176,12 +176,9 @@ export default function DalfinStenellaCaseStudy(): React.JSX.Element {
               <div
                 role="region"
                 aria-label="Before and after diagram"
-                tabIndex={0}
                 className={diagramFrame}
               >
-                <div className="min-w-[640px]">
-                  <DalfinStenellaBeforeAfter />
-                </div>
+                <DalfinStenellaBeforeAfter />
               </div>
             </section>
 
@@ -217,12 +214,9 @@ export default function DalfinStenellaCaseStudy(): React.JSX.Element {
               <div
                 role="region"
                 aria-label="Container diagram"
-                tabIndex={0}
                 className={diagramFrame}
               >
-                <div className="min-w-[680px]">
-                  <DalfinStenellaArchitecture />
-                </div>
+                <DalfinStenellaArchitecture />
               </div>
             </section>
 

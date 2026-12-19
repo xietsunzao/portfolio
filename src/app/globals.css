@@ -88,6 +88,12 @@
   }
 }
 
+@keyframes iso-dash-run {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+
 /* Quantized pixel-art flight & telemetry motion for hero SignalNodeMark (step-end cadence). */
 @keyframes signal-hover-bob {
   0%,
@@ -378,6 +384,79 @@
     animation-play-state: paused;
   }
 
+  /* OS-Visualized soft edge vignette mask + interactive 3D hardware hover & dashed sync trace */
+  .iso-stage-mask {
+    -webkit-mask-image:
+      linear-gradient(
+        to bottom,
+        transparent 0,
+        oklch(var(--foreground)) 18px,
+        oklch(var(--foreground)) calc(100% - 12px),
+        transparent 100%
+      ),
+      linear-gradient(
+        to right,
+        transparent 0,
+        oklch(var(--foreground)) 18px,
+        oklch(var(--foreground)) calc(100% - 18px),
+        transparent 100%
+      );
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(
+        to bottom,
+        transparent 0,
+        oklch(var(--foreground)) 18px,
+        oklch(var(--foreground)) calc(100% - 12px),
+        transparent 100%
+      ),
+      linear-gradient(
+        to right,
+        transparent 0,
+        oklch(var(--foreground)) 18px,
+        oklch(var(--foreground)) calc(100% - 18px),
+        transparent 100%
+      );
+    mask-composite: intersect;
+  }
+  .iso-dash-run {
+    animation: iso-dash-run 1.3s linear infinite;
+  }
+  /* OS Visualized silky entity choreography: smooth dim/desaturate + springy active lift */
+  .iso-ent {
+    opacity: 1;
+    filter: saturate(1);
+    transition:
+      opacity 380ms cubic-bezier(0.23, 1, 0.32, 1),
+      filter 420ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .iso-ent[role="button"] {
+    cursor: pointer;
+  }
+  .iso-ent-dim {
+    opacity: 0.44;
+    filter: saturate(0.28);
+  }
+  .iso-ent-body {
+    transform: translateY(0);
+    transition: transform 360ms var(--ease-out-strong);
+  }
+  .iso-ent-active .iso-ent-body {
+    transform: translateY(-7px);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .iso-ent[role="button"]:hover {
+      opacity: 1;
+      filter: saturate(1);
+    }
+    .iso-ent[role="button"]:hover .iso-ent-body {
+      transform: translateY(-5px);
+    }
+    .iso-ent-active[role="button"]:hover .iso-ent-body {
+      transform: translateY(-8px);
+    }
+  }
+
   /* Hero flying telemetry emblem & subheadline accent (enabled only when motion is allowed). */
   @media (prefers-reduced-motion: no-preference) {
     .signal-flight {
@@ -516,8 +595,11 @@ html.theme-transitioning a {
     opacity: 1 !important;
     transform: none !important;
   }
-  .signal-flow-line {
+  .signal-flow-line,
+  .iso-dash-run {
     animation: none !important;
+  }
+  .signal-flow-line {
     stroke-dasharray: none;
   }
 }
