@@ -128,60 +128,66 @@ export function DalfinStenellaBeforeAfter(): React.JSX.Element {
             <IsoPipe pts3D={BEFORE_PIPE} palette={palette} kind="gate" paused={paused} />
 
             {/* Unconnected Monitor */}
-            <IsoPrism
-              prefix={uid}
-              x0={-144}
-              y0={-82}
-              x1={-100}
-              y1={-40}
-              z0={16}
-              z1={46}
-              r={5}
-              tone={palette.lid}
-              stroke={palette.ink}
-              spec={palette.spec}
-            />
-            <polygon
-              points={ptsStr([
-                iso(-99.5, -77, 42),
-                iso(-99.5, -45, 42),
-                iso(-99.5, -45, 22),
-                iso(-99.5, -77, 22),
-              ])}
-              fill={palette.screenFill}
-              stroke={palette.ink}
-              strokeWidth={0.85}
-            />
+            <g className="iso-part-1">
+              <IsoPrism
+                prefix={uid}
+                x0={-144}
+                y0={-82}
+                x1={-100}
+                y1={-40}
+                z0={16}
+                z1={46}
+                r={5}
+                tone={palette.lid}
+                stroke={palette.ink}
+                spec={palette.spec}
+                topPatina={false}
+              />
+              <polygon
+                points={ptsStr([
+                  iso(-99.5, -77, 42),
+                  iso(-99.5, -45, 42),
+                  iso(-99.5, -45, 22),
+                  iso(-99.5, -77, 22),
+                ])}
+                fill={palette.screenFill}
+                stroke={palette.ink}
+                strokeWidth={0.85}
+              />
+            </g>
 
             {/* Paper Chart Stack */}
-            <IsoPrism
-              prefix={uid}
-              x0={-148}
-              y0={40}
-              x1={-92}
-              y1={84}
-              z0={16}
-              z1={24}
-              r={4}
-              tone={palette.lid}
-              stroke={palette.ink}
-              spec={palette.spec}
-            />
-            <IsoPrism
-              prefix={uid}
-              x0={-142}
-              y0={46}
-              x1={-98}
-              y1={78}
-              z0={24}
-              z1={29}
-              r={3}
-              tone={palette.cardSand}
-              stroke={palette.ink}
-              spec={palette.spec}
-              patina={false}
-            />
-            <IsoFaceText x={-120} y={62} z={29.2} plane="top-y" text="CHART" fill={palette.wallText} fontSize={9.5} fontWeight={700} />
+            <g className="iso-part-2">
+              <IsoPrism
+                prefix={uid}
+                x0={-148}
+                y0={40}
+                x1={-92}
+                y1={84}
+                z0={16}
+                z1={24}
+                r={4}
+                tone={palette.lid}
+                stroke={palette.ink}
+                spec={palette.spec}
+                topPatina={false}
+              />
+              <IsoPrism
+                prefix={uid}
+                x0={-142}
+                y0={46}
+                x1={-98}
+                y1={78}
+                z0={24}
+                z1={29}
+                r={3}
+                tone={palette.cardSand}
+                stroke={palette.ink}
+                spec={palette.spec}
+                patina={false}
+              />
+              <IsoFaceText x={-120} y={62} z={29.2} plane="top-y" text="CHART" fill={palette.wallText} fontSize={9.5} fontWeight={700} />
+            </g>
             <IsoFaceText x={-120} y={102} z={8} plane="left" text="Before · 1x/hr" fill={palette.wallText} fontSize={12.5} fontWeight={650} />
           </g>
 
@@ -206,39 +212,42 @@ export function DalfinStenellaBeforeAfter(): React.JSX.Element {
             <IsoPipe pts3D={AFTER_PIPE_2} palette={palette} kind="wire" paused={paused} />
 
             {/* Live Bedside ECG Monitor */}
-            <IsoPrism
-              prefix={uid}
-              x0={60}
-              y0={-86}
-              x1={106}
-              y1={-48}
-              z0={18}
-              z1={50}
-              r={5}
-              tone={palette.lid}
-              stroke={palette.ink}
-              spec={palette.spec}
-            />
-            <polygon
-              points={ptsStr([
-                iso(106.4, -82, 46),
-                iso(106.4, -52, 46),
-                iso(106.4, -52, 24),
-                iso(106.4, -82, 24),
-              ])}
-              fill={palette.screenFill}
-              stroke={palette.ink}
-              strokeWidth={0.85}
-            />
-            <polyline
-              ref={ecgRef}
-              points={buildEcgPoints(106.5, -80, 26, 36, 0.85)}
-              fill="none"
-              stroke={palette.screenGlow}
-              strokeWidth={1.8}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+            <g className="iso-part-1">
+              <IsoPrism
+                prefix={uid}
+                x0={60}
+                y0={-86}
+                x1={106}
+                y1={-48}
+                z0={18}
+                z1={50}
+                r={5}
+                tone={palette.lid}
+                stroke={palette.ink}
+                spec={palette.spec}
+                topPatina={false}
+              />
+              <polygon
+                points={ptsStr([
+                  iso(106.4, -82, 46),
+                  iso(106.4, -52, 46),
+                  iso(106.4, -52, 24),
+                  iso(106.4, -82, 24),
+                ])}
+                fill={palette.screenFill}
+                stroke={palette.ink}
+                strokeWidth={0.85}
+              />
+              <polyline
+                ref={ecgRef}
+                points={buildEcgPoints(106.5, -80, 26, 36, 0.85)}
+                fill="none"
+                stroke={palette.screenGlow}
+                strokeWidth={1.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </g>
 
             {/* Mini 3-tier Telemetry Hub */}
             <g transform="translate(0 -18)">
@@ -251,6 +260,7 @@ export function DalfinStenellaBeforeAfter(): React.JSX.Element {
                 topText="LAN"
                 coreText="LIVE"
                 palette={palette}
+                paused={paused}
               />
             </g>
 

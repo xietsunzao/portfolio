@@ -1,8 +1,9 @@
 "use client"
 
-import { useId, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useMemo, useRef, useState } from "react"
 import {
   buildEcgPoints,
+  easeInOutCubic,
   getIsoPalette,
   iso,
   IsoChipPins,
@@ -11,13 +12,17 @@ import {
   IsoFaceText,
   IsoLayeredHub,
   IsoPadTicks,
+  IsoPingRing,
   IsoPipe,
   IsoPrism,
   IsoRoundedShadow,
+  lerp,
   measureIsoPath,
   type Pt3,
   ptsStr,
-  sampleMeasuredPath,
+  sampleBurstPath,
+  setPipeDrawProgress,
+  updatePingRing,
 } from "@/components/isometric/isoPrimitives"
 import { useIsoAnimation } from "@/components/isometric/useIsoAnimation"
 
@@ -112,74 +117,166 @@ export function ReadingPath(): React.JSX.Element {
   const pktMainRef = useRef<SVGGElement>(null)
   const pktWsRef = useRef<SVGGElement>(null)
   const pktSimrsRef = useRef<SVGGElement>(null)
+  const pipeRefs = useRef<(SVGGElement | null)[]>([])
+  const pingRefs = useRef<(SVGPathElement | null)[]>([])
+
+  const pingCenters = useMemo(
+    () => [
+      iso(-57, -164, 2), // s1 -> webhook
+      iso(10, 0, 2), // s2 -> inbox
+      iso(165, 5, 2), // s3 -> writer
+      iso(64, 162, 2), // s4 -> tsdb
+      iso(167, 156, 2), // s5 -> nurses
+      iso(-124, 163, 2), // s6 -> simrs
+    ],
+    [],
+  )
 
   const measured = useMemo(
-    () => ({
-      s1: measureIsoPath(PATHS.s1),
-      s2: measureIsoPath(PATHS.s2),
-      s3: measureIsoPath(PATHS.s3),
-      s4: measureIsoPath(PATHS.s4),
-      s5: measureIsoPath(PATHS.s5),
-      s6: measureIsoPath(PATHS.s6),
-    }),
+    () => [
+      measureIsoPath(PATHS.s1),
+      measureIsoPath(PATHS.s2),
+      measureIsoPath(PATHS.s3),
+      measureIsoPath(PATHS.s4),
+      measureIsoPath(PATHS.s5),
+      measureIsoPath(PATHS.s6),
+    ],
     [],
+  )
+
+  const pipeAnimsRef = useRef(
+    Array.from({ length: 6 }, () => ({
+      current: 0,
+      from: 0,
+      to: 0,
+      startMs: 0,
+      delayMs: 0,
+      durMs: 360,
+    })),
   )
 
   const activeRef = useRef(activeIdx)
   activeRef.current = activeIdx
 
-  const { hostRef, isDark } = useIsoAnimation((t) => {
-    if (ecgRef.current) {
-      ecgRef.current.setAttribute("points", buildEcgPoints(-189.4, -104, 30, 36, t))
-    }
+  const { hostRef, isDark, reducedMotion, entered } = useIsoAnimation(
+    (t) => {
+      const now = performance.now()
+      const anims = pipeAnimsRef.current
+      for (let i = 0; i < 6; i++) {
+        const tw = anims[i]
+        if (!entered && !reducedMotion) {
+          tw.current = 0
+        } else if (reducedMotion) {
+          tw.current = tw.to
+        } else if (Math.abs(tw.current - tw.to) > 0.001) {
+          const elapsed = now - tw.startMs - tw.delayMs
+          if (elapsed <= 0) {
+            tw.current = tw.from
+          } else {
+            tw.current = lerp(tw.from, tw.to, easeInOutCubic(Math.min(1, elapsed / tw.durMs)))
+          }
+        } else {
+          tw.current = tw.to
+        }
+        setPipeDrawProgress(pipeRefs.current[i], measured[i], tw.current)
+      }
 
-    const idx = activeRef.current
-    const activePath =
-      idx <= 1
-        ? measured.s1
-        : idx === 2
-          ? measured.s2
-          : idx === 3
-            ? measured.s3
-            : idx === 4
-              ? measured.s4
-              : idx === 5
-                ? measured.s5
-                : measured.s6
+      if (ecgRef.current) {
+        ecgRef.current.setAttribute("points", buildEcgPoints(-189.4, -104, 30, 36, t))
+      }
 
-    if (pktMainRef.current) {
-      const s = sampleMeasuredPath(activePath, t * 0.52, 12)
-      pktMainRef.current.setAttribute("transform", `translate(${s.x.toFixed(2)} ${s.y.toFixed(2)})`)
-      pktMainRef.current.setAttribute("opacity", s.alpha.toFixed(3))
-    }
-    if (pktWsRef.current) {
-      const showWs = idx >= 4
-      if (!showWs) {
-        pktWsRef.current.setAttribute("opacity", "0")
-      } else {
-        const s = sampleMeasuredPath(measured.s5, t * 0.44 + 0.3, 12)
-        pktWsRef.current.setAttribute("transform", `translate(${s.x.toFixed(2)} ${s.y.toFixed(2)})`)
-        pktWsRef.current.setAttribute("opacity", s.alpha.toFixed(3))
+      const idx = activeRef.current
+      const mainPipeIdx = Math.min(5, Math.max(0, idx <= 1 ? 0 : idx - 1))
+      const activePath = measured[mainPipeIdx]
+      const arrivals = [-1, -1, -1, -1, -1, -1]
+
+      if (pktMainRef.current) {
+        if (!entered || anims[mainPipeIdx].current < 0.96) {
+          pktMainRef.current.setAttribute("opacity", "0")
+        } else {
+          const s = sampleBurstPath(activePath, t, 174, 2.0, 0.05, 12, 0.58)
+          if (s.traveling && s.alpha > 0.002) {
+            pktMainRef.current.setAttribute("transform", `translate(${s.x.toFixed(2)} ${s.y.toFixed(2)})`)
+            pktMainRef.current.setAttribute("opacity", s.alpha.toFixed(3))
+          } else {
+            pktMainRef.current.setAttribute("opacity", "0")
+          }
+          if (s.arriveT >= 0 && !reducedMotion) arrivals[mainPipeIdx] = s.arriveT
+        }
+      }
+      if (pktWsRef.current) {
+        const showWs = entered && idx >= 5 && anims[4].current >= 0.96
+        if (!showWs) {
+          pktWsRef.current.setAttribute("opacity", "0")
+        } else {
+          const s = sampleBurstPath(measured[4], t, 174, 2.2, 0.55, 12, 0.58)
+          if (s.traveling && s.alpha > 0.002) {
+            pktWsRef.current.setAttribute("transform", `translate(${s.x.toFixed(2)} ${s.y.toFixed(2)})`)
+            pktWsRef.current.setAttribute("opacity", s.alpha.toFixed(3))
+          } else {
+            pktWsRef.current.setAttribute("opacity", "0")
+          }
+          if (s.arriveT >= 0 && !reducedMotion) arrivals[4] = s.arriveT
+        }
+      }
+      if (pktSimrsRef.current) {
+        const showSimrs = entered && idx >= 6 && anims[5].current >= 0.96
+        if (!showSimrs) {
+          pktSimrsRef.current.setAttribute("opacity", "0")
+        } else {
+          const s = sampleBurstPath(measured[5], t, 168, 2.5, 0.85, 12, 0.58)
+          if (s.traveling && s.alpha > 0.002) {
+            pktSimrsRef.current.setAttribute("transform", `translate(${s.x.toFixed(2)} ${s.y.toFixed(2)})`)
+            pktSimrsRef.current.setAttribute("opacity", s.alpha.toFixed(3))
+          } else {
+            pktSimrsRef.current.setAttribute("opacity", "0")
+          }
+          if (s.arriveT >= 0 && !reducedMotion) arrivals[5] = s.arriveT
+        }
+      }
+
+      for (let i = 0; i < 6; i++) {
+        const [cx, cy] = pingCenters[i]
+        updatePingRing(pingRefs.current[i], cx, cy, arrivals[i])
+      }
+    },
+    paused,
+    0.05,
+    activeIdx,
+  )
+
+  useEffect(() => {
+    if (!entered) return
+    const now = performance.now()
+    const anims = pipeAnimsRef.current
+    const delays = [0, 75, 135, 185, 225, 260]
+    let newlyActivated = 0
+    for (let i = 0; i < 6; i++) {
+      const tw = anims[i]
+      const target = i === 0 ? 1 : activeIdx >= i ? 1 : 0
+      if (Math.abs(tw.to - target) > 0.001 || (tw.startMs === 0 && target > 0)) {
+        tw.from = tw.current
+        tw.to = target
+        tw.startMs = now
+        if (target > tw.from) {
+          tw.delayMs = delays[Math.min(newlyActivated, delays.length - 1)]
+          tw.durMs = 380
+          newlyActivated++
+        } else {
+          tw.delayMs = 0
+          tw.durMs = 220
+        }
       }
     }
-    if (pktSimrsRef.current) {
-      const showSimrs = idx >= 5
-      if (!showSimrs) {
-        pktSimrsRef.current.setAttribute("opacity", "0")
-      } else {
-        const s = sampleMeasuredPath(measured.s6, t * 0.32 + 0.5, 12)
-        pktSimrsRef.current.setAttribute("transform", `translate(${s.x.toFixed(2)} ${s.y.toFixed(2)})`)
-        pktSimrsRef.current.setAttribute("opacity", s.alpha.toFixed(3))
-      }
-    }
-  }, paused)
+  }, [activeIdx, entered])
 
   const palette = getIsoPalette(isDark)
   const step = STEPS[activeIdx]
 
-  const entClass = (focusKey: ReadingStep["focus"]) => {
-    const active = step.focus === focusKey
-    return `iso-ent ${active ? "iso-ent-active" : "iso-ent-dim"}`
+  const entClass = (stepIndex: number) => {
+    if (stepIndex === activeIdx) return "iso-ent iso-ent-active"
+    if (stepIndex < activeIdx) return "iso-ent iso-ent-traversed"
+    return "iso-ent iso-ent-dim"
   }
 
   const hit = (idx: number, title: string) => ({
@@ -266,99 +363,143 @@ export function ReadingPath(): React.JSX.Element {
             <IsoRoundedShadow prefix={uid} palette={palette} x0={12} y0={118} x1={116} y1={206} r={8} />
             <IsoRoundedShadow prefix={uid} palette={palette} x0={118} y0={112} x1={216} y1={200} r={8} />
             <IsoRoundedShadow prefix={uid} palette={palette} x0={-172} y0={122} x1={-76} y1={204} r={8} />
+            <IsoPingRing ringRef={(el) => { pingRefs.current[0] = el }} x0={-96} y0={-198} x1={-18} y1={-130} r={8} stroke={palette.accent} />
+            <IsoPingRing ringRef={(el) => { pingRefs.current[1] = el }} x0={-48} y0={-56} x1={66} y1={56} r={9} stroke={palette.accent} />
+            <IsoPingRing ringRef={(el) => { pingRefs.current[2] = el }} x0={118} y0={-42} x1={212} y1={52} r={8} stroke={palette.accent} />
+            <IsoPingRing ringRef={(el) => { pingRefs.current[3] = el }} x0={12} y0={118} x1={116} y1={206} r={8} stroke={palette.dataPill} />
+            <IsoPingRing ringRef={(el) => { pingRefs.current[4] = el }} x0={118} y0={112} x1={216} y1={200} r={8} stroke={palette.okPill} />
+            <IsoPingRing ringRef={(el) => { pingRefs.current[5] = el }} x0={-172} y0={122} x1={-76} y1={204} r={8} stroke={palette.okPill} />
           </g>
 
-          {/* Layered Pipes */}
+          {/* Progressive Layered Pipes */}
           <g>
-            <IsoPipe pts3D={PATHS.s1} palette={palette} kind="wire" active={activeIdx >= 0} paused={paused} />
-            <IsoPipe pts3D={PATHS.s2} palette={palette} kind="wire" active={activeIdx >= 1} paused={paused} />
-            <IsoPipe pts3D={PATHS.s3} palette={palette} kind="wire" active={activeIdx >= 2} paused={paused} />
-            <IsoPipe pts3D={PATHS.s4} palette={palette} kind="wire" active={activeIdx >= 3} paused={paused} />
-            <IsoPipe pts3D={PATHS.s5} palette={palette} kind="wire" active={activeIdx >= 4} paused={paused} />
-            <IsoPipe pts3D={PATHS.s6} palette={palette} kind="gate" active={activeIdx >= 5} paused={paused} />
+            <IsoPipe pipeRef={(el) => { pipeRefs.current[0] = el }} pts3D={PATHS.s1} palette={palette} kind="wire" active={activeIdx >= 0} paused={paused} progressive />
+            <IsoPipe pipeRef={(el) => { pipeRefs.current[1] = el }} pts3D={PATHS.s2} palette={palette} kind="wire" active={activeIdx >= 2} paused={paused} progressive />
+            <IsoPipe pipeRef={(el) => { pipeRefs.current[2] = el }} pts3D={PATHS.s3} palette={palette} kind="wire" active={activeIdx >= 3} paused={paused} progressive />
+            <IsoPipe pipeRef={(el) => { pipeRefs.current[3] = el }} pts3D={PATHS.s4} palette={palette} kind="wire" active={activeIdx >= 4} paused={paused} progressive />
+            <IsoPipe pipeRef={(el) => { pipeRefs.current[4] = el }} pts3D={PATHS.s5} palette={palette} kind="wire" active={activeIdx >= 5} paused={paused} progressive />
+            <IsoPipe pipeRef={(el) => { pipeRefs.current[5] = el }} pts3D={PATHS.s6} palette={palette} kind="gate" active={activeIdx >= 6} paused={paused} progressive />
           </g>
 
           {/* 1. Bedside Monitor */}
-          <g className={entClass("bed")} {...hit(0, "Bedside monitor")}>
+          <g className={entClass(0)} {...hit(0, "Bedside monitor")}>
             <g className="iso-ent-body">
-              <IsoPadTicks x0={-258} y0={-118} x1={-162} y1={-30} z0={0} z1={16} stroke={palette.tickStroke} />
-              <IsoPrism prefix={uid} x0={-258} y0={-118} x1={-162} y1={-30} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
-              <IsoPrism prefix={uid} x0={-232} y0={-108} x1={-190} y1={-70} z0={16} z1={50} r={5} tone={palette.lid} stroke={palette.ink} spec={palette.spec} />
-              <polygon
-                points={ptsStr([iso(-189.6, -105, 45), iso(-189.6, -73, 45), iso(-189.6, -73, 22), iso(-189.6, -105, 22)])}
-                fill={palette.screenFill}
-                stroke={palette.ink}
-                strokeWidth={0.9}
-              />
-              <polyline ref={ecgRef} points={buildEcgPoints(-189.4, -104, 30, 36, 0.85)} fill="none" stroke={palette.screenGlow} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-              <IsoFaceText x={-210} y={-30} z={8} plane="left" text="Bed 4 · HR 96" fill={palette.wallText} fontSize={12} fontWeight={650} />
+              <g className="iso-seq-0">
+                <IsoPadTicks x0={-258} y0={-118} x1={-162} y1={-30} z0={0} z1={16} stroke={palette.tickStroke} />
+                <IsoPrism prefix={uid} x0={-258} y0={-118} x1={-162} y1={-30} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
+                <g className="iso-sub iso-sub-1">
+                  <g className="iso-part-1">
+                    <IsoPrism prefix={uid} x0={-232} y0={-108} x1={-190} y1={-70} z0={16} z1={50} r={5} tone={palette.lid} stroke={palette.ink} spec={palette.spec} topPatina={false} />
+                    <polygon
+                      points={ptsStr([iso(-189.6, -105, 45), iso(-189.6, -73, 45), iso(-189.6, -73, 22), iso(-189.6, -105, 22)])}
+                      fill={palette.screenFill}
+                      stroke={palette.ink}
+                      strokeWidth={0.9}
+                    />
+                    <polyline ref={ecgRef} points={buildEcgPoints(-189.4, -104, 30, 36, 0.85)} fill="none" stroke={palette.screenGlow} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+                  </g>
+                </g>
+                <IsoFaceText x={-210} y={-30} z={8} plane="left" text="Bed 4 · HR 96" fill={palette.wallText} fontSize={12} fontWeight={650} />
+              </g>
             </g>
           </g>
 
           {/* 2. Webhook Receiver */}
-          <g className={entClass("webhook")} {...hit(1, "Webhook receiver")}>
+          <g className={entClass(1)} {...hit(1, "Webhook receiver")}>
             <g className="iso-ent-body">
-              <IsoChipPins x0={-96} y0={-198} x1={-18} y1={-130} z={0} count={5} palette={palette} />
-              <IsoPrism prefix={uid} x0={-96} y0={-198} x1={-18} y1={-130} z0={4} z1={17} r={6} tone={palette.chipBase} stroke={palette.ink} spec={palette.spec} highlight={0.28} />
-              <IsoPrism prefix={uid} x0={-86} y0={-189} x1={-28} y1={-139} z0={17} z1={26} r={5} tone={palette.chipLid} stroke={palette.ink} spec={palette.spec} />
-              <IsoFaceText x={-58} y={-163} z={26.2} plane="top-y" text="WEBHOOK" fill={palette.topText} fontSize={9.2} fontWeight={700} />
+              <g className="iso-seq-1">
+                <IsoChipPins x0={-96} y0={-198} x1={-18} y1={-130} z={0} count={5} palette={palette} />
+                <IsoPrism prefix={uid} x0={-96} y0={-198} x1={-18} y1={-130} z0={4} z1={17} r={6} tone={palette.chipBase} stroke={palette.ink} spec={palette.spec} highlight={0.28} topPatina={false} />
+                <g className="iso-sub iso-sub-2">
+                  <g className="iso-part-1">
+                    <IsoPrism prefix={uid} x0={-86} y0={-189} x1={-28} y1={-139} z0={17} z1={26} r={5} tone={palette.chipLid} stroke={palette.ink} spec={palette.spec} topPatina={false} />
+                    <IsoFaceText x={-58} y={-163} z={26.2} plane="top-y" text="WEBHOOK" fill={palette.topText} fontSize={9.2} fontWeight={700} />
+                  </g>
+                </g>
+              </g>
             </g>
           </g>
 
           {/* 3. Center: Transactional Inbox (SKIP LOCKED) */}
-          <g className={entClass("inbox")} {...hit(2, "Transactional inbox")}>
+          <g className={entClass(2)} {...hit(2, "Transactional inbox")}>
             <g className="iso-ent-body">
-              <IsoLayeredHub prefix={uid} cx={10} cy={0} halfW={46} halfD={46} topText="INBOX" coreText="SKIP LOCKED" palette={palette} />
+              <g className="iso-seq-2">
+                <IsoLayeredHub prefix={uid} cx={10} cy={0} halfW={46} halfD={46} topText="INBOX" coreText="SKIP LOCKED" palette={palette} paused={paused} />
+              </g>
             </g>
           </g>
 
           {/* 4. Right: Vitals Writer */}
-          <g className={entClass("writer")} {...hit(3, "Vitals writer")}>
+          <g className={entClass(3)} {...hit(3, "Vitals writer")}>
             <g className="iso-ent-body">
-              <IsoPadTicks x0={118} y0={-42} x1={212} y1={52} z0={0} z1={16} stroke={palette.tickStroke} />
-              <IsoPrism prefix={uid} x0={118} y0={-42} x1={212} y1={52} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
-              <IsoPrism prefix={uid} x0={138} y0={-24} x1={192} y1={28} z0={16} z1={36} r={5} tone={palette.sage} stroke={palette.ink} spec={palette.spec} />
-              <IsoFaceText x={165} y={2} z={36.2} plane="top-y" text="WRITER" fill={palette.wallText} fontSize={11} fontWeight={700} />
-              <IsoFaceText x={165} y={52} z={8} plane="left" text="Vitals Writer" fill={palette.wallText} fontSize={12} fontWeight={650} />
+              <g className="iso-seq-3">
+                <IsoPadTicks x0={118} y0={-42} x1={212} y1={52} z0={0} z1={16} stroke={palette.tickStroke} />
+                <IsoPrism prefix={uid} x0={118} y0={-42} x1={212} y1={52} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
+                <g className="iso-sub iso-sub-2">
+                  <g className="iso-part-1">
+                    <IsoPrism prefix={uid} x0={138} y0={-24} x1={192} y1={28} z0={16} z1={36} r={5} tone={palette.sage} stroke={palette.ink} spec={palette.spec} topPatina={false} />
+                    <IsoFaceText x={165} y={2} z={36.2} plane="top-y" text="WRITER" fill={palette.wallText} fontSize={11} fontWeight={700} />
+                  </g>
+                </g>
+                <IsoFaceText x={165} y={52} z={8} plane="left" text="Vitals Writer" fill={palette.wallText} fontSize={12} fontWeight={650} />
+              </g>
             </g>
           </g>
 
           {/* 5. Bottom-Center: TimescaleDB Cylinder */}
-          <g className={entClass("tsdb")} {...hit(4, "TimescaleDB")}>
+          <g className={entClass(4)} {...hit(4, "TimescaleDB")}>
             <g className="iso-ent-body">
-              <IsoPadTicks x0={12} y0={118} x1={116} y1={206} z0={0} z1={16} stroke={palette.tickStroke} />
-              <IsoPrism prefix={uid} x0={12} y0={118} x1={116} y1={206} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
-              <IsoCylinder prefix={uid} cx={64} cy={156} z0={16} h={42} radius={22} palette={palette} />
-              <IsoFaceText x={64} y={206} z={8} plane="left" text="TimescaleDB" fill={palette.wallText} fontSize={12.5} fontWeight={650} />
+              <g className="iso-seq-4">
+                <IsoPadTicks x0={12} y0={118} x1={116} y1={206} z0={0} z1={16} stroke={palette.tickStroke} />
+                <IsoPrism prefix={uid} x0={12} y0={118} x1={116} y1={206} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
+                <IsoCylinder prefix={uid} cx={64} cy={156} z0={16} h={42} radius={22} palette={palette} paused={paused} />
+                <IsoFaceText x={64} y={206} z={8} plane="left" text="TimescaleDB" fill={palette.wallText} fontSize={12.5} fontWeight={650} />
+              </g>
             </g>
           </g>
 
           {/* 6. Bottom-Right: Nurse Screens */}
-          <g className={entClass("nurses")} {...hit(5, "Nurse screens")}>
+          <g className={entClass(5)} {...hit(5, "Nurse screens")}>
             <g className="iso-ent-body">
-              <IsoPadTicks x0={118} y0={112} x1={216} y1={200} z0={0} z1={16} stroke={palette.tickStroke} />
-              <IsoPrism prefix={uid} x0={118} y0={112} x1={216} y1={200} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
-              <IsoPrism prefix={uid} x0={138} y0={138} x1={196} y1={148} z0={16} z1={62} r={3} tone={palette.lid} stroke={palette.ink} spec={palette.spec} />
-              <polygon
-                points={ptsStr([iso(143, 148.4, 57), iso(191, 148.4, 57), iso(191, 148.4, 24), iso(143, 148.4, 24)])}
-                fill={palette.screenFill}
-                stroke={palette.ink}
-                strokeWidth={0.85}
-              />
-              <polyline points={ptsStr([iso(149, 148.8, 44), iso(181, 148.8, 44)])} fill="none" stroke={palette.screenOk} strokeWidth={2.2} strokeLinecap="round" />
-              <polyline points={ptsStr([iso(149, 148.8, 35), iso(173, 148.8, 35)])} fill="none" stroke={palette.screenGlow} strokeWidth={2.2} strokeLinecap="round" />
-              <IsoFaceText x={167} y={200} z={8} plane="left" text="Nurse Screens" fill={palette.wallText} fontSize={12} fontWeight={650} />
+              <g className="iso-seq-5">
+                <IsoPadTicks x0={118} y0={112} x1={216} y1={200} z0={0} z1={16} stroke={palette.tickStroke} />
+                <IsoPrism prefix={uid} x0={118} y0={112} x1={216} y1={200} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
+                <g className="iso-sub iso-sub-1">
+                  <g className="iso-part-1">
+                    <IsoPrism prefix={uid} x0={138} y0={138} x1={196} y1={148} z0={16} z1={62} r={3} tone={palette.lid} stroke={palette.ink} spec={palette.spec} topPatina={false} />
+                    <polygon
+                      points={ptsStr([iso(143, 148.4, 57), iso(191, 148.4, 57), iso(191, 148.4, 24), iso(143, 148.4, 24)])}
+                      fill={palette.screenFill}
+                      stroke={palette.ink}
+                      strokeWidth={0.85}
+                    />
+                    <polyline points={ptsStr([iso(149, 148.8, 44), iso(181, 148.8, 44)])} fill="none" stroke={palette.screenOk} strokeWidth={2.2} strokeLinecap="round" />
+                    <polyline points={ptsStr([iso(149, 148.8, 35), iso(173, 148.8, 35)])} fill="none" stroke={palette.screenGlow} strokeWidth={2.2} strokeLinecap="round" />
+                    {(() => {
+                      const [bx, by] = iso(185, 148.8, 52)
+                      return <circle cx={bx} cy={by} r={1.9} fill={palette.screenOk} className={`iso-pip-0 ${paused ? "signal-flow-paused" : ""}`} />
+                    })()}
+                  </g>
+                </g>
+                <IsoFaceText x={167} y={200} z={8} plane="left" text="Nurse Screens" fill={palette.wallText} fontSize={12} fontWeight={650} />
+              </g>
             </g>
           </g>
 
           {/* 7. Bottom-Left: Hospital SIMRS */}
-          <g className={entClass("simrs")} {...hit(6, "Hospital SIMRS")}>
+          <g className={entClass(6)} {...hit(6, "Hospital SIMRS")}>
             <g className="iso-ent-body">
-              <IsoPadTicks x0={-172} y0={122} x1={-76} y1={204} z0={0} z1={16} stroke={palette.tickStroke} />
-              <IsoPrism prefix={uid} x0={-172} y0={122} x1={-76} y1={204} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
-              <IsoPrism prefix={uid} x0={-152} y0={138} x1={-96} y1={184} z0={16} z1={38} r={6} tone={palette.hubCore} stroke={palette.ink} spec={palette.spec} highlight={0.5} />
-              <IsoFaceText x={-124} y={161} z={38.2} plane="top-y" text="HMAC 5m" fill={palette.coreText} fontSize={9.5} fontWeight={700} />
-              <IsoFaceText x={-124} y={204} z={8} plane="left" text="Hospital SIMRS" fill={palette.wallText} fontSize={12} fontWeight={650} />
+              <g className="iso-seq-6">
+                <IsoPadTicks x0={-172} y0={122} x1={-76} y1={204} z0={0} z1={16} stroke={palette.tickStroke} />
+                <IsoPrism prefix={uid} x0={-172} y0={122} x1={-76} y1={204} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
+                <g className="iso-sub iso-sub-2">
+                  <g className="iso-part-1">
+                    <IsoPrism prefix={uid} x0={-152} y0={138} x1={-96} y1={184} z0={16} z1={38} r={6} tone={palette.hubCore} stroke={palette.ink} spec={palette.spec} highlight={0.5} topPatina={false} />
+                    <IsoFaceText x={-124} y={161} z={38.2} plane="top-y" text="HMAC 5m" fill={palette.coreText} fontSize={9.5} fontWeight={700} />
+                  </g>
+                </g>
+                <IsoFaceText x={-124} y={204} z={8} plane="left" text="Hospital SIMRS" fill={palette.wallText} fontSize={12} fontWeight={650} />
+              </g>
             </g>
           </g>
 

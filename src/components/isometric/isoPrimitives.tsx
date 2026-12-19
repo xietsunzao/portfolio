@@ -186,6 +186,177 @@ export function sampleMeasuredPath(
   return { x: path.pts[0][0], y: path.pts[0][1], alpha: 1 }
 }
 
+/**
+ * OS Visualized snappy pixel-velocity burst packet sampler (`TR = 175 px/sec`, `ER = 14px` edge fade).
+ * Instead of crawling endlessly, a packet zips cleanly across the rail in `totalLen / speedPx`,
+ * triggers a crisp arrival window (`arriveT` in `0..1` over `pingSec`), then rests cleanly before the next burst.
+ */
+export function sampleBurstPath(
+  path: MeasuredIsoPath,
+  simTime: number,
+  speedPx = 172,
+  cycleSec = 2.4,
+  delaySec = 0,
+  fadePx = 14,
+  pingSec = 0.62,
+): { x: number; y: number; alpha: number; traveling: boolean; arriveT: number } {
+  const travelSec = Math.max(0.32, path.totalLen / speedPx)
+  const effectiveCycle = Math.max(cycleSec, travelSec + pingSec + 0.18)
+  const raw = simTime - delaySec
+  if (raw < 0) {
+    return { x: path.pts[0][0], y: path.pts[0][1], alpha: 0, traveling: false, arriveT: -1 }
+  }
+  const phaseSec = raw % effectiveCycle
+  if (phaseSec <= travelSec) {
+    const u = Math.min(1, phaseSec / travelSec)
+    const dist = u * path.totalLen
+    const alpha =
+      path.totalLen <= fadePx * 2
+        ? 1
+        : Math.min(1, Math.min(dist, path.totalLen - dist) / fadePx)
+    for (let i = 0; i < path.pts.length - 1; i++) {
+      const start = path.cumLen[i]
+      const end = path.cumLen[i + 1]
+      if (dist <= end || i === path.pts.length - 2) {
+        const segLen = end - start
+        const f = segLen > 0 ? (dist - start) / segLen : 0
+        return {
+          x: path.pts[i][0] + (path.pts[i + 1][0] - path.pts[i][0]) * f,
+          y: path.pts[i][1] + (path.pts[i + 1][1] - path.pts[i][1]) * f,
+          alpha,
+          traveling: true,
+          arriveT: -1,
+        }
+      }
+    }
+  }
+  const after = phaseSec - travelSec
+  const arriveT = after >= 0 && after <= pingSec ? after / pingSec : -1
+  const last = path.pts[path.pts.length - 1]
+  return { x: last[0], y: last[1], alpha: 0, traveling: false, arriveT }
+}
+
+/**
+ * Direct-DOM updater for an isometric arrival ping ring (`IsoPingRing`).
+ * Expands from scale `0.92 -> 1.20` while fading `0 -> 0.92 -> 0` over `arriveT` (`0..1`).
+ */
+export function updatePingRing(
+  ringEl: SVGPathElement | null,
+  cx: number,
+  cy: number,
+  arriveT: number,
+): void {
+  if (!ringEl) return
+  if (arriveT < 0 || arriveT >= 1) {
+    if (ringEl.dataset.pOn !== "0") {
+      ringEl.dataset.pOn = "0"
+      ringEl.setAttribute("opacity", "0")
+    }
+    return
+  }
+  ringEl.dataset.pOn = "1"
+  const e = easeOutCubic(arriveT)
+  const scale = 0.92 + 0.28 * e
+  const opacity = arriveT < 0.16 ? (arriveT / 0.16) * 0.92 : (1 - (arriveT - 0.16) / 0.84) * 0.92
+  ringEl.setAttribute("opacity", Math.max(0, opacity).toFixed(3))
+  ringEl.setAttribute(
+    "transform",
+    `translate(${r2(cx)} ${r2(cy)}) scale(${scale.toFixed(4)}) translate(${r2(-cx)} ${r2(-cy)})`,
+  )
+}
+
+/**
+ * Lightweight isometric perimeter arrival ring (`OS Visualized .ping-ring` equivalent).
+ * Driven directly via ref in `rAF` (0 filters, pure vector stroke + transform + opacity).
+ */
+export function IsoPingRing({
+  ringRef,
+  x0,
+  y0,
+  x1,
+  y1,
+  z = 2,
+  r = 8,
+  stroke,
+}: {
+  ringRef: React.Ref<SVGPathElement>
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+  z?: number
+  r?: number
+  stroke: string
+}): React.JSX.Element {
+  const pts = roundedRect2D(x0 - 4, y0 - 4, x1 + 4, y1 + 4, r + 2, 4).map(([x, y]) => iso(x, y, z))
+  return (
+    <path
+      ref={ringRef}
+      d={pathClosed(pts)}
+      fill="none"
+      stroke={stroke}
+      strokeWidth={2.1}
+      opacity={0}
+      pointerEvents="none"
+    />
+  )
+}
+
+/**
+ * OS Visualized geometric polyline clipping (`HR(pts, draw)`):
+ * returns the exact sub-polyline from 0% to `progress` along a measured 3D rail
+ * so copper pipes physically draw outward from source to target on step transitions.
+ */
+export function partialIsoPathD(path: MeasuredIsoPath, progress: number): string {
+  if (progress <= 0.002 || path.pts.length < 2) return ""
+  if (progress >= 0.998) return pathOpen(path.pts)
+  const target = progress * path.totalLen
+  const out: Pt2[] = [path.pts[0]]
+  for (let i = 0; i < path.pts.length - 1; i++) {
+    const start = path.cumLen[i]
+    const end = path.cumLen[i + 1]
+    if (target >= end) {
+      out.push(path.pts[i + 1])
+    } else {
+      const segLen = end - start
+      const f = segLen > 0 ? Math.max(0, (target - start) / segLen) : 0
+      out.push([
+        r2(path.pts[i][0] + (path.pts[i + 1][0] - path.pts[i][0]) * f),
+        r2(path.pts[i][1] + (path.pts[i + 1][1] - path.pts[i][1]) * f),
+      ])
+      break
+    }
+  }
+  return pathOpen(out)
+}
+
+/**
+ * Direct-DOM progressive pipe updater with settled-state guard (zero DOM writes once settled).
+ */
+export function setPipeDrawProgress(
+  group: SVGGElement | null,
+  path: MeasuredIsoPath,
+  progress: number,
+): void {
+  if (!group) return
+  const clamped = Math.max(0, Math.min(1, progress))
+  const key = clamped.toFixed(3)
+  if (group.dataset.drawP === key) return
+  group.dataset.drawP = key
+  const d = partialIsoPathD(path, clamped)
+  const hidden = d === ""
+  const nodes = group.querySelectorAll<SVGPathElement>("path[data-pipe-draw='1']")
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i]
+    if (hidden) {
+      el.setAttribute("opacity", "0")
+    } else {
+      el.removeAttribute("opacity")
+      el.setAttribute("d", d)
+    }
+  }
+}
+
 export interface IsoTone {
   top: string
   left: string
@@ -380,10 +551,6 @@ export function IsoDefs({
         <rect x="-1400" y="-900" width="2800" height="1800" fill={`url(#${prefix}-grid-fade)`} />
       </mask>
 
-      <filter id={`${prefix}-blur`} x="-35%" y="-35%" width="170%" height="170%">
-        <feGaussianBlur stdDeviation="5" />
-      </filter>
-
       {/* Smooth metallic cylinder side gradient */}
       <linearGradient id={`${prefix}-cyl-grad`} x1="0%" y1="0%" x2="100%" y2="0%">
         <stop offset="0%" stopColor={palette.cylSide} />
@@ -519,7 +686,7 @@ export function IsoPrism({
   z0,
   z1,
   r = 6,
-  segs = 6,
+  segs = 4,
   tone,
   stroke,
   spec,
@@ -550,7 +717,11 @@ export function IsoPrism({
   const botPts = base2D.map(([x, y]) => iso(x, y, z0))
   const n = base2D.length
 
-  const sideQuads: { d: string; fill: string; shade: number }[] = []
+  const sideQuads: { d: string; fill: string }[] = []
+  const deepTop: Pt2[] = []
+  const deepBot: Pt2[] = []
+  const lightTop: Pt2[] = []
+  const lightBot: Pt2[] = []
   const specPts: Pt2[] = []
   let specStarted = false
 
@@ -569,8 +740,24 @@ export function IsoPrism({
       sideQuads.push({
         d: pathClosed([topPts[i], topPts[j], botPts[j], botPts[i]]),
         fill,
-        shade: s,
       })
+      if (patina) {
+        if (s < 0.48) {
+          if (deepTop.length === 0) {
+            deepTop.push(topPts[i])
+            deepBot.push(botPts[i])
+          }
+          deepTop.push(topPts[j])
+          deepBot.push(botPts[j])
+        } else {
+          if (lightTop.length === 0) {
+            lightTop.push(topPts[i])
+            lightBot.push(botPts[i])
+          }
+          lightTop.push(topPts[j])
+          lightBot.push(botPts[j])
+        }
+      }
       if (!specStarted) {
         specPts.push(iso(base2D[i][0], base2D[i][1], z1 - 1.35))
         specStarted = true
@@ -579,6 +766,10 @@ export function IsoPrism({
     }
   }
 
+  const deepPatinaD =
+    deepTop.length >= 2 ? pathClosed([...deepTop, ...deepBot.slice().reverse()]) : ""
+  const lightPatinaD =
+    lightTop.length >= 2 ? pathClosed([...lightTop, ...lightBot.slice().reverse()]) : ""
   const hull = convexHull2D([...topPts, ...botPts])
 
   return (
@@ -593,16 +784,11 @@ export function IsoPrism({
           strokeLinejoin="round"
         />
       ))}
-      {patina && sideQuads.length > 0 && (
-        <g pointerEvents="none">
-          {sideQuads.map((q, idx) => (
-            <path
-              key={`p-${idx}`}
-              d={q.d}
-              fill={`url(#${prefix}-${q.shade < 0.48 ? "patina-deep" : "patina-light"})`}
-            />
-          ))}
-        </g>
+      {patina && deepPatinaD && (
+        <path d={deepPatinaD} fill={`url(#${prefix}-patina-deep)`} pointerEvents="none" />
+      )}
+      {patina && lightPatinaD && (
+        <path d={lightPatinaD} fill={`url(#${prefix}-patina-light)`} pointerEvents="none" />
       )}
 
       {/* Top cap + airy ASCII ceramic grain */}
@@ -673,19 +859,25 @@ export function IsoRoundedShadow({
   opacity?: number
   halftone?: boolean
 }): React.JSX.Element {
-  const pts = roundedRect2D(x0 - grow, y0 - grow, x1 + grow, y1 + grow, r, 5).map(([x, y]) =>
+  const outerPts = roundedRect2D(
+    x0 - grow - 5,
+    y0 - grow - 5,
+    x1 + grow + 5,
+    y1 + grow + 5,
+    r + 3,
+    4,
+  ).map(([x, y]) => iso(x, y, z))
+  const innerPts = roundedRect2D(x0 - grow, y0 - grow, x1 + grow, y1 + grow, r, 4).map(([x, y]) =>
     iso(x, y, z),
   )
-  const d = pathClosed(pts)
+  const outerD = pathClosed(outerPts)
+  const innerD = pathClosed(innerPts)
+  const baseOp = opacity ?? palette.shadowOpacity
   return (
     <g transform={`translate(${dx} ${dy})`} pointerEvents="none">
-      <path
-        d={d}
-        fill={palette.shadowFill}
-        opacity={opacity ?? palette.shadowOpacity}
-        filter={`url(#${prefix}-blur)`}
-      />
-      {halftone && <path d={d} fill={`url(#${prefix}-patina-shadow)`} />}
+      <path d={outerD} fill={palette.shadowFill} opacity={r2(baseOp * 0.36)} />
+      <path d={innerD} fill={palette.shadowFill} opacity={r2(baseOp * 0.85)} />
+      {halftone && <path d={innerD} fill={`url(#${prefix}-patina-shadow)`} />}
     </g>
   )
 }
@@ -790,6 +982,7 @@ export function IsoCylinder({
   h,
   radius,
   palette,
+  paused = false,
 }: {
   prefix: string
   cx: number
@@ -798,6 +991,7 @@ export function IsoCylinder({
   h: number
   radius: number
   palette: IsoPalette
+  paused?: boolean
 }): React.JSX.Element {
   const rx = r2(radius * Math.SQRT2 * ISO_X)
   const ry = r2(radius * Math.SQRT2 * ISO_Y)
@@ -807,46 +1001,58 @@ export function IsoCylinder({
   const rightShadePath = `M${r2(tx)} ${r2(ty + ry)}L${r2(bx)} ${r2(by + ry)}A${rx} ${ry} 0 0 0 ${r2(bx + rx)} ${by}L${r2(tx + rx)} ${ty}Z`
 
   return (
-    <g>
-      <path
-        d={sidePath}
-        fill={`url(#${prefix}-cyl-grad)`}
-        stroke={palette.ink}
-        strokeWidth={1.1}
-        strokeLinejoin="round"
-      />
-      <path d={sidePath} fill={`url(#${prefix}-patina-light)`} pointerEvents="none" />
-      <path d={rightShadePath} fill={`url(#${prefix}-patina-deep)`} pointerEvents="none" />
-      {[0.34, 0.67].map((f) => {
-        const [, my] = iso(cx, cy, z0 + h * f)
-        return (
-          <path
-            key={f}
-            d={`M${r2(bx - rx)} ${my}A${rx} ${ry} 0 0 0 ${r2(bx + rx)} ${my}`}
-            fill="none"
-            stroke={palette.ink}
-            strokeOpacity={0.35}
-            strokeWidth={1}
-          />
-        )
-      })}
-      <ellipse
-        cx={tx}
-        cy={ty}
-        rx={rx}
-        ry={ry}
-        fill={palette.cylTop}
-        stroke={palette.ink}
-        strokeWidth={1.1}
-      />
-      <path
-        d={`M${r2(tx - rx * 0.72)} ${r2(ty - ry * 0.35)}A${r2(rx * 0.78)} ${r2(ry * 0.78)} 0 0 1 ${r2(tx + rx * 0.72)} ${r2(ty - ry * 0.35)}`}
-        fill="none"
-        stroke={palette.spec}
-        strokeOpacity={0.65}
-        strokeWidth={1.15}
-        strokeLinecap="round"
-      />
+    <g className="iso-sub iso-sub-1">
+      <g className="iso-part-1">
+        <path
+          d={sidePath}
+          fill={`url(#${prefix}-cyl-grad)`}
+          stroke={palette.ink}
+          strokeWidth={1.1}
+          strokeLinejoin="round"
+        />
+        <path d={sidePath} fill={`url(#${prefix}-patina-light)`} pointerEvents="none" />
+        <path d={rightShadePath} fill={`url(#${prefix}-patina-deep)`} pointerEvents="none" />
+        {[0.67, 0.34].map((f, idx) => {
+          const [, my] = iso(cx, cy, z0 + h * f)
+          const arcD = `M${r2(bx - rx)} ${my}A${rx} ${ry} 0 0 0 ${r2(bx + rx)} ${my}`
+          return (
+            <g key={f}>
+              <path
+                d={arcD}
+                fill="none"
+                stroke={palette.ink}
+                strokeOpacity={0.35}
+                strokeWidth={1}
+              />
+              <path
+                d={arcD}
+                fill="none"
+                stroke={palette.pipeHi}
+                strokeWidth={1.45}
+                strokeLinecap="round"
+                className={`iso-platter-${idx} ${paused ? "signal-flow-paused" : ""}`}
+              />
+            </g>
+          )
+        })}
+        <ellipse
+          cx={tx}
+          cy={ty}
+          rx={rx}
+          ry={ry}
+          fill={palette.cylTop}
+          stroke={palette.ink}
+          strokeWidth={1.1}
+        />
+        <path
+          d={`M${r2(tx - rx * 0.72)} ${r2(ty - ry * 0.35)}A${r2(rx * 0.78)} ${r2(ry * 0.78)} 0 0 1 ${r2(tx + rx * 0.72)} ${r2(ty - ry * 0.35)}`}
+          fill="none"
+          stroke={palette.spec}
+          strokeOpacity={0.65}
+          strokeWidth={1.15}
+          strokeLinecap="round"
+        />
+      </g>
     </g>
   )
 }
@@ -939,6 +1145,7 @@ export function IsoLayeredHub({
   topText,
   coreText,
   palette,
+  paused = false,
 }: {
   prefix: string
   cx: number
@@ -948,11 +1155,15 @@ export function IsoLayeredHub({
   topText: string
   coreText: string
   palette: IsoPalette
+  paused?: boolean
 }): React.JSX.Element {
   const bw = halfW + 10
   const bd = halfD + 10
+  const pipCoords = [-18, 0, 18].map((dy) => iso(cx + halfW + 0.4, cy + dy, 23.5))
+
   return (
     <g>
+      {/* Tier 0: Base cream plinth */}
       <IsoPrism
         prefix={prefix}
         x0={cx - bw}
@@ -982,62 +1193,87 @@ export function IsoLayeredHub({
         opacity={0.16}
         halftone={false}
       />
-      <IsoPrism
-        prefix={prefix}
-        x0={cx - halfW}
-        y0={cy - halfD}
-        x1={cx + halfW}
-        y1={cy + halfD}
-        z0={15}
-        z1={32}
-        r={9}
-        tone={palette.hubCore}
-        stroke={palette.ink}
-        spec={palette.spec}
-        highlight={0.35}
-      />
-      <IsoPrism
-        prefix={prefix}
-        x0={cx - halfW}
-        y0={cy - halfD}
-        x1={cx + halfW}
-        y1={cy + halfD}
-        z0={32}
-        z1={50}
-        r={9}
-        tone={palette.hubTop}
-        stroke={palette.ink}
-        spec={palette.spec}
-        highlight={0.85}
-      />
-      <IsoFaceText
-        x={cx - 1}
-        y={cy + 2}
-        z={50.2}
-        plane="top-y"
-        text={topText}
-        fill={palette.topText}
-        fontSize={22}
-        fontWeight={700}
-        letterSpacing={0.6}
-      />
-      <IsoFaceText
-        x={cx + 2}
-        y={cy + halfD}
-        z={23.5}
-        plane="left"
-        text={coreText}
-        fill={palette.coreText}
-        fontSize={8.5}
-        fontWeight={700}
-        letterSpacing={1.4}
-      />
+
+      {/* Tier 1: Vermilion core collar (articulates independently on entrance & focus) */}
+      <g className="iso-sub iso-hub-core">
+        <g className="iso-part-1">
+          <IsoPrism
+            prefix={prefix}
+            x0={cx - halfW}
+            y0={cy - halfD}
+            x1={cx + halfW}
+            y1={cy + halfD}
+            z0={15}
+            z1={32}
+            r={9}
+            tone={palette.hubCore}
+            stroke={palette.ink}
+            spec={palette.spec}
+            highlight={0.35}
+            topPatina={false}
+          />
+          <IsoFaceText
+            x={cx + 2}
+            y={cy + halfD}
+            z={23.5}
+            plane="left"
+            text={coreText}
+            fill={palette.coreText}
+            fontSize={8.5}
+            fontWeight={700}
+            letterSpacing={1.4}
+          />
+          {/* 3 sequential lock-claim LED pips along right-facing core collar */}
+          {pipCoords.map(([px, py], i) => (
+            <circle
+              key={i}
+              cx={px}
+              cy={py}
+              r={1.65}
+              fill={palette.coreText}
+              className={`iso-pip-${i} ${paused ? "signal-flow-paused" : ""}`}
+            />
+          ))}
+        </g>
+      </g>
+
+      {/* Tier 2: Ceramic lid (drops in last & opens a crisp floating micro-gap on focus) */}
+      <g className="iso-sub iso-hub-top">
+        <g className="iso-part-2">
+          <IsoPrism
+            prefix={prefix}
+            x0={cx - halfW}
+            y0={cy - halfD}
+            x1={cx + halfW}
+            y1={cy + halfD}
+            z0={32}
+            z1={50}
+            r={9}
+            tone={palette.hubTop}
+            stroke={palette.ink}
+            spec={palette.spec}
+            highlight={0.85}
+          />
+          <IsoFaceText
+            x={cx - 1}
+            y={cy + 2}
+            z={50.2}
+            plane="top-y"
+            text={topText}
+            fill={palette.topText}
+            fontSize={22}
+            fontWeight={700}
+            letterSpacing={0.6}
+          />
+        </g>
+      </g>
     </g>
   )
 }
 
 /**
  * 3-Pass Layered Copper / Gate Pipe matching OS Visualized `.link--wire` and `.link--gate`.
+ * Supports optional `pipeRef` + `progressive` mode for smooth direct-DOM geometric polyline drawing.
  */
 export function IsoPipe({
   pts3D,
@@ -1045,23 +1281,40 @@ export function IsoPipe({
   kind = "wire",
   active = true,
   paused = false,
+  pipeRef,
+  progressive = false,
 }: {
   pts3D: readonly Pt3[]
   palette: IsoPalette
   kind?: "wire" | "gate" | "legacy"
   active?: boolean
   paused?: boolean
+  pipeRef?: React.Ref<SVGGElement>
+  progressive?: boolean
 }): React.JSX.Element {
   const d = isoPolylineD(pts3D)
   if (kind === "gate") {
     return (
       <g
+        ref={pipeRef}
         style={{
           opacity: active ? 1 : 0.22,
-          transition: "opacity 400ms cubic-bezier(0.23, 1, 0.32, 1)",
+          transition: "opacity 320ms cubic-bezier(0.23, 1, 0.32, 1)",
         }}
       >
+        {progressive && (
+          <path
+            d={d}
+            fill="none"
+            stroke={palette.gateUnder}
+            strokeOpacity={0.35}
+            strokeWidth={4.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        )}
         <path
+          data-pipe-draw="1"
           d={d}
           fill="none"
           stroke={palette.gateUnder}
@@ -1070,6 +1323,7 @@ export function IsoPipe({
           strokeLinejoin="round"
         />
         <path
+          data-pipe-draw="1"
           d={d}
           fill="none"
           stroke={palette.gateLine}
@@ -1089,14 +1343,43 @@ export function IsoPipe({
 
   return (
     <g
+      ref={pipeRef}
       style={{
-        opacity: active ? 1 : 0.24,
-        transition: "opacity 400ms cubic-bezier(0.23, 1, 0.32, 1)",
+        opacity: progressive ? 1 : active ? 1 : 0.24,
+        transition: "opacity 320ms cubic-bezier(0.23, 1, 0.32, 1)",
       }}
     >
-      <path d={d} fill="none" stroke={c1} strokeWidth={5.4} strokeLinecap="round" strokeLinejoin="round" />
-      <path d={d} fill="none" stroke={c2} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
+      {progressive && (
+        <path
+          d={d}
+          fill="none"
+          stroke={c1}
+          strokeOpacity={0.2}
+          strokeWidth={4.6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
       <path
+        data-pipe-draw="1"
+        d={d}
+        fill="none"
+        stroke={c1}
+        strokeWidth={5.4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        data-pipe-draw="1"
+        d={d}
+        fill="none"
+        stroke={c2}
+        strokeWidth={3.4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        data-pipe-draw="1"
         d={d}
         fill="none"
         stroke={c3}
@@ -1107,6 +1390,7 @@ export function IsoPipe({
       />
       {kind === "wire" && active && (
         <path
+          data-pipe-draw="1"
           d={d}
           fill="none"
           stroke={palette.spec}
