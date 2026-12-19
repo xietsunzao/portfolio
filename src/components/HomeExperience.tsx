@@ -35,6 +35,13 @@ type RouteMode = "off" | "shadow" | "primary"
 type FocusMode = "systems" | "oss" | "career"
 type FaqCategory = "All" | "Backend" | "Rollout" | "Working together"
 
+const FAQ_CATEGORIES: readonly FaqCategory[] = [
+  "All",
+  "Backend",
+  "Rollout",
+  "Working together",
+]
+
 interface PromptAnswer {
   title: string
   badge: string
@@ -346,8 +353,26 @@ export function HomeExperience(): React.JSX.Element {
   const additionalOpenSourceItems = openSourceItems.filter(
     (item) => !ossSnippets.some((snippet) => snippet.prUrl === item.href)
   )
+  const indexedFaqs = faqItems.map((item, idx) => ({
+    ...item,
+    num: String(idx + 1).padStart(2, "0"),
+  }))
   const visibleFaqs =
-    faqCategory === "All" ? faqItems : faqItems.filter((item) => item.category === faqCategory)
+    faqCategory === "All"
+      ? indexedFaqs
+      : indexedFaqs.filter((item) => item.category === faqCategory)
+
+  const selectFaqCategory = (cat: FaqCategory, moveFocus = false) => {
+    setFaqCategory(cat)
+    const nextVisible =
+      cat === "All" ? indexedFaqs : indexedFaqs.filter((item) => item.category === cat)
+    if (nextVisible.length > 0 && !nextVisible.some((item) => item.id === openFaq)) {
+      setOpenFaq(nextVisible[0].id)
+    }
+    if (moveFocus) {
+      document.getElementById(`faq-cat-${cat.toLowerCase().replace(/\s+/g, "-")}`)?.focus()
+    }
+  }
 
   return (
     <div className="bg-background text-foreground">
@@ -1536,76 +1561,157 @@ export function HomeExperience(): React.JSX.Element {
         </div>
       </section>
 
-      {/* 7. Filterable Hiring FAQ */}
+      {/* 7. Filterable Hiring FAQ (Editorial Numbered Hairline Ledger) */}
       <section id="faq" className="page-column scroll-mt-20 border-t border-border py-20">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,4.5fr)_minmax(0,7.5fr)]">
-          <div>
-            <h2 className="text-balance text-[clamp(1.85rem,3.4vw,2.65rem)] font-bold leading-[1.08] tracking-[-0.03em]">
-              Frequently asked questions
-            </h2>
-            <p className="mt-3 max-w-[38ch] text-sm leading-[1.6] text-muted-foreground">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,4.5fr)_minmax(0,7.5fr)] lg:items-start">
+          <div className="lg:sticky lg:top-24">
+            <h2 className="section-heading">Frequently asked questions</h2>
+            <p className="mt-3 max-w-[38ch] text-base leading-[1.6] text-muted-foreground">
               Quick answers for recruiters and engineering managers evaluating fit.
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-4">
+            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4 text-xs">
+              <a href={resumeUrl} className="pencil-link text-xs">
+                Download resume PDF
+              </a>
+              <span className="text-border" aria-hidden="true">
+                /
+              </span>
               <a
                 href="#top"
-                className="btn-press rounded-full border border-border bg-secondary px-4 py-2 text-xs font-semibold text-foreground hover:border-foreground/35"
+                className="text-muted-foreground transition-colors hover:text-foreground hover:underline hover:decoration-brand hover:underline-offset-4"
               >
-                Ask in composer ↑
-              </a>
-              <a href={resumeUrl} className="pencil-link text-xs">
-                Download Resume →
+                Ask in composer
               </a>
             </div>
+            <p className="mt-3 font-mono text-[11px] tabular-nums text-muted-foreground/80">
+              {faqItems.length} answers ·{" "}
+              <a
+                href={`mailto:${emailAddress}`}
+                className="text-brand-ink hover:underline hover:underline-offset-4"
+              >
+                {emailAddress}
+              </a>
+            </p>
           </div>
 
-          <div>
-            <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="FAQ categories">
-              {(["All", "Backend", "Rollout", "Working together"] as const).map((cat) => {
+          <div className="min-w-0">
+            <div
+              className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-border"
+              role="tablist"
+              aria-label="FAQ categories"
+            >
+              {FAQ_CATEGORIES.map((cat, idx) => {
                 const active = faqCategory === cat
+                const slug = cat.toLowerCase().replace(/\s+/g, "-")
+                const count =
+                  cat === "All"
+                    ? faqItems.length
+                    : faqItems.filter((item) => item.category === cat).length
                 return (
                   <button
                     key={cat}
+                    id={`faq-cat-${slug}`}
                     type="button"
                     role="tab"
+                    tabIndex={active ? 0 : -1}
                     aria-selected={active}
-                    onClick={() => setFaqCategory(cat)}
-                    className={`btn-press rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
+                    aria-controls="faq-list-panel"
+                    data-active={active}
+                    onClick={() => selectFaqCategory(cat)}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowRight") {
+                        e.preventDefault()
+                        selectFaqCategory(
+                          FAQ_CATEGORIES[(idx + 1) % FAQ_CATEGORIES.length],
+                          true
+                        )
+                      } else if (e.key === "ArrowLeft") {
+                        e.preventDefault()
+                        selectFaqCategory(
+                          FAQ_CATEGORIES[(idx - 1 + FAQ_CATEGORIES.length) % FAQ_CATEGORIES.length],
+                          true
+                        )
+                      } else if (e.key === "Home") {
+                        e.preventDefault()
+                        selectFaqCategory(FAQ_CATEGORIES[0], true)
+                      } else if (e.key === "End") {
+                        e.preventDefault()
+                        selectFaqCategory(FAQ_CATEGORIES[FAQ_CATEGORIES.length - 1], true)
+                      }
+                    }}
+                    className={`faq-tab btn-press inline-flex min-h-11 items-baseline gap-1.5 py-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${
                       active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-secondary text-muted-foreground hover:text-foreground"
+                        ? "font-semibold text-foreground"
+                        : "font-medium text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    {cat}
+                    <span>{cat}</span>
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        active ? "text-brand-ink" : "text-muted-foreground/70"
+                      }`}
+                    >
+                      {count}
+                    </span>
                   </button>
                 )
               })}
             </div>
 
-            <div className="divide-y divide-border border-y border-border">
+            <div
+              id="faq-list-panel"
+              role="tabpanel"
+              aria-labelledby={`faq-cat-${faqCategory.toLowerCase().replace(/\s+/g, "-")}`}
+              className="divide-y divide-border border-b border-border"
+            >
               {visibleFaqs.map((item) => {
                 const isOpen = openFaq === item.id
                 return (
-                  <div key={item.id} className="py-4">
+                  <div
+                    key={item.id}
+                    className={`faq-row ${isOpen ? "bg-secondary/75" : "bg-transparent"}`}
+                  >
                     <button
                       type="button"
                       aria-expanded={isOpen}
+                      aria-controls={`faq-answer-${item.id}`}
                       onClick={() => setOpenFaq(isOpen ? null : item.id)}
-                      className="flex w-full items-center justify-between gap-4 text-left text-[15px] font-bold text-foreground"
+                      className="flex min-h-[52px] w-full items-baseline justify-between gap-4 px-3 py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
                     >
-                      <span>{item.q}</span>
+                      <span className="flex min-w-0 items-baseline gap-3">
+                        <span
+                          className={`shrink-0 font-mono text-xs tabular-nums ${
+                            isOpen ? "text-brand-ink font-semibold" : "text-muted-foreground/65"
+                          }`}
+                        >
+                          {item.num}
+                        </span>
+                        <span className="text-[15px] font-semibold leading-[1.4] text-foreground">
+                          {item.q}
+                        </span>
+                      </span>
                       <span
                         aria-hidden="true"
-                        className="shrink-0 text-lg leading-none text-muted-foreground"
+                        data-open={isOpen}
+                        className={`faq-plus shrink-0 font-mono text-lg leading-none ${
+                          isOpen ? "text-brand-ink" : "text-muted-foreground"
+                        }`}
                       >
-                        {isOpen ? "−" : "+"}
+                        +
                       </span>
                     </button>
-                    {isOpen && (
-                      <p className="mt-2.5 max-w-[62ch] text-sm leading-[1.65] text-muted-foreground">
-                        {item.a}
-                      </p>
-                    )}
+                    <div
+                      id={`faq-answer-${item.id}`}
+                      data-open={isOpen}
+                      aria-hidden={!isOpen}
+                      className="faq-panel"
+                    >
+                      <div className="overflow-hidden">
+                        <p className="max-w-[62ch] pb-4 pl-10 pr-6 text-sm leading-[1.65] text-muted-foreground">
+                          {item.a}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 )
               })}
