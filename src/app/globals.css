@@ -340,6 +340,18 @@
     transition: transform 280ms var(--ease-out-strong);
   }
 
+  /* Open hairline telemetry ledger column (Option A #pipeline, composite/color transitions only). */
+  .pipeline-stage-col {
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pipeline-stage-col:hover {
+      background-color: oklch(var(--background) / 0.72);
+    }
+  }
+
   /* Observatory Matte Frame for project screenshots: quiet Bayer dot mat + corner ASCII reticles */
   .project-card-frame {
     transition:
