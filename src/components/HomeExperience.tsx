@@ -9,6 +9,7 @@ import {
   IsometricTelemetryStage,
   type TelemetryNodeId,
 } from "@/components/IsometricTelemetryStage"
+import { PipelineAsciiConduit } from "@/components/PipelineAsciiConduit"
 import { ProjectScreenshotFrame, ProjectStackRow } from "@/components/ProjectFrame"
 import { TechGlyph } from "@/components/TechGlyph"
 import {
@@ -260,6 +261,7 @@ export function HomeExperience(): React.JSX.Element {
   const [selectedNodeId, setSelectedNodeId] = useState<TelemetryNodeId>("inbox")
   const [routeMode, setRouteMode] = useState<RouteMode>("shadow")
   const [flowPaused, setFlowPaused] = useState<boolean>(false)
+  const [pipelineStage, setPipelineStage] = useState<number>(0)
   const [activeSnippet, setActiveSnippet] = useState<number>(0)
   const [copied, setCopied] = useState<boolean>(false)
   const [faqCategory, setFaqCategory] = useState<FaqCategory>("All")
@@ -919,65 +921,105 @@ export function HomeExperience(): React.JSX.Element {
         </div>
       </section>
 
-      {/* 4. 3-Step Visual Workflow Band */}
+      {/* 4. Editorial Telemetry Ledger + Live Hero-Style ASCII Signal Conduit */}
       <section id="pipeline" className="surface-band scroll-mt-20 border-y border-border py-20">
         <div className="page-column">
-          <h2 className="text-center text-balance text-[clamp(1.85rem,3.4vw,2.65rem)] font-bold tracking-[-0.03em]">
-            From bedside monitor to hospital record
-          </h2>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-[58ch]">
+              <h2 className="section-heading">From bedside monitor to hospital record</h2>
+              <p className="mt-3 text-base leading-[1.6] text-muted-foreground">
+                Three deterministic stages on hospital hardware: LAN ingest, row-level locking, and
+                signed 5-minute SIMRS delivery.
+              </p>
+            </div>
+            <Link
+              href="/projects/dalfin-stenella"
+              className="pencil-link shrink-0 text-sm"
+            >
+              Read full Stenella case study →
+            </Link>
+          </div>
 
-          <ol className="mt-12 grid gap-6 md:grid-cols-3">
+          <div className="mt-8">
+            <PipelineAsciiConduit
+              activeStage={pipelineStage}
+              onSelectStage={setPipelineStage}
+            />
+          </div>
+
+          <ol className="mt-5 grid border-t border-border md:grid-cols-3">
             {[
               {
+                num: "01",
                 pill: "POST /webhooks/vitals",
-                stat: "1M+ readings / 2 wks",
+                metric: "1M+",
+                unit: "readings / 2 wks",
                 title: "Receive bedside streams",
                 body: stenellaFacts[2],
               },
               {
+                num: "02",
                 pill: "FOR UPDATE SKIP LOCKED",
-                stat: "85% PR test gate",
+                metric: "85%",
+                unit: "PR test gate",
                 title: "Claim without duplicates",
                 body: "Transactional inbox with exponential retry backoff and idempotent alarm deduplication into TimescaleDB.",
               },
               {
+                num: "03",
                 pill: "HMAC-signed SIMRS sync",
-                stat: "1,221 / 1,221 accepted",
+                metric: "1,221 / 1,221",
+                unit: "accepted",
                 title: "Live dashboard & SIMRS",
                 body: stenellaFacts[1],
               },
-            ].map((step) => (
-              <li
-                key={step.title}
-                className="flex flex-col justify-between rounded-[16px] border border-border bg-background p-6"
-              >
-                <div>
-                  <div className="mb-5 rounded-[12px] border border-border bg-secondary p-3.5 font-mono">
-                    <div className="text-[11px] font-semibold text-foreground">{step.pill}</div>
-                    <div className="text-brand-ink mt-1.5 text-xs font-semibold tabular-nums">
-                      ✓ {step.stat}
+            ].map((step, idx) => {
+              const active = pipelineStage === idx
+              return (
+                <li
+                  key={step.title}
+                  className={`border-border ${
+                    idx > 0 ? "border-t md:border-t-0" : ""
+                  } ${idx < 2 ? "md:border-r" : ""}`}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setPipelineStage(idx)}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "mouse") setPipelineStage(idx)
+                    }}
+                    className={`pipeline-stage-col flex h-full w-full flex-col justify-start px-5 py-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${
+                      active ? "bg-background" : "bg-transparent"
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-3 font-mono text-xs">
+                      <span className="font-semibold text-foreground">{step.pill}</span>
+                      <span
+                        className={`tabular-nums ${
+                          active ? "text-brand-ink font-semibold" : "text-muted-foreground"
+                        }`}
+                      >
+                        {step.num}
+                      </span>
                     </div>
-                  </div>
-                  <h3 className="text-lg font-bold tracking-[-0.015em] text-foreground">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-[1.6] text-muted-foreground">{step.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-5">
-            <Link
-              href="/projects/dalfin-stenella"
-              className="btn-press inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-            >
-              Read full Stenella case study →
-            </Link>
-            <a href={githubUrl} className="pencil-link text-sm">
-              Inspect GitHub repositories
-            </a>
-          </div>
+                    <div className="text-brand-ink mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-mono tabular-nums">
+                      <span className="text-2xl font-bold tracking-[-0.02em]">{step.metric}</span>
+                      <span className="text-xs font-medium">{step.unit}</span>
+                    </div>
+
+                    <h3 className="mt-4 text-lg font-bold tracking-[-0.015em] text-foreground">
+                      {step.title}
+                    </h3>
+                    <p className="mt-2 max-w-[40ch] text-sm leading-[1.6] text-muted-foreground">
+                      {step.body}
+                    </p>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
         </div>
       </section>
 
