@@ -219,26 +219,6 @@
   }
 }
 
-@keyframes composer-sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes composer-scrim-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes iso-island-enter {
   from {
     opacity: 0;
@@ -480,12 +460,31 @@
     transform: rotate(45deg);
   }
 
-  /* Zero-stretch Coastal Observatory Dossier Sheet overlay (GPU opacity + transform only). */
-  .composer-scrim {
-    animation: composer-scrim-in 180ms ease both;
+  /* Option A Hero Morph-Up & Inline Scroll-Capped Observatory Answer (0px Hero stretch). */
+  .hero-morph-collapse {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition:
+      grid-template-rows 260ms var(--ease-out-strong),
+      opacity 180ms ease;
   }
-  .composer-sheet-enter {
-    animation: composer-sheet-in 210ms var(--ease-out-strong) both;
+  .hero-morph-collapse[data-collapsed="true"] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .composer-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 240ms var(--ease-out-strong),
+      opacity 180ms ease;
+  }
+  .composer-drawer[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
   }
   .composer-answer-enter {
     animation: composer-line-in 200ms var(--ease-out-strong) both;
@@ -879,8 +878,6 @@ html.theme-transitioning a {
   .signal-enter-d3,
   .stack-reveal,
   .oss-code-swap,
-  .composer-scrim,
-  .composer-sheet-enter,
   .composer-answer-enter,
   .composer-line-1,
   .composer-line-2,

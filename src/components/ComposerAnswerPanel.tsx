@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 
 export type ComposerAnswerSource = "local" | "llm" | "cache" | "guard" | "rate_limited"
 
@@ -16,12 +16,9 @@ export interface ComposerPromptAnswer {
 
 interface ComposerAnswerPanelProps {
   answer: ComposerPromptAnswer | null
-  askedQuery: string
   source: ComposerAnswerSource
   loading: boolean
-  cooldownSec: number
   runId: number
-  onSubmitFollowUp: (nextQuery: string) => void
   onDismiss: () => void
   onResolvingChange?: (resolving: boolean) => void
 }
@@ -73,23 +70,29 @@ function lockedLabel(source: ComposerAnswerSource): string {
 
 export function ComposerAnswerPanel({
   answer,
-  askedQuery,
   source,
   loading,
-  cooldownSec,
   runId,
-  onSubmitFollowUp,
   onDismiss,
   onResolvingChange,
-}: ComposerAnswerPanelProps): React.JSX.Element | null {
+}: ComposerAnswerPanelProps): React.JSX.Element {
+  const [renderedAnswer, setRenderedAnswer] = useState<ComposerPromptAnswer | null>(answer)
   const [displayTitle, setDisplayTitle] = useState<string>(answer?.title ?? "")
   const [signalText, setSignalText] = useState<string>(lockedLabel(source))
-  const [followUp, setFollowUp] = useState<string>("")
-  const followUpRef = useRef<HTMLInputElement>(null)
 
   const isOpen = loading || Boolean(answer)
 
-  // Close sheet on Escape key
+  useEffect(() => {
+    if (answer) {
+      setRenderedAnswer(answer)
+      return
+    }
+    if (loading) return
+    const timer = window.setTimeout(() => setRenderedAnswer(null), 240)
+    return () => window.clearTimeout(timer)
+  }, [answer, loading])
+
+  // Escape collapses back to idle Hero cleanly
   useEffect(() => {
     if (!isOpen) return
     const onKey = (e: KeyboardEvent) => {
@@ -181,173 +184,128 @@ export function ComposerAnswerPanel({
     }
   }, [answer, source, loading, runId, onResolvingChange])
 
-  if (!isOpen) return null
-
-  const submitFollowUp = () => {
-    const clean = followUp.trim()
-    if (!clean || loading || cooldownSec > 0) return
-    setFollowUp("")
-    onSubmitFollowUp(clean)
-  }
+  const shown = answer ?? renderedAnswer
 
   return (
-    <div
-      className="composer-scrim fixed inset-0 z-50 flex items-center justify-center bg-background/60 p-4 backdrop-blur-[2px] sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Engineering dossier answer"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onDismiss()
-      }}
-    >
-      <div className="composer-sheet-enter group relative flex max-h-[min(560px,calc(100svh-48px))] w-full max-w-[660px] flex-col overflow-hidden rounded-[16px] border border-border bg-secondary text-left shadow-[0_24px_64px_rgba(0,0,0,0.34)]">
-        {/* 4 Coastal Observatory ASCII corner reticles */}
-        <span
-          className="project-ascii-corner project-ascii-corner-tl pointer-events-none absolute left-2 top-1.5 z-10 select-none"
-          aria-hidden="true"
-        >
-          +
-        </span>
-        <span
-          className="project-ascii-corner project-ascii-corner-tr pointer-events-none absolute right-2 top-1.5 z-10 select-none"
-          aria-hidden="true"
-        >
-          +
-        </span>
-        <span
-          className="project-ascii-corner project-ascii-corner-bl pointer-events-none absolute bottom-1.5 left-2 z-10 select-none"
-          aria-hidden="true"
-        >
-          +
-        </span>
-        <span
-          className="project-ascii-corner project-ascii-corner-br pointer-events-none absolute bottom-1.5 right-2 z-10 select-none"
-          aria-hidden="true"
-        >
-          +
-        </span>
-
-        {/* Bayer dot-mat ASCII signal header */}
-        <div className="project-ascii-mat flex flex-wrap items-center justify-between gap-2 border-b border-border px-6 py-3 font-mono text-[11px]">
-          <span className="text-brand-ink tabular-nums">{signalText}</span>
-          <div className="flex items-center gap-2.5">
-            <span className="rounded-[6px] border border-border bg-background/90 px-2 py-0.5 text-muted-foreground">
-              {loading ? "Portfolio Dossier" : answer?.badge}
-            </span>
-            <button
-              type="button"
-              onClick={onDismiss}
-              aria-label="Close dossier panel"
-              className="btn-press inline-flex min-h-7 items-center rounded-[6px] px-1.5 font-mono text-[11px] font-medium text-muted-foreground hover:text-foreground"
-            >
-              {loading ? "Cancel" : "Esc"}
-            </button>
-          </div>
-        </div>
-
-        {/* Scrollable answer body (never stretches Hero or clips below viewport) */}
-        <div
-          key={loading ? "loading" : `ans-${runId}`}
-          role="status"
-          aria-live="polite"
-          className="flex-1 overflow-y-auto overscroll-contain bg-background px-6 py-5"
-        >
-          {askedQuery && (
-            <p className="mb-3 truncate border-b border-border/70 pb-2.5 font-mono text-[11.5px] text-muted-foreground">
-              <span className="text-brand-ink mr-1.5" aria-hidden="true">
-                &gt;
-              </span>
-              {askedQuery}
-            </p>
-          )}
-
-          {loading ? (
-            <p className="py-2 font-mono text-xs text-muted-foreground">
-              Checking verified engineering dossier and scope guard...
-            </p>
-          ) : (
-            answer && (
-              <div className="composer-answer-enter">
-                <h3 className="text-base font-bold tracking-[-0.015em] text-foreground">
-                  <span aria-hidden="true">{displayTitle}</span>
-                  <span className="sr-only">{answer.title}</span>
-                </h3>
-                <p className="composer-line-1 mt-2 max-w-[60ch] text-sm leading-[1.6] text-muted-foreground">
-                  {answer.summary}
-                </p>
-                <ul className="mt-3.5 space-y-2 text-xs leading-[1.58] text-foreground">
-                  {answer.bullets.map((b, idx) => (
-                    <li
-                      key={b}
-                      className={`composer-line-${Math.min(idx + 2, 4)} flex gap-2.5`}
-                    >
-                      <span className="text-brand-ink shrink-0 font-mono" aria-hidden="true">
-                        &gt;
-                      </span>
-                      <span>{b}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="composer-line-4 mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-3">
-                  {answer.ctaHref.startsWith("/") ? (
-                    <Link
-                      href={answer.ctaHref}
-                      onClick={onDismiss}
-                      className="pencil-link text-xs"
-                    >
-                      {answer.ctaLabel}
-                    </Link>
-                  ) : (
-                    <a
-                      href={answer.ctaHref}
-                      onClick={answer.ctaHref.startsWith("#") ? onDismiss : undefined}
-                      target={answer.ctaHref.startsWith("http") ? "_blank" : undefined}
-                      rel={answer.ctaHref.startsWith("http") ? "noreferrer" : undefined}
-                      className="pencil-link text-xs"
-                    >
-                      {answer.ctaLabel}
-                    </a>
-                  )}
-                  <span className="font-mono text-[11px] text-muted-foreground/75">
-                    verified portfolio facts only
-                  </span>
-                </div>
-              </div>
-            )
-          )}
-        </div>
-
-        {/* Compact follow-up bar inside sheet */}
-        <div className="flex items-center gap-2 border-t border-border bg-secondary px-5 py-2.5">
-          <span className="text-brand-ink shrink-0 font-mono text-xs" aria-hidden="true">
-            &gt;
-          </span>
-          <input
-            ref={followUpRef}
-            type="text"
-            maxLength={220}
-            value={followUp}
-            onChange={(e) => setFollowUp(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault()
-                submitFollowUp()
-              }
-            }}
-            placeholder="Ask a follow-up about Jefri's projects, stack, or hiring..."
-            aria-label="Ask a follow-up question"
-            className="min-w-0 flex-1 bg-transparent py-1 text-xs text-foreground placeholder:text-muted-foreground/75 focus:outline-none"
-          />
-          <button
-            type="button"
-            disabled={loading || cooldownSec > 0 || !followUp.trim()}
-            onClick={submitFollowUp}
-            className="btn-press inline-flex min-h-7 shrink-0 items-center rounded-[7px] border border-border bg-background px-2.5 font-mono text-[11px] font-semibold text-foreground hover:border-foreground/35 disabled:cursor-not-allowed disabled:opacity-55"
+    <div className="composer-drawer" data-open={isOpen} aria-hidden={!isOpen}>
+      <div className="overflow-hidden">
+        {(loading || shown) && (
+          <div
+            key={loading ? "loading" : `ans-${runId}`}
+            role="status"
+            aria-live="polite"
+            className="composer-answer-enter group relative mt-3 overflow-hidden rounded-[12px] border border-border bg-secondary/85 text-left"
           >
-            {cooldownSec > 0 ? `${cooldownSec}s` : loading ? "..." : "Ask"}
-          </button>
-        </div>
+            {/* 4 Coastal Observatory ASCII corner reticles */}
+            <span
+              className="project-ascii-corner project-ascii-corner-tl pointer-events-none absolute left-2 top-1.5 z-10 select-none"
+              aria-hidden="true"
+            >
+              +
+            </span>
+            <span
+              className="project-ascii-corner project-ascii-corner-tr pointer-events-none absolute right-2 top-1.5 z-10 select-none"
+              aria-hidden="true"
+            >
+              +
+            </span>
+            <span
+              className="project-ascii-corner project-ascii-corner-bl pointer-events-none absolute bottom-1.5 left-2 z-10 select-none"
+              aria-hidden="true"
+            >
+              +
+            </span>
+            <span
+              className="project-ascii-corner project-ascii-corner-br pointer-events-none absolute bottom-1.5 right-2 z-10 select-none"
+              aria-hidden="true"
+            >
+              +
+            </span>
+
+            {/* Bayer dot-mat ASCII signal header */}
+            <div className="project-ascii-mat flex flex-wrap items-center justify-between gap-2 border-b border-border px-6 py-2 font-mono text-[11px]">
+              <span className="text-brand-ink tabular-nums">{signalText}</span>
+              <div className="flex items-center gap-2.5">
+                <span className="rounded-[6px] border border-border bg-background/90 px-2 py-0.5 text-muted-foreground">
+                  {loading ? "Portfolio Dossier" : shown?.badge}
+                </span>
+                <button
+                  type="button"
+                  onClick={onDismiss}
+                  aria-label="Close answer"
+                  className="btn-press inline-flex min-h-6 items-center px-1 font-mono text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                >
+                  {loading ? "Cancel" : "Close"}
+                </button>
+              </div>
+            </div>
+
+            {/* Scroll-capped body so Hero NEVER stretches vertically */}
+            {loading ? (
+              <div className="bg-background/95 px-6 py-4">
+                <p className="font-mono text-xs text-muted-foreground">
+                  <span className="text-brand-ink mr-2" aria-hidden="true">
+                    &gt;
+                  </span>
+                  Checking verified engineering dossier and scope guard...
+                </p>
+              </div>
+            ) : (
+              shown && (
+                <div className="max-h-[min(215px,calc(100svh-430px))] overflow-y-auto overscroll-contain bg-background/95 px-6 py-3.5 sm:max-h-[min(245px,calc(100svh-395px))]">
+                  <h3 className="text-sm font-bold tracking-[-0.01em] text-foreground">
+                    <span aria-hidden="true">{displayTitle}</span>
+                    <span className="sr-only">{shown.title}</span>
+                  </h3>
+                  <p className="composer-line-1 mt-1 max-w-[60ch] text-xs leading-[1.58] text-muted-foreground">
+                    {shown.summary}
+                  </p>
+                  <ul className="mt-2.5 space-y-1.5 text-xs leading-[1.52] text-foreground">
+                    {shown.bullets.map((b, idx) => (
+                      <li
+                        key={b}
+                        className={`composer-line-${Math.min(idx + 2, 4)} flex gap-2`}
+                      >
+                        <span className="text-brand-ink shrink-0 font-mono" aria-hidden="true">
+                          &gt;
+                        </span>
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )
+            )}
+
+            {/* Footer action strip */}
+            <div className="composer-line-4 flex items-center justify-between border-t border-border px-6 py-2">
+              {loading ? (
+                <span className="font-mono text-[11px] text-muted-foreground/80">
+                  verified portfolio facts only
+                </span>
+              ) : (
+                shown &&
+                (shown.ctaHref.startsWith("/") ? (
+                  <Link href={shown.ctaHref} className="pencil-link text-xs">
+                    {shown.ctaLabel}
+                  </Link>
+                ) : (
+                  <a
+                    href={shown.ctaHref}
+                    target={shown.ctaHref.startsWith("http") ? "_blank" : undefined}
+                    rel={shown.ctaHref.startsWith("http") ? "noreferrer" : undefined}
+                    className="pencil-link text-xs"
+                  >
+                    {shown.ctaLabel}
+                  </a>
+                ))
+              )}
+              <span className="font-mono text-[10.5px] text-muted-foreground/70">
+                {loading ? "Esc to cancel" : "Esc to reset"}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
