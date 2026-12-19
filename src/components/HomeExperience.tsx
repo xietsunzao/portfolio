@@ -259,7 +259,6 @@ export function HomeExperience(): React.JSX.Element {
   const [focusMenuOpen, setFocusMenuOpen] = useState<boolean>(false)
   const [focusMode, setFocusMode] = useState<FocusMode>("systems")
   const [query, setQuery] = useState<string>("")
-  const [askedQuery, setAskedQuery] = useState<string>("")
   const [answer, setAnswer] = useState<ComposerPromptAnswer | null>(null)
   const [answerSource, setAnswerSource] = useState<ComposerAnswerSource>("local")
   const [answerLoading, setAnswerLoading] = useState<boolean>(false)
@@ -347,8 +346,9 @@ export function HomeExperience(): React.JSX.Element {
     const controller = new AbortController()
     askAbortRef.current = controller
 
-    setAskedQuery(clean)
+    setCtaMenuOpen(false)
     setQuery(clean)
+    if (inputRef.current) inputRef.current.scrollTop = 0
     setAnswerLoading(true)
 
     try {
@@ -411,8 +411,8 @@ export function HomeExperience(): React.JSX.Element {
   const handleChipClick = (chip: (typeof QUICK_CHIPS)[number]) => {
     askAbortRef.current?.abort()
     askAbortRef.current = null
+    setCtaMenuOpen(false)
     setAnswerLoading(false)
-    setAskedQuery(chip.query)
     setQuery(chip.query)
     setAnswerSource("local")
     setAnswer(resolveQuery(chip.query, focusMode))
@@ -454,6 +454,7 @@ export function HomeExperience(): React.JSX.Element {
   const activeNode = telemetryNodes.find((n) => n.id === selectedNodeId) ?? telemetryNodes[2]
   const currentFocus = FOCUS_MODES.find((m) => m.id === focusMode) ?? FOCUS_MODES[0]
   const currentSnippet = ossSnippets[activeSnippet]
+  const hasComposerResponse = answerLoading || Boolean(answer)
   const additionalOpenSourceItems = openSourceItems.filter(
     (item) => !ossSnippets.some((snippet) => snippet.prUrl === item.href)
   )
@@ -517,50 +518,70 @@ export function HomeExperience(): React.JSX.Element {
 
         <AsciiSkyOverlay scene="observatory" />
 
-        <div className="relative z-10 mx-auto flex min-h-[calc(100svh-72px)] max-w-[760px] flex-col items-center justify-center px-4 pb-20 pt-6 text-center sm:px-6 sm:pb-24 sm:pt-8">
-          <div className="signal-enter mb-4">
-            <SignalNodeMark />
+        <div className="relative z-10 mx-auto flex h-[calc(100svh-64px)] min-h-[590px] max-w-[760px] flex-col items-center justify-center px-4 py-6 text-center sm:h-[calc(100svh-72px)] sm:min-h-[640px] sm:px-6 sm:py-8">
+          {/* Emblem folds smoothly when an answer is active so Hero height stays locked (+0px) */}
+          <div
+            className="hero-morph-collapse w-full"
+            data-collapsed={hasComposerResponse}
+            aria-hidden={hasComposerResponse}
+          >
+            <div className="flex justify-center overflow-hidden">
+              <div className="signal-enter mb-4">
+                <SignalNodeMark />
+              </div>
+            </div>
           </div>
 
           <h1 className="signal-enter text-balance text-[clamp(2.55rem,5.6vw,4.9rem)] font-bold leading-[1.01] tracking-[-0.038em]">
             Backend, end to end.
           </h1>
 
-          <p className="signal-enter-d1 mt-4 max-w-[660px] text-balance text-[clamp(1rem,1.35vw,1.15rem)] leading-[1.55] text-muted-foreground">
-            ICU telemetry, Go gRPC microservices, and Rust tools. Built to stay{" "}
-            <span className="relative inline-block font-semibold text-foreground">
-              running
-              <svg
-                className="hero-running-line absolute -bottom-1 left-0 h-[6px] w-full text-brand"
-                viewBox="0 0 64 6"
-                fill="none"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M1 4.4C18 1.4 45 1.2 63 3.9"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <svg
-                className="hero-running-spark absolute -right-2.5 -top-1.5 h-2.5 w-2.5 text-brand"
-                viewBox="0 0 8 8"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4 0L4.9 3.1L8 4L4.9 4.9L4 8L3.1 4.9L0 4L3.1 3.1L4 0Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </span>{" "}
-            in production.
-          </p>
+          {/* Subtitle + CTA fold smoothly into 0fr when prompting, opening inline room inside Hero */}
+          <div
+            className="hero-morph-collapse w-full"
+            data-collapsed={hasComposerResponse}
+            aria-hidden={hasComposerResponse}
+          >
+            <div
+              className={`flex flex-col items-center ${
+                hasComposerResponse ? "overflow-hidden" : "overflow-visible"
+              }`}
+            >
+              <p className="signal-enter-d1 mt-4 max-w-[660px] text-balance text-[clamp(1rem,1.35vw,1.15rem)] leading-[1.55] text-muted-foreground">
+                ICU telemetry, Go gRPC microservices, and Rust tools. Built to stay{" "}
+                <span className="relative inline-block font-semibold text-foreground">
+                  running
+                  <svg
+                    className="hero-running-line absolute -bottom-1 left-0 h-[6px] w-full text-brand"
+                    viewBox="0 0 64 6"
+                    fill="none"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M1 4.4C18 1.4 45 1.2 63 3.9"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <svg
+                    className="hero-running-spark absolute -right-2.5 -top-1.5 h-2.5 w-2.5 text-brand"
+                    viewBox="0 0 8 8"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M4 0L4.9 3.1L8 4L4.9 4.9L4 8L3.1 4.9L0 4L3.1 3.1L4 0Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                </span>{" "}
+                in production.
+              </p>
 
-          {/* Split Pill CTA (z-30 paints above frosted composer z-20 and below sticky header z-40) */}
-          <div ref={ctaRef} className="signal-enter-d2 relative z-30 mt-7 inline-flex items-center">
+              {/* Split Pill CTA (z-30 paints above frosted composer z-20 and below sticky header z-40) */}
+              <div ref={ctaRef} className="signal-enter-d2 relative z-30 mt-7 inline-flex items-center">
             <div className="inline-flex h-12 items-stretch overflow-hidden rounded-full bg-primary text-primary-foreground shadow-lg">
               <Link
                 href="/projects/dalfin-stenella"
@@ -633,15 +654,19 @@ export function HomeExperience(): React.JSX.Element {
                 </a>
               </div>
             )}
+              </div>
+            </div>
           </div>
 
-          {/* Interactive Portfolio Command Composer */}
+          {/* Interactive Portfolio Command Composer (Inline Morph-Up, 0px Hero Stretch) */}
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              submitQuery(query)
+              void submitQuery(query)
             }}
-            className="signal-enter-d3 relative z-20 mt-8 w-full max-w-[680px] rounded-[20px] border border-border bg-background/90 p-4 text-left shadow-[0_18px_46px_rgba(0,0,0,0.22)] backdrop-blur-md"
+            className={`signal-enter-d3 relative z-20 w-full max-w-[680px] rounded-[20px] border border-border bg-background/90 p-4 text-left shadow-[0_18px_46px_rgba(0,0,0,0.22)] backdrop-blur-md transition-[margin] duration-200 ${
+              hasComposerResponse ? "mt-4" : "mt-8"
+            }`}
           >
             <label htmlFor="portfolio-composer" className="sr-only">
               Explore Jefri Maruli&apos;s engineering work
@@ -649,7 +674,7 @@ export function HomeExperience(): React.JSX.Element {
             <textarea
               id="portfolio-composer"
               ref={inputRef}
-              rows={2}
+              rows={hasComposerResponse ? 1 : 2}
               maxLength={220}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -660,7 +685,9 @@ export function HomeExperience(): React.JSX.Element {
                 }
               }}
               placeholder="Ask about ICU telemetry, Go gRPC services, Rust tools, or open-source PRs..."
-              className="w-full resize-none bg-transparent text-[15px] leading-[1.45] text-foreground placeholder:text-muted-foreground/80 focus:outline-none sm:text-base"
+              className={`w-full resize-none bg-transparent text-[15px] leading-[1.45] text-foreground placeholder:text-muted-foreground/80 focus:outline-none sm:text-base ${
+                hasComposerResponse ? "overflow-hidden" : ""
+              }`}
             />
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -765,6 +792,15 @@ export function HomeExperience(): React.JSX.Element {
                 </button>
               </div>
             </div>
+
+            <ComposerAnswerPanel
+              answer={answer}
+              source={answerSource}
+              loading={answerLoading}
+              runId={answerRunId}
+              onDismiss={dismissAnswer}
+              onResolvingChange={setComposerResolving}
+            />
           </form>
 
           {/* 4 Quick Command Prompts (Zero Fake Status Dots) */}
@@ -1792,21 +1828,6 @@ export function HomeExperience(): React.JSX.Element {
 
       {/* 8. Distinct Lantern Harbor Pier Closing Banner + Live ASCII Sky */}
       <ClosingBanner />
-
-      {/* Zero-Stretch Coastal Observatory Dossier Overlay */}
-      <ComposerAnswerPanel
-        answer={answer}
-        askedQuery={askedQuery}
-        source={answerSource}
-        loading={answerLoading}
-        cooldownSec={cooldownSec}
-        runId={answerRunId}
-        onSubmitFollowUp={(nextQ) => {
-          void submitQuery(nextQ)
-        }}
-        onDismiss={dismissAnswer}
-        onResolvingChange={setComposerResolving}
-      />
     </div>
   )
 }
