@@ -20,6 +20,8 @@ export interface TelemetryNode {
 export interface OssSnippet {
   id: string
   tab: string
+  prNumber: string
+  shortLabel: string
   filename: string
   prUrl: string
   summary: string
@@ -164,6 +166,8 @@ export const ossSnippets: readonly OssSnippet[] = [
   {
     id: "nestjs",
     tab: "NestJS",
+    prNumber: "#18874",
+    shortLabel: "Async gRPC stream drain",
     filename: "nestjs/nest · PR #18874",
     prUrl: "https://github.com/nestjs/nest/pull/18874",
     summary:
@@ -182,6 +186,8 @@ export const ossSnippets: readonly OssSnippet[] = [
   {
     id: "nestjs-outbox",
     tab: "NestJS Outbox",
+    prNumber: "#129",
+    shortLabel: "PG 65k param jsonb fix",
     filename: "nestjs/outbox · PR #129",
     prUrl: "https://github.com/nestjs/outbox/pull/129",
     summary:
@@ -199,6 +205,8 @@ export const ossSnippets: readonly OssSnippet[] = [
   {
     id: "go-redis",
     tab: "go-redis",
+    prNumber: "#4554",
+    shortLabel: "Dedicated SentinelOnConnect",
     filename: "redis/go-redis · PR #4554",
     prUrl: "https://github.com/redis/go-redis/pull/4554",
     summary:
@@ -216,7 +224,9 @@ export const ossSnippets: readonly OssSnippet[] = [
   },
   {
     id: "laravel-rust",
-    tab: "Laravel Rust",
+    tab: "Laravel for Rust",
+    prNumber: "#912",
+    shortLabel: "search:import batch offset",
     filename: "laravel/rust-framework · PR #912",
     prUrl: "https://github.com/laravel/rust-framework/pull/912",
     summary:
@@ -234,6 +244,8 @@ export const ossSnippets: readonly OssSnippet[] = [
   {
     id: "nakama",
     tab: "nakama",
+    prNumber: "#653",
+    shortLabel: "Subprocess env allowlist",
     filename: "ahmadrosid/nakama · PR #653",
     prUrl: "https://github.com/ahmadrosid/nakama/pull/653",
     summary:

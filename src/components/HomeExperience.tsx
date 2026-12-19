@@ -275,6 +275,7 @@ export function HomeExperience(): React.JSX.Element {
   const ctaRef = useRef<HTMLDivElement>(null)
   const focusRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const copyTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -309,16 +310,42 @@ export function HomeExperience(): React.JSX.Element {
     setAnswer(resolveQuery(chip.query, focusMode))
   }
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    }
+  }, [])
+
+  const selectSnippet = (idx: number, moveFocus = false) => {
+    setActiveSnippet(idx)
+    setCopied(false)
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = null
+    }
+    if (moveFocus) {
+      const target = ossSnippets[idx]
+      if (target) document.getElementById(`oss-tab-${target.id}`)?.focus()
+    }
+  }
+
   const handleCopySnippet = () => {
     const snippet = ossSnippets[activeSnippet]
     navigator.clipboard?.writeText(snippet.lines.join("\n")).catch(() => undefined)
     setCopied(true)
-    setTimeout(() => setCopied(false), 1600)
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopied(false)
+      copyTimerRef.current = null
+    }, 2000)
   }
 
   const activeNode = telemetryNodes.find((n) => n.id === selectedNodeId) ?? telemetryNodes[2]
   const currentFocus = FOCUS_MODES.find((m) => m.id === focusMode) ?? FOCUS_MODES[0]
   const currentSnippet = ossSnippets[activeSnippet]
+  const additionalOpenSourceItems = openSourceItems.filter(
+    (item) => !ossSnippets.some((snippet) => snippet.prUrl === item.href)
+  )
   const visibleFaqs =
     faqCategory === "All" ? faqItems : faqItems.filter((item) => item.category === faqCategory)
 
@@ -1023,88 +1050,197 @@ export function HomeExperience(): React.JSX.Element {
         </div>
       </section>
 
-      {/* 5. Open Source Code Proof */}
+      {/* 5. Open Source Code Proof (Unified PR Ledger + Observatory Diff Frame) */}
       <section id="open-source" className="page-column scroll-mt-20 py-20">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
           <div>
-            <h2 className="text-balance text-[clamp(1.85rem,3.4vw,2.65rem)] font-bold leading-[1.08] tracking-[-0.03em]">
-              Shipped upstream in open source
-            </h2>
-            <p className="mt-4 max-w-[48ch] text-base leading-[1.6] text-muted-foreground">
+            <h2 className="section-heading">Shipped upstream in open source</h2>
+            <p className="mt-3 max-w-[46ch] text-base leading-[1.6] text-muted-foreground">
               When core tools fail under production traffic, I trace the root cause and upstream the
-              fix. Seven merged pull requests across NestJS, NestJS Swagger, NestJS Outbox, go-redis,
-              Laravel for Rust, and nakama.
+              fix. Seven merged pull requests across six repositories.
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a
-                href={currentSnippet.prUrl}
-                className="btn-press inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-              >
-                Open PR on GitHub →
-              </a>
-            </div>
-            <ul className="mt-6 flex flex-wrap gap-2">
-              {openSourceItems.map((item) => (
-                <li key={item.href}>
-                  <a
-                    href={item.href}
-                    className="btn-press inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground hover:border-foreground/35 hover:text-foreground"
-                  >
-                    <span>{item.project}</span>
-                    <span className="font-mono text-[11px] tabular-nums">{item.prNumber}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
 
-          <div className="min-w-0">
-            <div className="mb-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Open source PR examples">
-              {ossSnippets.map((s, idx) => {
+            {/* Unified Hairline PR Ledger */}
+            <div
+              className="mt-6 border-t border-border"
+              role="tablist"
+              aria-label="Merged open source pull requests"
+              aria-orientation="vertical"
+            >
+              {ossSnippets.map((snippet, idx) => {
                 const active = idx === activeSnippet
                 return (
                   <button
-                    key={s.id}
+                    key={snippet.id}
+                    id={`oss-tab-${snippet.id}`}
                     type="button"
                     role="tab"
+                    tabIndex={active ? 0 : -1}
                     aria-selected={active}
-                    onClick={() => setActiveSnippet(idx)}
-                    className={`btn-press rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
-                      active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-transparent text-muted-foreground hover:text-foreground"
+                    aria-controls="oss-patch-panel"
+                    onClick={() => selectSnippet(idx)}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowDown") {
+                        e.preventDefault()
+                        selectSnippet((idx + 1) % ossSnippets.length, true)
+                      } else if (e.key === "ArrowUp") {
+                        e.preventDefault()
+                        selectSnippet((idx - 1 + ossSnippets.length) % ossSnippets.length, true)
+                      } else if (e.key === "Home") {
+                        e.preventDefault()
+                        selectSnippet(0, true)
+                      } else if (e.key === "End") {
+                        e.preventDefault()
+                        selectSnippet(ossSnippets.length - 1, true)
+                      }
+                    }}
+                    className={`oss-ledger-row btn-press flex min-h-11 w-full items-center justify-between gap-3 border-b border-border px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${
+                      active ? "bg-secondary" : "bg-transparent"
                     }`}
                   >
-                    {s.tab}
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className={`w-3 shrink-0 font-mono text-xs ${
+                          active ? "text-brand-ink font-semibold" : "text-muted-foreground/55"
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {active ? "+" : "."}
+                      </span>
+                      <span
+                        className={`truncate text-sm font-semibold ${
+                          active ? "text-foreground" : "text-muted-foreground"
+                        }`}
+                      >
+                        {snippet.tab}
+                      </span>
+                      <span className="hidden truncate text-xs text-muted-foreground/75 sm:inline">
+                        {snippet.shortLabel}
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 font-mono text-xs tabular-nums ${
+                        active ? "text-brand-ink font-semibold" : "text-muted-foreground/70"
+                      }`}
+                    >
+                      {snippet.prNumber}
+                    </span>
                   </button>
                 )
               })}
             </div>
 
-            <div className="overflow-hidden rounded-[16px] border border-border bg-secondary">
-              <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3 text-xs">
-                <span className="font-mono text-muted-foreground">{currentSnippet.filename}</span>
+            {/* Quiet inline links for additional merged PRs */}
+            <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+              <span className="text-muted-foreground/75">Also merged:</span>
+              {additionalOpenSourceItems.map((item, idx) => (
+                <span key={item.href} className="inline-flex items-center gap-2.5">
+                  {idx > 0 && (
+                    <span className="text-border" aria-hidden="true">
+                      /
+                    </span>
+                  )}
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={item.fix}
+                    className="inline-flex items-baseline gap-1 text-muted-foreground transition-colors hover:text-foreground hover:underline hover:decoration-brand hover:underline-offset-4"
+                  >
+                    <span>{item.project}</span>
+                    <span className="font-mono text-[11px] tabular-nums">{item.prNumber}</span>
+                  </a>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Coastal Observatory Diff Frame */}
+          <div
+            id="oss-patch-panel"
+            role="tabpanel"
+            aria-labelledby={`oss-tab-${currentSnippet.id}`}
+            className="group relative min-w-0 overflow-hidden rounded-[14px] border border-border bg-secondary"
+          >
+            <span
+              className="project-ascii-corner project-ascii-corner-tl pointer-events-none absolute left-2 top-1.5 z-10 select-none"
+              aria-hidden="true"
+            >
+              +
+            </span>
+            <span
+              className="project-ascii-corner project-ascii-corner-tr pointer-events-none absolute right-2 top-1.5 z-10 select-none"
+              aria-hidden="true"
+            >
+              +
+            </span>
+            <span
+              className="project-ascii-corner project-ascii-corner-bl pointer-events-none absolute bottom-1.5 left-2 z-10 select-none"
+              aria-hidden="true"
+            >
+              +
+            </span>
+            <span
+              className="project-ascii-corner project-ascii-corner-br pointer-events-none absolute bottom-1.5 right-2 z-10 select-none"
+              aria-hidden="true"
+            >
+              +
+            </span>
+
+            <div className="project-ascii-mat flex flex-wrap items-center justify-between gap-2 border-b border-border px-6 py-3.5 text-xs">
+              <span className="truncate font-mono text-muted-foreground">
+                {currentSnippet.filename}
+              </span>
+              <div className="flex shrink-0 items-center gap-3.5">
                 <button
                   type="button"
                   onClick={handleCopySnippet}
-                  className="text-brand-ink btn-press text-xs font-semibold"
+                  className="btn-press inline-flex min-h-7 items-center px-1 font-mono text-xs font-medium text-muted-foreground hover:text-foreground"
                 >
                   {copied ? "Copied" : "Copy"}
                 </button>
+                <span className="h-3.5 w-px bg-border" aria-hidden="true" />
+                <a
+                  href={currentSnippet.prUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="pencil-link text-xs"
+                >
+                  Inspect {currentSnippet.prNumber}
+                </a>
               </div>
-              <pre className="overflow-x-auto p-4 font-mono text-[12.5px] leading-[1.65] text-foreground">
-                {currentSnippet.lines.map((line, i) => (
-                  <div key={i} className="flex gap-4">
-                    <span className="w-4 select-none text-right tabular-nums text-muted-foreground/55">
+            </div>
+
+            <pre
+              key={currentSnippet.id}
+              className="oss-code-swap overflow-x-auto bg-background py-4 font-mono text-[12.5px] leading-[1.68] text-foreground"
+            >
+              {currentSnippet.lines.map((line, i) => {
+                const trimmed = line.trimStart()
+                const isComment = trimmed.startsWith("//")
+                const isAdd = line.startsWith("+ ")
+                const isDel = line.startsWith("- ")
+                const lineClass = isAdd
+                  ? "oss-diff-add"
+                  : isDel
+                    ? "oss-diff-del"
+                    : isComment
+                      ? "text-muted-foreground/75"
+                      : ""
+                return (
+                  <div key={i} className={`flex gap-4 px-6 py-[1px] ${lineClass}`}>
+                    <span className="w-4 shrink-0 select-none text-right tabular-nums text-muted-foreground/55">
                       {i + 1}
                     </span>
-                    <span>{line}</span>
+                    <span>{line || " "}</span>
                   </div>
-                ))}
-              </pre>
-              <div className="border-t border-border px-4 py-3 text-xs leading-[1.55] text-muted-foreground">
-                {currentSnippet.summary}
-              </div>
+                )
+              })}
+            </pre>
+
+            <div className="flex items-start justify-between gap-4 border-t border-border px-6 py-3.5 text-xs leading-[1.6] text-muted-foreground">
+              <span>{currentSnippet.summary}</span>
+              <span className="text-brand-ink shrink-0 pt-0.5 font-mono text-[11px]">merged</span>
             </div>
           </div>
         </div>
