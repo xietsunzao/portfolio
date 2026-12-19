@@ -197,6 +197,17 @@
   }
 }
 
+@keyframes oss-code-enter {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes iso-island-enter {
   from {
     opacity: 0;
@@ -350,6 +361,37 @@
     .pipeline-stage-col:hover {
       background-color: oklch(var(--background) / 0.72);
     }
+  }
+
+  /* Unified open-source PR ledger & Observatory diff frame (Option A #open-source). */
+  .oss-ledger-row {
+    transition:
+      background-color 160ms ease,
+      color 160ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .oss-ledger-row:hover {
+      background-color: oklch(var(--secondary) / 0.62);
+    }
+  }
+  .oss-code-swap {
+    animation: oss-code-enter 180ms var(--ease-out-strong) both;
+  }
+  .oss-diff-add {
+    background-color: oklch(0.54 0.12 152 / 0.1);
+    color: oklch(0.38 0.11 152);
+  }
+  .dark .oss-diff-add {
+    background-color: oklch(0.76 0.12 152 / 0.12);
+    color: oklch(0.81 0.11 152);
+  }
+  .oss-diff-del {
+    background-color: oklch(var(--brand) / 0.1);
+    color: oklch(var(--brand-ink));
+  }
+  .dark .oss-diff-del {
+    background-color: oklch(var(--brand) / 0.14);
+    color: oklch(var(--brand-ink));
   }
 
   /* Observatory Matte Frame for project screenshots: quiet Bayer dot mat + corner ASCII reticles */
@@ -727,6 +769,7 @@ html.theme-transitioning a {
   .signal-enter-d2,
   .signal-enter-d3,
   .stack-reveal,
+  .oss-code-swap,
   .iso-seq-0,
   .iso-seq-1,
   .iso-seq-2,
