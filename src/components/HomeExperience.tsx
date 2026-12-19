@@ -7,6 +7,7 @@ import { AsciiSkyOverlay } from "@/components/AsciiSkyOverlay"
 import { ClosingBanner } from "@/components/ClosingBanner"
 import {
   ComposerAnswerPanel,
+  type ComposerAnswerSource,
   type ComposerPromptAnswer,
 } from "@/components/ComposerAnswerPanel"
 import {
@@ -259,8 +260,11 @@ export function HomeExperience(): React.JSX.Element {
   const [focusMode, setFocusMode] = useState<FocusMode>("systems")
   const [query, setQuery] = useState<string>("")
   const [answer, setAnswer] = useState<ComposerPromptAnswer | null>(null)
+  const [answerSource, setAnswerSource] = useState<ComposerAnswerSource>("local")
+  const [answerLoading, setAnswerLoading] = useState<boolean>(false)
   const [answerRunId, setAnswerRunId] = useState<number>(0)
   const [composerResolving, setComposerResolving] = useState<boolean>(false)
+  const [cooldownSec, setCooldownSec] = useState<number>(0)
   const [activeShowcase, setActiveShowcase] = useState<ShowcaseId>("icu")
   const [selectedNodeId, setSelectedNodeId] = useState<TelemetryNodeId>("inbox")
   const [routeMode, setRouteMode] = useState<RouteMode>("shadow")
@@ -280,6 +284,8 @@ export function HomeExperience(): React.JSX.Element {
   const focusRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const copyTimerRef = useRef<number | null>(null)
+  const askAbortRef = useRef<AbortController | null>(null)
+  const cooldownTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -300,18 +306,111 @@ export function HomeExperience(): React.JSX.Element {
     }
   }, [])
 
-  const submitQuery = (text: string) => {
+  const startCooldown = (seconds: number) => {
+    if (cooldownTimerRef.current !== null) {
+      window.clearInterval(cooldownTimerRef.current)
+      cooldownTimerRef.current = null
+    }
+    const clamped = Math.max(1, Math.min(60, Math.ceil(seconds)))
+    setCooldownSec(clamped)
+    cooldownTimerRef.current = window.setInterval(() => {
+      setCooldownSec((prev) => {
+        if (prev <= 1) {
+          if (cooldownTimerRef.current !== null) {
+            window.clearInterval(cooldownTimerRef.current)
+            cooldownTimerRef.current = null
+          }
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+  }
+
+  const dismissAnswer = () => {
+    askAbortRef.current?.abort()
+    askAbortRef.current = null
+    setAnswerLoading(false)
+    setAnswer(null)
+  }
+
+  const submitQuery = async (text: string) => {
     const clean = text.trim()
     if (!clean) {
       inputRef.current?.focus()
       return
     }
-    setAnswer(resolveQuery(clean, focusMode))
-    setAnswerRunId((n) => n + 1)
+    if (cooldownSec > 0 || answerLoading) return
+
+    askAbortRef.current?.abort()
+    const controller = new AbortController()
+    askAbortRef.current = controller
+
+    setAnswerLoading(true)
+
+    try {
+      const res = await fetch("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: clean, focus: focusMode }),
+        signal: controller.signal,
+      })
+
+      if (controller.signal.aborted) return
+
+      const data = (await res.json().catch(() => ({}))) as {
+        source?: ComposerAnswerSource | "fallback"
+        fallback?: boolean
+        retryAfterSec?: number
+        answer?: ComposerPromptAnswer
+      }
+
+      if (res.status === 429 && data.answer) {
+        setAnswerSource("rate_limited")
+        setAnswer(data.answer)
+        setAnswerRunId((n) => n + 1)
+        startCooldown(data.retryAfterSec ?? 4)
+        return
+      }
+
+      if (res.ok && data.answer && !data.fallback) {
+        const nextSource: ComposerAnswerSource =
+          data.source === "llm" ||
+          data.source === "cache" ||
+          data.source === "guard" ||
+          data.source === "rate_limited"
+            ? data.source
+            : "local"
+        setAnswerSource(nextSource)
+        setAnswer(data.answer)
+        setAnswerRunId((n) => n + 1)
+        if (nextSource === "llm") startCooldown(4)
+        return
+      }
+
+      // Graceful local fallback when router key is unset or upstream times out
+      setAnswerSource("local")
+      setAnswer(resolveQuery(clean, focusMode))
+      setAnswerRunId((n) => n + 1)
+    } catch {
+      if (controller.signal.aborted) return
+      setAnswerSource("local")
+      setAnswer(resolveQuery(clean, focusMode))
+      setAnswerRunId((n) => n + 1)
+    } finally {
+      if (askAbortRef.current === controller) {
+        askAbortRef.current = null
+        setAnswerLoading(false)
+      }
+    }
   }
 
   const handleChipClick = (chip: (typeof QUICK_CHIPS)[number]) => {
+    askAbortRef.current?.abort()
+    askAbortRef.current = null
+    setAnswerLoading(false)
     setQuery(chip.query)
+    setAnswerSource("local")
     setAnswer(resolveQuery(chip.query, focusMode))
     setAnswerRunId((n) => n + 1)
   }
@@ -319,6 +418,8 @@ export function HomeExperience(): React.JSX.Element {
   useEffect(() => {
     return () => {
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      if (cooldownTimerRef.current !== null) window.clearInterval(cooldownTimerRef.current)
+      askAbortRef.current?.abort()
     }
   }, [])
 
@@ -545,12 +646,13 @@ export function HomeExperience(): React.JSX.Element {
               id="portfolio-composer"
               ref={inputRef}
               rows={2}
+              maxLength={220}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault()
-                  submitQuery(query)
+                  void submitQuery(query)
                 }
               }}
               placeholder="Ask about ICU telemetry, Go gRPC services, Rust tools, or open-source PRs..."
@@ -617,36 +719,55 @@ export function HomeExperience(): React.JSX.Element {
                 </a>
               </div>
 
-              <button
-                type="submit"
-                aria-label="Inspect engineering proof"
-                data-resolving={composerResolving}
-                className={`btn-press inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 ${
-                  composerResolving ? "ring-2 ring-brand ring-offset-2 ring-offset-background" : ""
-                }`}
-              >
-                {composerResolving ? (
-                  <span className="font-mono text-sm font-bold leading-none" aria-hidden="true">
-                    +
+              <div className="flex items-center gap-2.5">
+                {query.length > 160 && (
+                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    {query.length}/220
                   </span>
-                ) : (
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path
-                      d="M8 12.5V3.5M8 3.5L4.25 7.25M8 3.5L11.75 7.25"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
                 )}
-              </button>
+                <button
+                  type="submit"
+                  disabled={answerLoading || cooldownSec > 0}
+                  aria-busy={answerLoading}
+                  aria-label={
+                    cooldownSec > 0
+                      ? `Wait ${cooldownSec} seconds before sending another question`
+                      : "Inspect engineering proof"
+                  }
+                  data-resolving={composerResolving}
+                  className={`btn-press inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-primary px-2 text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-65 ${
+                    composerResolving ? "ring-2 ring-brand ring-offset-2 ring-offset-background" : ""
+                  }`}
+                >
+                  {cooldownSec > 0 ? (
+                    <span className="font-mono text-[11px] font-semibold tabular-nums">
+                      {cooldownSec}s
+                    </span>
+                  ) : composerResolving ? (
+                    <span className="font-mono text-sm font-bold leading-none" aria-hidden="true">
+                      +
+                    </span>
+                  ) : (
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path
+                        d="M8 12.5V3.5M8 3.5L4.25 7.25M8 3.5L11.75 7.25"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  )}
+                </button>
+              </div>
             </div>
 
             <ComposerAnswerPanel
               answer={answer}
+              source={answerSource}
+              loading={answerLoading}
               runId={answerRunId}
-              onDismiss={() => setAnswer(null)}
+              onDismiss={dismissAnswer}
               onResolvingChange={setComposerResolving}
             />
           </form>

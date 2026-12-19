@@ -3,6 +3,8 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 
+export type ComposerAnswerSource = "local" | "llm" | "cache" | "guard" | "rate_limited"
+
 export interface ComposerPromptAnswer {
   title: string
   badge: string
@@ -14,6 +16,8 @@ export interface ComposerPromptAnswer {
 
 interface ComposerAnswerPanelProps {
   answer: ComposerPromptAnswer | null
+  source: ComposerAnswerSource
+  loading: boolean
   runId: number
   onDismiss: () => void
   onResolvingChange?: (resolving: boolean) => void
@@ -39,40 +43,87 @@ function scrambleTitle(target: string, progress: number, frame: number): string 
   return out
 }
 
-function buildSignalRail(progress: number): string {
-  if (progress >= 1) return "+ signal locked"
-  const head = Math.floor(progress * SIGNAL_CELLS)
+function buildSweepBar(head: number, suffix: string): string {
   let bar = ""
   for (let i = 0; i < SIGNAL_CELLS; i++) {
     if (i === head) bar += "+"
     else if (Math.abs(i - head) === 1) bar += ":"
     else bar += "."
   }
-  return `${bar} tracing`
+  return `${bar} ${suffix}`
+}
+
+function lockedLabel(source: ComposerAnswerSource): string {
+  switch (source) {
+    case "llm":
+      return "+ deepseek · verified"
+    case "cache":
+      return "+ cached brief"
+    case "guard":
+      return "+ scope guard"
+    case "rate_limited":
+      return "+ cooldown active"
+    default:
+      return "+ instant brief"
+  }
 }
 
 export function ComposerAnswerPanel({
   answer,
+  source,
+  loading,
   runId,
   onDismiss,
   onResolvingChange,
 }: ComposerAnswerPanelProps): React.JSX.Element {
   const [renderedAnswer, setRenderedAnswer] = useState<ComposerPromptAnswer | null>(answer)
+  const [renderedSource, setRenderedSource] = useState<ComposerAnswerSource>(source)
   const [displayTitle, setDisplayTitle] = useState<string>(answer?.title ?? "")
-  const [signalText, setSignalText] = useState<string>("+ signal locked")
+  const [signalText, setSignalText] = useState<string>(lockedLabel(source))
 
   useEffect(() => {
     if (answer) {
       setRenderedAnswer(answer)
+      setRenderedSource(source)
       return
     }
+    if (loading) return
     const timer = window.setTimeout(() => setRenderedAnswer(null), 240)
     return () => window.clearTimeout(timer)
-  }, [answer])
+  }, [answer, source, loading])
 
+  // Live ASCII signal sweep while waiting for DeepSeek on /api/ask
   useEffect(() => {
-    if (!answer) {
+    if (!loading) return
+
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+    onResolvingChange?.(true)
+    if (reduced) {
+      setSignalText("+ querying deepseek")
+      return () => onResolvingChange?.(false)
+    }
+
+    let step = 0
+    setSignalText(buildSweepBar(0, "querying deepseek"))
+    const id = window.setInterval(() => {
+      step = (step + 1) % (SIGNAL_CELLS * 2 - 2)
+      const head = step < SIGNAL_CELLS ? step : SIGNAL_CELLS * 2 - 2 - step
+      setSignalText(buildSweepBar(head, "querying deepseek"))
+    }, 68)
+
+    return () => {
+      window.clearInterval(id)
       onResolvingChange?.(false)
+    }
+  }, [loading, onResolvingChange])
+
+  // One-shot 240ms deterministic ASCII title lock-in once answer arrives
+  useEffect(() => {
+    if (loading || !answer) {
+      if (!loading) onResolvingChange?.(false)
       return
     }
 
@@ -80,9 +131,11 @@ export function ComposerAnswerPanel({
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
+    const settledText = lockedLabel(source)
+
     if (reduced) {
       setDisplayTitle(answer.title)
-      setSignalText("+ signal locked")
+      setSignalText(settledText)
       onResolvingChange?.(false)
       return
     }
@@ -95,19 +148,18 @@ export function ComposerAnswerPanel({
     const tick = (now: number) => {
       const elapsed = now - start
       const raw = Math.min(elapsed / RESOLVE_MS, 1)
-      // Ease-out cubic for snappy lock-in
       const eased = 1 - Math.pow(1 - raw, 3)
       frame += 1
 
       if (raw >= 1) {
         setDisplayTitle(answer.title)
-        setSignalText("+ signal locked")
+        setSignalText(settledText)
         onResolvingChange?.(false)
         return
       }
 
       setDisplayTitle(scrambleTitle(answer.title, eased, frame))
-      setSignalText(buildSignalRail(raw))
+      setSignalText(buildSweepBar(Math.floor(raw * SIGNAL_CELLS), "locking"))
       rafId = window.requestAnimationFrame(tick)
     }
 
@@ -117,10 +169,11 @@ export function ComposerAnswerPanel({
       window.cancelAnimationFrame(rafId)
       onResolvingChange?.(false)
     }
-  }, [answer, runId, onResolvingChange])
+  }, [answer, source, loading, runId, onResolvingChange])
 
-  const isOpen = Boolean(answer)
+  const isOpen = loading || Boolean(answer)
   const shown = answer ?? renderedAnswer
+  const activeSource = answer ? source : renderedSource
 
   return (
     <div
@@ -129,9 +182,9 @@ export function ComposerAnswerPanel({
       aria-hidden={!isOpen}
     >
       <div className="overflow-hidden">
-        {shown && (
+        {(loading || shown) && (
           <div
-            key={runId}
+            key={loading ? "loading" : `ans-${runId}`}
             role="status"
             aria-live="polite"
             className="composer-answer-enter group relative mt-4 overflow-hidden rounded-[14px] border border-border bg-secondary/85 text-left"
@@ -163,54 +216,78 @@ export function ComposerAnswerPanel({
             </span>
 
             {/* Bayer dot-mat ASCII signal header */}
-            <div className="project-ascii-mat flex flex-wrap items-center justify-between gap-2 border-b border-border px-6 py-2.5 text-[11px] font-mono">
+            <div className="project-ascii-mat flex flex-wrap items-center justify-between gap-2 border-b border-border px-6 py-2.5 font-mono text-[11px]">
               <span className="text-brand-ink tabular-nums">{signalText}</span>
               <span className="rounded-[6px] border border-border bg-background/85 px-2 py-0.5 text-muted-foreground">
-                {shown.badge}
+                {loading ? "Aria Router · DeepSeek" : shown?.badge}
               </span>
             </div>
 
-            {/* Choreographed proof body */}
-            <div className="bg-background/95 px-6 py-4">
-              <h3 className="text-sm font-bold tracking-[-0.01em] text-foreground">
-                <span aria-hidden="true">{displayTitle}</span>
-                <span className="sr-only">{shown.title}</span>
-              </h3>
-              <p className="composer-line-1 mt-1.5 max-w-[60ch] text-xs leading-[1.6] text-muted-foreground">
-                {shown.summary}
-              </p>
-              <ul className="mt-3 space-y-1.5 text-xs leading-[1.55] text-foreground">
-                {shown.bullets.map((b, idx) => (
-                  <li
-                    key={b}
-                    className={`composer-line-${Math.min(idx + 2, 4)} flex gap-2`}
-                  >
-                    <span className="text-brand-ink shrink-0 font-mono" aria-hidden="true">
-                      &gt;
-                    </span>
-                    <span>{b}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {loading ? (
+              <div className="bg-background/95 px-6 py-5">
+                <p className="font-mono text-xs text-muted-foreground">
+                  <span className="text-brand-ink mr-2" aria-hidden="true">
+                    &gt;
+                  </span>
+                  Scanning verified portfolio dossier and checking scope guards...
+                </p>
+              </div>
+            ) : (
+              shown && (
+                <div className="bg-background/95 px-6 py-4">
+                  <h3 className="text-sm font-bold tracking-[-0.01em] text-foreground">
+                    <span aria-hidden="true">{displayTitle}</span>
+                    <span className="sr-only">{shown.title}</span>
+                  </h3>
+                  <p className="composer-line-1 mt-1.5 max-w-[60ch] text-xs leading-[1.6] text-muted-foreground">
+                    {shown.summary}
+                  </p>
+                  <ul className="mt-3 space-y-1.5 text-xs leading-[1.55] text-foreground">
+                    {shown.bullets.map((b, idx) => (
+                      <li
+                        key={b}
+                        className={`composer-line-${Math.min(idx + 2, 4)} flex gap-2`}
+                      >
+                        <span className="text-brand-ink shrink-0 font-mono" aria-hidden="true">
+                          &gt;
+                        </span>
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )
+            )}
 
             {/* Footer action strip */}
             <div className="composer-line-4 flex items-center justify-between border-t border-border px-6 py-2.5">
-              {shown.ctaHref.startsWith("/") ? (
-                <Link href={shown.ctaHref} className="pencil-link text-xs">
-                  {shown.ctaLabel}
-                </Link>
+              {loading ? (
+                <span className="font-mono text-[11px] text-muted-foreground/80">
+                  grounded facts only · no secrets exposed
+                </span>
               ) : (
-                <a href={shown.ctaHref} className="pencil-link text-xs">
-                  {shown.ctaLabel}
-                </a>
+                shown &&
+                (shown.ctaHref.startsWith("/") ? (
+                  <Link href={shown.ctaHref} className="pencil-link text-xs">
+                    {shown.ctaLabel}
+                  </Link>
+                ) : (
+                  <a
+                    href={shown.ctaHref}
+                    target={shown.ctaHref.startsWith("http") ? "_blank" : undefined}
+                    rel={shown.ctaHref.startsWith("http") ? "noreferrer" : undefined}
+                    className="pencil-link text-xs"
+                  >
+                    {shown.ctaLabel}
+                  </a>
+                ))
               )}
               <button
                 type="button"
                 onClick={onDismiss}
                 className="btn-press inline-flex min-h-7 items-center px-1.5 font-mono text-[11px] font-medium text-muted-foreground hover:text-foreground"
               >
-                Dismiss
+                {loading ? "Cancel" : activeSource === "rate_limited" ? "Close" : "Dismiss"}
               </button>
             </div>
           </div>
