@@ -208,6 +208,17 @@
   }
 }
 
+@keyframes composer-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes iso-island-enter {
   from {
     opacity: 0;
@@ -441,6 +452,35 @@
   }
   .faq-plus[data-open="true"] {
     transform: rotate(45deg);
+  }
+
+  /* Interruptible Hero Composer ASCII answer reveal (composite + grid-row only). */
+  .composer-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 240ms var(--ease-out-strong),
+      opacity 180ms ease;
+  }
+  .composer-drawer[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .composer-answer-enter {
+    animation: composer-line-in 200ms var(--ease-out-strong) both;
+  }
+  .composer-line-1 {
+    animation: composer-line-in 200ms var(--ease-out-strong) 45ms both;
+  }
+  .composer-line-2 {
+    animation: composer-line-in 200ms var(--ease-out-strong) 90ms both;
+  }
+  .composer-line-3 {
+    animation: composer-line-in 200ms var(--ease-out-strong) 135ms both;
+  }
+  .composer-line-4 {
+    animation: composer-line-in 200ms var(--ease-out-strong) 175ms both;
   }
 
   /* Observatory Matte Frame for project screenshots: quiet Bayer dot mat + corner ASCII reticles */
@@ -819,6 +859,11 @@ html.theme-transitioning a {
   .signal-enter-d3,
   .stack-reveal,
   .oss-code-swap,
+  .composer-answer-enter,
+  .composer-line-1,
+  .composer-line-2,
+  .composer-line-3,
+  .composer-line-4,
   .iso-seq-0,
   .iso-seq-1,
   .iso-seq-2,

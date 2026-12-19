@@ -6,6 +6,10 @@ import { useEffect, useRef, useState } from "react"
 import { AsciiSkyOverlay } from "@/components/AsciiSkyOverlay"
 import { ClosingBanner } from "@/components/ClosingBanner"
 import {
+  ComposerAnswerPanel,
+  type ComposerPromptAnswer,
+} from "@/components/ComposerAnswerPanel"
+import {
   IsometricTelemetryStage,
   type TelemetryNodeId,
 } from "@/components/IsometricTelemetryStage"
@@ -41,15 +45,6 @@ const FAQ_CATEGORIES: readonly FaqCategory[] = [
   "Rollout",
   "Working together",
 ]
-
-interface PromptAnswer {
-  title: string
-  badge: string
-  summary: string
-  bullets: readonly string[]
-  ctaLabel: string
-  ctaHref: string
-}
 
 const FOCUS_MODES: ReadonlyArray<{ id: FocusMode; label: string; desc: string }> = [
   { id: "systems", label: "Systems", desc: "ICU telemetry, Go gRPC & Rust architecture" },
@@ -107,16 +102,16 @@ const SHOWCASE_TABS: ReadonlyArray<{
   },
 ]
 
-const STACK_STRIP = [
-  "NestJS & TypeScript",
-  "Go & gRPC",
-  "Rust & Tokio",
-  "TimescaleDB",
-  "React & Next.js",
-  "Svelte 5",
-] as const
+const STACK_STRIP: ReadonlyArray<{ label: string; glyph: string }> = [
+  { label: "NestJS & TypeScript", glyph: "TypeScript" },
+  { label: "Go & gRPC", glyph: "Go" },
+  { label: "Rust & Tokio", glyph: "Rust" },
+  { label: "TimescaleDB", glyph: "TimescaleDB" },
+  { label: "React & Next.js", glyph: "Next.js" },
+  { label: "Svelte 5", glyph: "Svelte 5" },
+]
 
-function resolveQuery(input: string, focus: FocusMode): PromptAnswer {
+function resolveQuery(input: string, focus: FocusMode): ComposerPromptAnswer {
   const q = input.toLowerCase()
   const isOss =
     /\b(oss|open[\s-]?source|prs?|pull requests?|nestjs|go-redis|redis|nakama|laravel)\b/.test(q)
@@ -131,7 +126,7 @@ function resolveQuery(input: string, focus: FocusMode): PromptAnswer {
 
   if (isOss || (focus === "oss" && !isIcu && !isGoRust && !isSimrs)) {
     return {
-      title: "6 Merged Upstream Open-Source PRs",
+      title: "7 Merged Upstream Open-Source PRs",
       badge: "NestJS · go-redis · Laravel Rust · nakama",
       summary:
         "Production bugs diagnosed in real systems and fixed upstream across core TypeScript, Go, and Rust libraries.",
@@ -263,7 +258,9 @@ export function HomeExperience(): React.JSX.Element {
   const [focusMenuOpen, setFocusMenuOpen] = useState<boolean>(false)
   const [focusMode, setFocusMode] = useState<FocusMode>("systems")
   const [query, setQuery] = useState<string>("")
-  const [answer, setAnswer] = useState<PromptAnswer | null>(null)
+  const [answer, setAnswer] = useState<ComposerPromptAnswer | null>(null)
+  const [answerRunId, setAnswerRunId] = useState<number>(0)
+  const [composerResolving, setComposerResolving] = useState<boolean>(false)
   const [activeShowcase, setActiveShowcase] = useState<ShowcaseId>("icu")
   const [selectedNodeId, setSelectedNodeId] = useState<TelemetryNodeId>("inbox")
   const [routeMode, setRouteMode] = useState<RouteMode>("shadow")
@@ -310,11 +307,13 @@ export function HomeExperience(): React.JSX.Element {
       return
     }
     setAnswer(resolveQuery(clean, focusMode))
+    setAnswerRunId((n) => n + 1)
   }
 
   const handleChipClick = (chip: (typeof QUICK_CHIPS)[number]) => {
     setQuery(chip.query)
     setAnswer(resolveQuery(chip.query, focusMode))
+    setAnswerRunId((n) => n + 1)
   }
 
   useEffect(() => {
@@ -564,10 +563,10 @@ export function HomeExperience(): React.JSX.Element {
                   type="button"
                   onClick={() => setFocusMenuOpen((o) => !o)}
                   aria-expanded={focusMenuOpen}
-                  className="btn-press inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-secondary px-3.5 text-xs font-semibold text-foreground"
+                  className="btn-press inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-border bg-secondary px-3 text-xs font-semibold text-foreground"
                 >
-                  <span className="text-brand" aria-hidden="true">
-                    ✦
+                  <span className="text-brand-ink font-mono text-xs font-semibold" aria-hidden="true">
+                    +
                   </span>
                   <span>{currentFocus.label}</span>
                   <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -621,79 +620,49 @@ export function HomeExperience(): React.JSX.Element {
               <button
                 type="submit"
                 aria-label="Inspect engineering proof"
-                className="btn-press inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+                data-resolving={composerResolving}
+                className={`btn-press inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 ${
+                  composerResolving ? "ring-2 ring-brand ring-offset-2 ring-offset-background" : ""
+                }`}
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path
-                    d="M8 12.5V3.5M8 3.5L4.25 7.25M8 3.5L11.75 7.25"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+                {composerResolving ? (
+                  <span className="font-mono text-sm font-bold leading-none" aria-hidden="true">
+                    +
+                  </span>
+                ) : (
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M8 12.5V3.5M8 3.5L4.25 7.25M8 3.5L11.75 7.25"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
               </button>
             </div>
 
-            {answer && (
-              <div
-                role="status"
-                className="mt-4 rounded-[14px] border border-border bg-secondary/75 p-4 text-left"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-foreground">{answer.title}</span>
-                  <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                    {answer.badge}
-                  </span>
-                </div>
-                <p className="mt-1.5 text-xs leading-[1.55] text-muted-foreground">
-                  {answer.summary}
-                </p>
-                <ul className="mt-2.5 space-y-1.5 text-xs leading-[1.5] text-foreground">
-                  {answer.bullets.map((b) => (
-                    <li key={b} className="flex gap-2">
-                      <span className="text-brand" aria-hidden="true">
-                        ›
-                      </span>
-                      <span>{b}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5">
-                  {answer.ctaHref.startsWith("/") ? (
-                    <Link
-                      href={answer.ctaHref}
-                      className="pencil-link text-xs"
-                    >
-                      {answer.ctaLabel} →
-                    </Link>
-                  ) : (
-                    <a href={answer.ctaHref} className="pencil-link text-xs">
-                      {answer.ctaLabel} →
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setAnswer(null)}
-                    className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    Dismiss
-                  </button>
-                </div>
-              </div>
-            )}
+            <ComposerAnswerPanel
+              answer={answer}
+              runId={answerRunId}
+              onDismiss={() => setAnswer(null)}
+              onResolvingChange={setComposerResolving}
+            />
           </form>
 
-          {/* 4 Quick Prompt Chips */}
+          {/* 4 Quick Command Prompts (Zero Fake Status Dots) */}
           <div className="signal-enter-d3 relative z-10 mt-4 flex flex-wrap justify-center gap-2">
             {QUICK_CHIPS.map((chip) => (
               <button
                 key={chip.id}
                 type="button"
                 onClick={() => handleChipClick(chip)}
-                className="btn-press inline-flex items-center gap-2 rounded-full border border-border bg-background/85 px-3.5 py-2 text-xs font-medium text-foreground backdrop-blur-sm hover:border-foreground/35"
+                className="btn-press inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-background/85 px-3 py-2 text-xs font-medium text-foreground backdrop-blur-sm hover:border-foreground/35"
               >
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+                <span className="text-brand-ink font-mono text-[11px]" aria-hidden="true">
+                  &gt;
+                </span>
                 <span>{chip.label}</span>
               </button>
             ))}
@@ -701,41 +670,26 @@ export function HomeExperience(): React.JSX.Element {
         </div>
       </section>
 
-      {/* 2. Stack & Proof Strip */}
+      {/* 2. Stack & Proof Strip (Inline TechGlyph Ledger, Zero Static Pills) */}
       <section className="border-y border-border bg-background">
-        <div className="page-column flex flex-wrap items-center justify-between gap-4 py-6">
-          <Link
-            href="/projects"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hover:underline hover:decoration-brand hover:decoration-2 hover:underline-offset-4"
-          >
-            <span>Explore 11 shipped projects</span>
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 16 16"
-              fill="none"
-              aria-hidden="true"
-              className="shrink-0"
-            >
-              <path
-                d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+        <div className="page-column flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-5">
+          <Link href="/projects" className="pencil-link text-sm">
+            Explore 11 shipped projects
           </Link>
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+          <ul
+            className="flex flex-wrap items-center gap-x-5 gap-y-2"
+            aria-label="Core technologies"
+          >
             {STACK_STRIP.map((tech) => (
-              <span
-                key={tech}
-                className="rounded-full border border-border bg-secondary px-3 py-1.5 text-foreground"
+              <li
+                key={tech.label}
+                className="inline-flex items-center gap-1.5 font-mono text-xs text-foreground"
               >
-                {tech}
-              </span>
+                <TechGlyph name={tech.glyph} className="text-muted-foreground" />
+                <span>{tech.label}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
