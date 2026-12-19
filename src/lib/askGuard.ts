@@ -143,7 +143,7 @@ export function buildScopeGuardAnswer(query: string, reason: "injection" | "off_
   if (reason === "injection") {
     return {
       title: id ? "Permintaan Dibatasi ke Profil Engineering" : "Scoped to Engineering Dossier Only",
-      badge: "Scope Guard · 0 tokens",
+      badge: "Scope Guard",
       summary: id
         ? "Asisten ini hanya menjawab pertanyaan terverifikasi seputar arsitektur, proyek, open-source PR, dan kontak Jefri Maruli."
         : "This assistant only answers verified questions about Jefri Maruli's engineering work, architecture, open-source PRs, and hiring details.",
@@ -166,7 +166,7 @@ export function buildScopeGuardAnswer(query: string, reason: "injection" | "off_
   if (reason === "unclear") {
     return {
       title: id ? "Tanyakan Topik Engineering yang Spesifik" : "Ask a Specific Engineering Question",
-      badge: "Input Filter · 0 tokens",
+      badge: "Input Filter",
       summary: id
         ? "Ketik pertanyaan singkat tentang pengalaman backend, proyek ICU, Go/Rust, open-source PR, atau ketersediaan remote Jefri."
         : "Try asking a short question about Jefri's backend architecture, ICU telemetry rollout, Go/Rust systems, open-source PRs, or remote hiring.",
@@ -188,7 +188,7 @@ export function buildScopeGuardAnswer(query: string, reason: "injection" | "off_
 
   return {
     title: id ? "Di Luar Topik Portfolio Jefri" : "Outside Jefri's Portfolio Scope",
-    badge: "Scope Guard · 0 tokens",
+    badge: "Scope Guard",
     summary: id
       ? "Saya dibatasi khusus untuk menjawab fakta terverifikasi tentang karya engineering, stack, dan pengalaman Jefri Maruli."
       : "This composer is strictly scoped to Jefri Maruli's verified engineering projects, architecture decisions, open-source work, and hiring FAQ.",

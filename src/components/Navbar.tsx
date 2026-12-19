@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useEffect, useState } from "react"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { resumeUrl } from "@/data/portfolio"
 
@@ -17,13 +18,32 @@ export function Navbar(): React.JSX.Element {
   const pathname = usePathname()
   const isHome = pathname === "/"
   const inProjects = pathname.startsWith("/projects")
+  const [scrolled, setScrolled] = useState<boolean>(false)
+
+  useEffect(() => {
+    if (!isHome) {
+      setScrolled(false)
+      return
+    }
+    const update = () => {
+      const next = window.scrollY >= 24
+      setScrolled((prev) => (prev === next ? prev : next))
+    }
+    update()
+    window.addEventListener("scroll", update, { passive: true })
+    return () => window.removeEventListener("scroll", update)
+  }, [isHome])
 
   return (
     <header
       className={
         isHome
-          ? "absolute inset-x-0 top-0 z-30"
-          : "sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md"
+          ? `site-header fixed inset-x-0 top-0 z-40 border-b md:absolute md:border-transparent md:bg-transparent md:backdrop-blur-none ${
+              scrolled
+                ? "border-border bg-background/85 backdrop-blur-md"
+                : "border-transparent bg-transparent"
+            }`
+          : "site-header sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md md:static md:bg-background md:backdrop-blur-none"
       }
     >
       <div className="page-column flex h-16 items-center justify-between gap-3 sm:h-[72px]">
