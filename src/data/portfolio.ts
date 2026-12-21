@@ -140,6 +140,13 @@ export const openSourceItems: readonly OpenSourceItem[] = [
     href: "https://github.com/nestjs/observe/pull/97",
   },
   {
+    project: "NestJS Workflows",
+    context: "Official durable workflow engine",
+    fix: "A parent started again under a deleted instance's id waited forever on its child. An old child that already ended now raises an id conflict, and each child's end is deduplicated by a hash of its id and creation time.",
+    prNumber: "#149",
+    href: "https://github.com/nestjs/workflows/pull/149",
+  },
+  {
     project: "go-redis",
     context: "Official Go client (Sentinel)",
     fix: "Sentinel connections inherited OnConnect, causing SELECT or SCRIPT LOAD hooks to break master discovery. Added a dedicated SentinelOnConnect option.",
