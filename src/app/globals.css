@@ -383,8 +383,12 @@
   /* Unified open-source PR ledger & Observatory diff frame (Option A #open-source). */
   .oss-ledger-row {
     transition:
-      background-color 160ms ease,
-      color 160ms ease;
+      background-color 150ms ease,
+      color 150ms ease,
+      transform 130ms var(--ease-out-strong);
+  }
+  .oss-ledger-row:active {
+    transform: scale(0.992);
   }
   @media (hover: hover) and (pointer: fine) {
     .oss-ledger-row:hover {
@@ -392,7 +396,26 @@
     }
   }
   .oss-code-swap {
-    animation: oss-code-enter 180ms var(--ease-out-strong) both;
+    animation: oss-code-enter 150ms var(--ease-out-strong) both;
+  }
+  .oss-copy-icon {
+    transition:
+      opacity 160ms var(--ease-out-strong),
+      transform 160ms var(--ease-out-strong);
+  }
+  .oss-code-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(var(--border)) transparent;
+  }
+  .oss-code-scroll::-webkit-scrollbar {
+    height: 5px;
+  }
+  .oss-code-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .oss-code-scroll::-webkit-scrollbar-thumb {
+    background: oklch(var(--border));
+    border-radius: 9999px;
   }
   .oss-diff-add {
     background-color: oklch(0.54 0.12 152 / 0.1);
