@@ -3,6 +3,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
+import { ArrowLeft, ArrowRight, Check, Copy } from "lucide-react"
 import { AsciiSkyOverlay } from "@/components/AsciiSkyOverlay"
 import { ClosingBanner } from "@/components/ClosingBanner"
 import {
@@ -19,6 +20,7 @@ import { ProjectScreenshotFrame, ProjectStackRow } from "@/components/ProjectFra
 import { TechGlyph } from "@/components/TechGlyph"
 import {
   allExperience,
+  allProjects,
   backendStack,
   contractRole,
   currentRole,
@@ -27,18 +29,22 @@ import {
   faqItems,
   githubUrl,
   linkedinUrl,
-  openSourceItems,
+  ossRepoCount,
   ossSnippets,
   resumeUrl,
   showcaseProjects,
   stenellaFacts,
   telemetryNodes,
+  type OssEcosystem,
 } from "@/data/portfolio"
 
 type ShowcaseId = "icu" | "routing" | "drift" | "simbg"
 type RouteMode = "off" | "shadow" | "primary"
 type FocusMode = "systems" | "oss" | "career"
+type OssFilter = "All" | OssEcosystem
 type FaqCategory = "All" | "Backend" | "Rollout" | "Working together"
+
+const OSS_FILTERS: readonly OssFilter[] = ["All", "NestJS", "Go", "Rust & AI"]
 
 const FAQ_CATEGORIES: readonly FaqCategory[] = [
   "All",
@@ -270,7 +276,9 @@ export function HomeExperience(): React.JSX.Element {
   const [routeMode, setRouteMode] = useState<RouteMode>("shadow")
   const [flowPaused, setFlowPaused] = useState<boolean>(false)
   const [pipelineStage, setPipelineStage] = useState<number>(0)
-  const [activeSnippet, setActiveSnippet] = useState<number>(0)
+  const [ossFilter, setOssFilter] = useState<OssFilter>("All")
+  const [activeSnippetId, setActiveSnippetId] = useState<string>(ossSnippets[0].id)
+  const [ossInstantSwap, setOssInstantSwap] = useState<boolean>(false)
   const [copied, setCopied] = useState<boolean>(false)
   const [faqCategory, setFaqCategory] = useState<FaqCategory>("All")
   const [openFaq, setOpenFaq] = useState<string | null>("scope")
@@ -427,22 +435,51 @@ export function HomeExperience(): React.JSX.Element {
     }
   }, [])
 
-  const selectSnippet = (idx: number, moveFocus = false) => {
-    setActiveSnippet(idx)
+  const visibleSnippets =
+    ossFilter === "All"
+      ? ossSnippets
+      : ossSnippets.filter((snippet) => snippet.ecosystem === ossFilter)
+
+  const activeVisibleIdx = Math.max(
+    0,
+    visibleSnippets.findIndex((snippet) => snippet.id === activeSnippetId)
+  )
+  const currentSnippet = visibleSnippets[activeVisibleIdx] ?? visibleSnippets[0] ?? ossSnippets[0]
+
+  const selectSnippetById = (id: string, moveFocus = false) => {
+    setOssInstantSwap(moveFocus)
+    setActiveSnippetId(id)
     setCopied(false)
     if (copyTimerRef.current !== null) {
       window.clearTimeout(copyTimerRef.current)
       copyTimerRef.current = null
     }
     if (moveFocus) {
-      const target = ossSnippets[idx]
-      if (target) document.getElementById(`oss-tab-${target.id}`)?.focus()
+      document.getElementById(`oss-tab-${id}`)?.focus()
     }
   }
 
+  const selectOssFilter = (nextFilter: OssFilter) => {
+    setOssFilter(nextFilter)
+    setOssInstantSwap(false)
+    const nextList =
+      nextFilter === "All"
+        ? ossSnippets
+        : ossSnippets.filter((snippet) => snippet.ecosystem === nextFilter)
+    if (nextList.length > 0 && !nextList.some((snippet) => snippet.id === activeSnippetId)) {
+      setActiveSnippetId(nextList[0].id)
+      setCopied(false)
+    }
+  }
+
+  const stepSnippet = (delta: -1 | 1) => {
+    if (visibleSnippets.length <= 1) return
+    const nextIdx = (activeVisibleIdx + delta + visibleSnippets.length) % visibleSnippets.length
+    selectSnippetById(visibleSnippets[nextIdx].id, false)
+  }
+
   const handleCopySnippet = () => {
-    const snippet = ossSnippets[activeSnippet]
-    navigator.clipboard?.writeText(snippet.lines.join("\n")).catch(() => undefined)
+    navigator.clipboard?.writeText(currentSnippet.lines.join("\n")).catch(() => undefined)
     setCopied(true)
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
     copyTimerRef.current = window.setTimeout(() => {
@@ -453,11 +490,7 @@ export function HomeExperience(): React.JSX.Element {
 
   const activeNode = telemetryNodes.find((n) => n.id === selectedNodeId) ?? telemetryNodes[2]
   const currentFocus = FOCUS_MODES.find((m) => m.id === focusMode) ?? FOCUS_MODES[0]
-  const currentSnippet = ossSnippets[activeSnippet]
   const hasComposerResponse = answerLoading || Boolean(answer)
-  const additionalOpenSourceItems = openSourceItems.filter(
-    (item) => !ossSnippets.some((snippet) => snippet.prUrl === item.href)
-  )
   const indexedFaqs = faqItems.map((item, idx) => ({
     ...item,
     num: String(idx + 1).padStart(2, "0"),
@@ -1188,18 +1221,55 @@ export function HomeExperience(): React.JSX.Element {
             <h2 className="section-heading">Shipped upstream in open source</h2>
             <p className="mt-3 max-w-[46ch] text-base leading-[1.6] text-muted-foreground">
               When core tools fail under production traffic, I trace the root cause and upstream the
-              fix. Seven merged pull requests across six repositories.
+              fix. {ossSnippets.length} merged pull requests across {ossRepoCount} repositories.
             </p>
 
-            {/* Unified Hairline PR Ledger */}
+            {/* Quiet Editorial Ecosystem Filter */}
             <div
-              className="mt-6 border-t border-border"
+              className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-border"
+              role="group"
+              aria-label="Filter pull requests by ecosystem"
+            >
+              {OSS_FILTERS.map((filter) => {
+                const isSelected = ossFilter === filter
+                const count =
+                  filter === "All"
+                    ? ossSnippets.length
+                    : ossSnippets.filter((s) => s.ecosystem === filter).length
+                return (
+                  <button
+                    key={filter}
+                    type="button"
+                    aria-pressed={isSelected}
+                    data-active={isSelected ? "true" : undefined}
+                    onClick={() => selectOssFilter(filter)}
+                    className={`faq-tab inline-flex min-h-9 items-center gap-1.5 pb-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                      isSelected
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <span>{filter}</span>
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        isSelected ? "text-brand-ink" : "text-muted-foreground/65"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Unified Hairline PR Ledger (all merged PRs inspectable) */}
+            <div
               role="tablist"
               aria-label="Merged open source pull requests"
               aria-orientation="vertical"
             >
-              {ossSnippets.map((snippet, idx) => {
-                const active = idx === activeSnippet
+              {visibleSnippets.map((snippet, idx) => {
+                const active = snippet.id === currentSnippet.id
                 return (
                   <button
                     key={snippet.id}
@@ -1209,49 +1279,56 @@ export function HomeExperience(): React.JSX.Element {
                     tabIndex={active ? 0 : -1}
                     aria-selected={active}
                     aria-controls="oss-patch-panel"
-                    onClick={() => selectSnippet(idx)}
+                    onClick={() => selectSnippetById(snippet.id, false)}
                     onKeyDown={(e) => {
                       if (e.key === "ArrowDown") {
                         e.preventDefault()
-                        selectSnippet((idx + 1) % ossSnippets.length, true)
+                        const next = visibleSnippets[(idx + 1) % visibleSnippets.length]
+                        selectSnippetById(next.id, true)
                       } else if (e.key === "ArrowUp") {
                         e.preventDefault()
-                        selectSnippet((idx - 1 + ossSnippets.length) % ossSnippets.length, true)
+                        const prev =
+                          visibleSnippets[
+                            (idx - 1 + visibleSnippets.length) % visibleSnippets.length
+                          ]
+                        selectSnippetById(prev.id, true)
                       } else if (e.key === "Home") {
                         e.preventDefault()
-                        selectSnippet(0, true)
+                        selectSnippetById(visibleSnippets[0].id, true)
                       } else if (e.key === "End") {
                         e.preventDefault()
-                        selectSnippet(ossSnippets.length - 1, true)
+                        selectSnippetById(visibleSnippets[visibleSnippets.length - 1].id, true)
                       }
                     }}
-                    className={`oss-ledger-row btn-press flex min-h-11 w-full items-center justify-between gap-3 border-b border-border px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${
+                    className={`oss-ledger-row flex min-h-11 w-full items-center justify-between gap-3 border-b border-border px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand lg:min-h-[40px] ${
                       active ? "bg-secondary" : "bg-transparent"
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <span
                         className={`w-3 shrink-0 font-mono text-xs ${
-                          active ? "text-brand-ink font-semibold" : "text-muted-foreground/55"
+                          active ? "font-semibold text-brand-ink" : "text-muted-foreground/55"
                         }`}
                         aria-hidden="true"
                       >
                         {active ? "+" : "."}
                       </span>
-                      <span
-                        className={`truncate text-sm font-semibold ${
-                          active ? "text-foreground" : "text-muted-foreground"
-                        }`}
-                      >
-                        {snippet.tab}
-                      </span>
-                      <span className="hidden truncate text-xs text-muted-foreground/75 sm:inline">
-                        {snippet.shortLabel}
+                      <span className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
+                        <span
+                          className={`shrink-0 text-[13.5px] font-semibold leading-snug ${
+                            active ? "text-foreground" : "text-muted-foreground"
+                          }`}
+                        >
+                          {snippet.tab}
+                        </span>
+                        <span className="truncate text-[11.5px] text-muted-foreground/75 sm:text-xs">
+                          {snippet.shortLabel}
+                        </span>
                       </span>
                     </span>
                     <span
                       className={`shrink-0 font-mono text-xs tabular-nums ${
-                        active ? "text-brand-ink font-semibold" : "text-muted-foreground/70"
+                        active ? "font-semibold text-brand-ink" : "text-muted-foreground/70"
                       }`}
                     >
                       {snippet.prNumber}
@@ -1260,30 +1337,6 @@ export function HomeExperience(): React.JSX.Element {
                 )
               })}
             </div>
-
-            {/* Quiet inline links for additional merged PRs */}
-            <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
-              <span className="text-muted-foreground/75">Also merged:</span>
-              {additionalOpenSourceItems.map((item, idx) => (
-                <span key={item.href} className="inline-flex items-center gap-2.5">
-                  {idx > 0 && (
-                    <span className="text-border" aria-hidden="true">
-                      /
-                    </span>
-                  )}
-                  <a
-                    href={item.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={item.fix}
-                    className="inline-flex items-baseline gap-1 text-muted-foreground transition-colors hover:text-foreground hover:underline hover:decoration-brand hover:underline-offset-4"
-                  >
-                    <span>{item.project}</span>
-                    <span className="font-mono text-[11px] tabular-nums">{item.prNumber}</span>
-                  </a>
-                </span>
-              ))}
-            </div>
           </div>
 
           {/* Coastal Observatory Diff Frame */}
@@ -1291,7 +1344,7 @@ export function HomeExperience(): React.JSX.Element {
             id="oss-patch-panel"
             role="tabpanel"
             aria-labelledby={`oss-tab-${currentSnippet.id}`}
-            className="group relative min-w-0 overflow-hidden rounded-[14px] border border-border bg-secondary"
+            className="group relative min-w-0 overflow-hidden rounded-[14px] border border-border bg-secondary lg:sticky lg:top-24"
           >
             <span
               className="project-ascii-corner project-ascii-corner-tl pointer-events-none absolute left-2 top-1.5 z-10 select-none"
@@ -1319,16 +1372,40 @@ export function HomeExperience(): React.JSX.Element {
             </span>
 
             <div className="project-ascii-mat flex flex-wrap items-center justify-between gap-2 border-b border-border px-6 py-3.5 text-xs">
-              <span className="truncate font-mono text-muted-foreground">
-                {currentSnippet.filename}
-              </span>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="truncate font-mono text-foreground/90">
+                  {currentSnippet.filename}
+                </span>
+                <span className="hidden rounded border border-border/80 bg-background/70 px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground sm:inline">
+                  {currentSnippet.language}
+                </span>
+              </div>
               <div className="flex shrink-0 items-center gap-3.5">
                 <button
                   type="button"
                   onClick={handleCopySnippet}
-                  className="btn-press inline-flex min-h-7 items-center px-1 font-mono text-xs font-medium text-muted-foreground hover:text-foreground"
+                  aria-label={copied ? "Code snippet copied" : "Copy code snippet"}
+                  className="btn-press inline-flex min-h-7 w-[68px] items-center justify-start gap-1.5 px-0.5 font-mono text-xs font-medium text-muted-foreground hover:text-foreground sm:justify-end"
                 >
-                  {copied ? "Copied" : "Copy"}
+                  <span className="relative inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center">
+                    <Copy
+                      className={`oss-copy-icon absolute h-3.5 w-3.5 ${
+                        copied ? "scale-75 opacity-0" : "scale-100 opacity-100"
+                      }`}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <Check
+                      className={`oss-copy-icon absolute h-3.5 w-3.5 text-brand-ink ${
+                        copied ? "scale-100 opacity-100" : "scale-75 opacity-0"
+                      }`}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className={copied ? "text-brand-ink" : ""}>
+                    {copied ? "Copied" : "Copy"}
+                  </span>
                 </button>
                 <span className="h-3.5 w-px bg-border" aria-hidden="true" />
                 <a
@@ -1344,13 +1421,17 @@ export function HomeExperience(): React.JSX.Element {
 
             <pre
               key={currentSnippet.id}
-              className="oss-code-swap overflow-x-auto bg-background py-4 font-mono text-[12.5px] leading-[1.68] text-foreground"
+              className={`${
+                ossInstantSwap ? "" : "oss-code-swap"
+              } oss-code-scroll min-h-[218px] overflow-x-auto bg-background py-4 font-mono text-[12.5px] leading-[1.68] text-foreground`}
             >
               {currentSnippet.lines.map((line, i) => {
                 const trimmed = line.trimStart()
                 const isComment = trimmed.startsWith("//")
                 const isAdd = line.startsWith("+ ")
                 const isDel = line.startsWith("- ")
+                const displayLine = isAdd || isDel ? line.slice(2) : line
+                const gutterChar = isAdd ? "+" : isDel ? "-" : " "
                 const lineClass = isAdd
                   ? "oss-diff-add"
                   : isDel
@@ -1359,19 +1440,67 @@ export function HomeExperience(): React.JSX.Element {
                       ? "text-muted-foreground/75"
                       : ""
                 return (
-                  <div key={i} className={`flex gap-4 px-6 py-[1px] ${lineClass}`}>
-                    <span className="w-4 shrink-0 select-none text-right tabular-nums text-muted-foreground/55">
+                  <div key={i} className={`flex gap-3 px-6 py-[1px] ${lineClass}`}>
+                    <span className="w-4 shrink-0 select-none text-right tabular-nums text-muted-foreground/50">
                       {i + 1}
                     </span>
-                    <span>{line || " "}</span>
+                    <span
+                      className={`w-2.5 shrink-0 select-none text-center font-semibold ${
+                        isAdd || isDel ? "opacity-90" : "opacity-0"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {gutterChar}
+                    </span>
+                    <span>{displayLine || " "}</span>
                   </div>
                 )
               })}
             </pre>
 
-            <div className="flex items-start justify-between gap-4 border-t border-border px-6 py-3.5 text-xs leading-[1.6] text-muted-foreground">
-              <span>{currentSnippet.summary}</span>
-              <span className="text-brand-ink shrink-0 pt-0.5 font-mono text-[11px]">merged</span>
+            <div className="flex flex-col gap-3 border-t border-border px-6 py-3.5 sm:flex-row sm:items-end sm:justify-between">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground/80">
+                  <span>{currentSnippet.context}</span>
+                  <span className="text-border" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-brand-ink">
+                    <span
+                      className="h-1.5 w-1.5 rounded-full bg-brand"
+                      aria-hidden="true"
+                    />
+                    merged
+                  </span>
+                </div>
+                <p className="mt-1 text-xs leading-[1.6] text-muted-foreground">
+                  {currentSnippet.summary}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-end">
+                <button
+                  type="button"
+                  onClick={() => stepSnippet(-1)}
+                  disabled={visibleSnippets.length <= 1}
+                  aria-label="Previous pull request"
+                  className="btn-press inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+                <span className="min-w-[44px] text-center font-mono text-[11px] tabular-nums text-muted-foreground">
+                  {String(activeVisibleIdx + 1).padStart(2, "0")}/
+                  {String(visibleSnippets.length).padStart(2, "0")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => stepSnippet(1)}
+                  disabled={visibleSnippets.length <= 1}
+                  aria-label="Next pull request"
+                  className="btn-press inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
+                >
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1393,7 +1522,7 @@ export function HomeExperience(): React.JSX.Element {
             </p>
           </div>
           <Link href="/projects" className="pencil-link text-sm">
-            All 11 projects →
+            All {allProjects.length} projects →
           </Link>
         </div>
 

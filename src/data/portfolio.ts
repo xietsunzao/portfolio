@@ -17,9 +17,15 @@ export interface TelemetryNode {
   metric: string
 }
 
+export type OssEcosystem = "NestJS" | "Go" | "Rust & AI"
+
 export interface OssSnippet {
   id: string
   tab: string
+  repo: string
+  ecosystem: OssEcosystem
+  language: "TypeScript" | "Go" | "Rust"
+  context: string
   prNumber: string
   shortLabel: string
   filename: string
@@ -180,6 +186,10 @@ export const ossSnippets: readonly OssSnippet[] = [
   {
     id: "nestjs",
     tab: "NestJS",
+    repo: "nestjs/nest",
+    ecosystem: "NestJS",
+    language: "TypeScript",
+    context: "Core microservices",
     prNumber: "#18874",
     shortLabel: "Async gRPC stream drain",
     filename: "nestjs/nest · PR #18874",
@@ -194,12 +204,42 @@ export const ossSnippets: readonly OssSnippet[] = [
       "  call.on('end', () => observer.complete());",
       "});",
       "// Drain buffered chunks when async handler subscribes",
-      "const response = await handler(stream$, metadata, call);",
+      "+ const response = await handler(stream$, metadata, call);",
+    ],
+  },
+  {
+    id: "nestjs-swagger",
+    tab: "NestJS Swagger",
+    repo: "nestjs/swagger",
+    ecosystem: "NestJS",
+    language: "TypeScript",
+    context: "Official OpenAPI module",
+    prNumber: "#4366",
+    shortLabel: "Shared $ref for named enums",
+    filename: "nestjs/swagger · PR #4366",
+    prUrl: "https://github.com/nestjs/swagger/pull/4366",
+    summary:
+      "Named enums declared with type: Number or String were emitted inline instead of as a shared $ref, producing duplicate client enum types.",
+    lines: [
+      "// lib/decorators/api-property.decorator.ts",
+      "+ if (",
+      "+   options.enum !== undefined &&",
+      "+   (options.type === String ||",
+      "+     options.type === Number ||",
+      "+     options.type === Boolean)",
+      "+ ) {",
+      "+   // Schema factory reads enumName for string types",
+      "+   options.type = options.type.name.toLowerCase();",
+      "+ }",
     ],
   },
   {
     id: "nestjs-outbox",
     tab: "NestJS Outbox",
+    repo: "nestjs/outbox",
+    ecosystem: "NestJS",
+    language: "TypeScript",
+    context: "PostgreSQL outbox store",
     prNumber: "#129",
     shortLabel: "PG 65k param jsonb fix",
     filename: "nestjs/outbox · PR #129",
@@ -208,23 +248,76 @@ export const ossSnippets: readonly OssSnippet[] = [
       "Requeuing or purging dead letters by more than 65,535 ids failed on PostgreSQL's parameter limit. The ids now travel as one jsonb parameter.",
     lines: [
       "// lib/postgres/postgres-outbox.store.ts",
-      "// A statement takes at most 65,535 parameters",
+      "// A PostgreSQL statement takes at most 65,535 parameters",
       "const idIn = (p: SqlParams, col: string, ids: string[]) =>",
       "  `${col} IN (SELECT jsonb_array_elements_text(${p.json(ids)}))`;",
       "",
       "- p.in('d.id', ids)   // one parameter per id",
-      "+ idIn(p, 'd.id', ids) // one jsonb parameter",
+      "+ idIn(p, 'd.id', ids) // single jsonb parameter",
+    ],
+  },
+  {
+    id: "nestjs-observe",
+    tab: "NestJS Observe",
+    repo: "nestjs/observe",
+    ecosystem: "NestJS",
+    language: "TypeScript",
+    context: "LLM token observability",
+    prNumber: "#97",
+    shortLabel: "Bedrock binary event stream",
+    filename: "nestjs/observe · PR #97",
+    prUrl: "https://github.com/nestjs/observe/pull/97",
+    summary:
+      "Streamed Bedrock ConverseStream calls recorded no token usage. Added a reader for AWS's binary event stream that extracts usage from the closing metadata event.",
+    lines: [
+      "// src/outgoing/llm/llm-fetch.integration.ts",
+      'const ct = response.headers.get("content-type") ?? "";',
+      '+ const eventStream = ct.includes("amazon.eventstream");',
+      '- const stream = ct.includes("text/event-stream");',
+      '+ const stream = eventStream || ct.includes("event-stream");',
+      "const reader = eventStream",
+      "+   ? new EventStreamUsageReader()",
+      "  : stream ? new SseUsageReader() : undefined;",
+    ],
+  },
+  {
+    id: "nestjs-workflows",
+    tab: "NestJS Workflows",
+    repo: "nestjs/workflows",
+    ecosystem: "NestJS",
+    language: "TypeScript",
+    context: "Durable workflow engine",
+    prNumber: "#149",
+    shortLabel: "Child-ended SHA-256 dedupe",
+    filename: "nestjs/workflows · PR #149",
+    prUrl: "https://github.com/nestjs/workflows/pull/149",
+    summary:
+      "A parent restarted under a deleted instance's id waited forever on its child. Old completed children now raise an id conflict, and child completion is deduplicated per instance.",
+    lines: [
+      "// lib/utils/new-instance.util.ts",
+      "// Dedupe CHILD_ENDED_SIGNAL per instance (MySQL 255-char)",
+      "+ export function childEndedId(",
+      "+   child: Pick<WorkflowInstance, 'id' | 'createdAt'>,",
+      "+ ): string {",
+      "+   return createHash('sha256')",
+      "+     .update(`${child.createdAt}:${child.id}`)",
+      "+     .digest('base64url');",
+      "+ }",
     ],
   },
   {
     id: "go-redis",
     tab: "go-redis",
+    repo: "redis/go-redis",
+    ecosystem: "Go",
+    language: "Go",
+    context: "Sentinel failover",
     prNumber: "#4554",
     shortLabel: "Dedicated SentinelOnConnect",
     filename: "redis/go-redis · PR #4554",
     prUrl: "https://github.com/redis/go-redis/pull/4554",
     summary:
-      "Sentinel connections inherited OnConnect, causing SELECT or SCRIPT LOAD hooks to break master discovery. Added SentinelOnConnect.",
+      "Sentinel connections inherited OnConnect, causing SELECT or SCRIPT LOAD hooks to break master discovery. Added a dedicated SentinelOnConnect option.",
     lines: [
       "// failover.go",
       "type FailoverOptions struct {",
@@ -232,13 +325,42 @@ export const ossSnippets: readonly OssSnippet[] = [
       "  SentinelAddrs     []string",
       "  OnConnect         func(ctx context.Context, cn *Conn) error",
       "  // Dedicated hook isolated from master OnConnect",
-      "  SentinelOnConnect func(ctx context.Context, cn *Conn) error",
+      "+ SentinelOnConnect func(ctx context.Context, cn *Conn) error",
+      "}",
+    ],
+  },
+  {
+    id: "go-redis-timeout",
+    tab: "go-redis",
+    repo: "redis/go-redis",
+    ecosystem: "Go",
+    language: "Go",
+    context: "Blocking pop commands",
+    prNumber: "#4530",
+    shortLabel: "Sub-second BLPOP timeouts",
+    filename: "redis/go-redis · PR #4530",
+    prUrl: "https://github.com/redis/go-redis/pull/4530",
+    summary:
+      "BLPOP and BZPOPMIN truncated timeouts to whole seconds, so 500ms waited 1s. Now forwards the fractional timeout Redis 6.0+ accepts.",
+    lines: [
+      "// list_commands.go · sortedset_commands.go",
+      "func (c cmdable) BLPop(ctx, timeout, keys ...string) {",
+      "  args := make([]interface{}, 2+len(keys))",
+      '  args[0] = "blpop"',
+      "- args[len(args)-1] = formatSec(ctx, timeout) // 500ms->1s",
+      "+ args[len(args)-1] = timeout.Seconds()       // Redis 6+",
+      "  cmd := NewStringSliceCmd(ctx, args...)",
+      "  cmd.setReadTimeout(timeout)",
       "}",
     ],
   },
   {
     id: "laravel-rust",
     tab: "Laravel for Rust",
+    repo: "laravel/rust-framework",
+    ecosystem: "Rust & AI",
+    language: "Rust",
+    context: "Search indexing CLI",
     prNumber: "#912",
     shortLabel: "search:import batch offset",
     filename: "laravel/rust-framework · PR #912",
@@ -251,13 +373,17 @@ export const ossSnippets: readonly OssSnippet[] = [
       "while let Some(batch) = fetch_batch(offset, chunk_size).await? {",
       "  if batch.is_empty() { break; }",
       "  index.upsert_documents(&batch).await?;",
-      "  offset += batch.len(); // advance by fetched batch size",
+      "+ offset += batch.len(); // advance by actual fetched batch size",
       "}",
     ],
   },
   {
     id: "nakama",
     tab: "nakama",
+    repo: "ahmadrosid/nakama",
+    ecosystem: "Rust & AI",
+    language: "TypeScript",
+    context: "AI agent platform (5 PRs)",
     prNumber: "#653",
     shortLabel: "Subprocess env allowlist",
     filename: "ahmadrosid/nakama · PR #653",
@@ -270,11 +396,13 @@ export const ossSnippets: readonly OssSnippet[] = [
       "  ALLOWED_TOOL_ENV.filter((k) => k in process.env)",
       "    .map((k) => [k, process.env[k]!])",
       ");",
-      "// Provider API keys never cross into custom tool child process",
-      "spawn(cmd, args, { env: safeEnv, stdio: ['ignore', 'pipe', 'pipe'] });",
+      "// Provider API keys never cross into tool child process",
+      "+ spawn(cmd, args, { env: safeEnv, stdio: 'pipe' });",
     ],
   },
 ]
+
+export const ossRepoCount = new Set(ossSnippets.map((s) => s.repo)).size
 
 export const faqItems: readonly FaqItem[] = [
   {
