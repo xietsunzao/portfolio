@@ -133,6 +133,13 @@ export const openSourceItems: readonly OpenSourceItem[] = [
     href: "https://github.com/nestjs/outbox/pull/129",
   },
   {
+    project: "NestJS Observe",
+    context: "Official observability SDK (LLM token usage)",
+    fix: "Streamed Bedrock ConverseStream calls recorded no token usage. Added a reader for AWS's binary event stream that takes usage from the closing metadata event.",
+    prNumber: "#97",
+    href: "https://github.com/nestjs/observe/pull/97",
+  },
+  {
     project: "go-redis",
     context: "Official Go client (Sentinel)",
     fix: "Sentinel connections inherited OnConnect, causing SELECT or SCRIPT LOAD hooks to break master discovery. Added a dedicated SentinelOnConnect option.",
