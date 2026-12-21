@@ -33,16 +33,60 @@ export const projects: readonly Project[] = [
     facts: [
       "The agents draw through a 7-tool MCP server written in Rust.",
       "Adobe Stock approval rose from 65% to 87% after batches moved to Drift.",
+      "Enforces a 300-line per-file architecture cap in both cargo test and ESLint.",
+    ],
+  },
+  {
+    title: "CAT SKD CPNS",
+    description:
+      "Full 110-question civil-service exam simulator and AI study workspace built to help family prepare for Indonesia's CPNS exam without paywalled tryout packs. Pairs a clean layered Go API with interactive visual step-by-step tutoring.",
+    image: "/projects/cpns.png",
+    imageAlt: "CAT SKD CPNS practice mode showing synchronized question highlights and guided AI visual breakdown",
+    demo: "https://dev.latihcpns.web.id",
+    stack: ["Go", "SQLite", "SvelteKit 5", "TypeScript", "KaTeX", "Gemini API", "OpenAI API", "Playwright"],
+    facts: [
+      "Clean layered Go backend (domain, service, HTTP API, SQLite repository) with per-module unit tests, golangci-lint and coverage gates.",
+      "Multi-provider AI Mentor (Gemini + OpenAI) with voice TTS explanations, daily per-user quota limits, and cross-pane text highlighting.",
+      "Simulates official 110-question BKN SKD scoring (TWK, TIU, TKP) with KaTeX math rendering, option elimination, and threshold rankings.",
     ],
   },
   {
     title: "tukang",
     description:
-      "Personal coding-agent harness. The model writes files and runs commands in a project folder through tool calling, and the terminal output streams live to the browser.",
-    stack: ["Rust", "axum", "Svelte 5", "TypeScript"],
+      "Personal coding-agent harness built in Rust (axum) and Svelte 5. Runs tool-calling sessions across local workspaces or persistent remote SSH workers, streaming live terminal output, inline file diffs, and token context budgets.",
+    image: "/projects/tukang.png",
+    imageAlt: "tukang coding-agent harness showing before/after hoist benchmark metrics, inline Rust diff, and context budget inspector",
+    stack: ["Rust", "axum", "Tauri 2", "Svelte 5", "TypeScript", "SSH"],
     facts: [
-      "Works with any OpenAI-compatible chat completions provider, including z.ai, OpenRouter and Ollama.",
-      "Ships with an adversarial test suite for its guardrails.",
+      "Hoisted prompt and tool-spec serialization from 100 rebuilds to 1 per turn (1.67 MB to 16.7 KB serialized JSON, ~20.5 ms to 178.7 us).",
+      "Works with any OpenAI-compatible provider (DeepSeek, GLM, OpenRouter, Ollama) and manages persistent remote SSH workers from ~/.ssh/config.",
+      "Ships with a live context budget breakdown, background task runner, and an automated test suite for its harness guardrails.",
+    ],
+  },
+  {
+    title: "Job Match",
+    description:
+      "Private remote-job ranking, application pipeline, and CV bullet auditor running on Cloudflare Workers and D1. Scores postings against real CV evidence, tracks stage transitions on a chronological timeline, and syncs status changes from Gmail.",
+    image: "/projects/job-match.png",
+    imageAlt: "Job Match pipeline view showing ranked roles, stage workflow stepper, and chronological email activity timeline",
+    stack: ["TypeScript", "Cloudflare Workers", "D1 (SQLite)", "React 19", "Web Crypto API", "Apps Script"],
+    facts: [
+      "Zero-framework pure TypeScript Worker (1 ms cold start) with PBKDF2-SHA256 login, rate-limited auth, and strict self-only CSP.",
+      "Aggregates remote engineering postings from Himalayas, Remote OK, Jobicy, Remotive, Hacker News, and direct Ashby/Greenhouse/Lever ATS boards.",
+      "Gmail bridge automatically advances applications to Applied, Interview, Offer, or Rejected and logs every transition to a D1 event timeline.",
+    ],
+  },
+  {
+    title: "Muse Studio",
+    description:
+      "Isolated multi-account desktop workspace built with Rust, Tauri 2, and Svelte 5. Keeps each account inside its own WebView2 data directory with fail-closed global network routing and per-profile privacy hardening.",
+    image: "/projects/muse-studio.png",
+    imageAlt: "Muse Studio multi-account isolated desktop workspace with active forwarder route and account switcher",
+    stack: ["Rust", "Tauri 2", "Svelte 5", "TypeScript", "WebView2"],
+    facts: [
+      "Strict per-account WebView2 profile isolation with zero Tauri IPC capabilities exposed to child webviews.",
+      "Fail-closed Rust forward proxy routing with WebRTC local-IP leak blocking and exit-IP timezone/locale matching.",
+      "Configurable fingerprint hardening profiles (Standard, Balanced, Strict) plus built-in leak test and diagnostics.",
     ],
   },
   {
