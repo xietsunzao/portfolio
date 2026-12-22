@@ -117,12 +117,81 @@ const STACK_STRIP: ReadonlyArray<{ label: string; glyph: string }> = [
   { label: "Svelte 5", glyph: "Svelte 5" },
 ]
 
+function resolveProjectFallback(q: string, isId: boolean): ComposerPromptAnswer | null {
+  const matchers: ReadonlyArray<{ rx: RegExp; title: string }> = [
+    { rx: /\b(drift(\s+studio)?|vector\s+art|adobe\s+stock|painter\s+agent)\b/i, title: "Drift" },
+    { rx: /\b(cpns|latihcpns|skd|tryout|twk|tiu|tkp)\b/i, title: "CAT SKD CPNS" },
+    { rx: /\b(tukang|coding[\s-]?agent|ssh\s+worker|hoist)\b/i, title: "tukang" },
+    { rx: /\b(job[\s-]?match|jobs\.jefrimaruli|auto[\s-]?apply|outbox)\b/i, title: "Job Match" },
+    { rx: /\b(muse(\s+studio)?|multi[\s-]?account|webview2|fingerprint|webrtc)\b/i, title: "Muse Studio" },
+    { rx: /\b(simbg|pupr|building\s+permit|oss\s+licensing)\b/i, title: "SIMBG - Building Management System" },
+    { rx: /\b(dbss|bank\s+indonesia|digital\s+banking)\b/i, title: "DBSS - Digital Banking Support System" },
+    { rx: /\b(ximpli[\s-]?me|docusaurus)\b/i, title: "Ximpli-Me" },
+    { rx: /\b(mystarguard|starguard|security\s+guard)\b/i, title: "MyStarguard" },
+    { rx: /\b(doorlock|rfid|smart\s+presence)\b/i, title: "Smart Presence Doorlock" },
+    { rx: /\b(file\s+explorer|file[\s-]?manager|nuxt)\b/i, title: "File Explorer" },
+  ]
+
+  for (const { rx, title } of matchers) {
+    if (!rx.test(q)) continue
+    const project = allProjects.find((p) => p.title === title)
+    if (!project) continue
+    const bullets = project.facts?.length
+      ? project.facts.slice(0, 3)
+      : [
+          isId
+            ? `Stack utama: ${project.stack.join(", ")}.`
+            : `Core stack: ${project.stack.join(", ")}.`,
+        ]
+    return {
+      title: project.title,
+      badge: project.stack.slice(0, 3).join(" · "),
+      summary: project.description,
+      bullets,
+      ctaLabel: project.demo
+        ? isId
+          ? "Buka demo live"
+          : "Open live demo"
+        : isId
+          ? "Lihat di daftar proyek"
+          : "Inspect in project directory",
+      ctaHref: project.caseStudy ?? project.demo ?? "/projects",
+    }
+  }
+
+  if (/\b(cv\.jefrimaruli|cv\s+hub|3\s*cv|resume[\s-]?(ai|go)|edisi\s+cv)\b/i.test(q)) {
+    return {
+      title: isId ? "Interactive CV Hub (3 Edisi)" : "Interactive CV Hub (3 Editions)",
+      badge: "Cloudflare Workers · R2 · ASCII",
+      summary: isId
+        ? "Portal CV interaktif di cv.jefrimaruli.dev yang menyediakan 3 edisi PDF satu halaman (Backend, AI & LLM, Go/Rust & Systems) langsung dari R2."
+        : "Interactive resume selector at cv.jefrimaruli.dev serving 3 single-page LaTeX PDF editions (Backend, AI & LLM, Go/Rust & Systems) straight from R2.",
+      bullets: [
+        "cv.jefrimaruli.dev/resume.pdf: Backend & Full-Stack (NestJS, TypeScript, Go, TimescaleDB, ICU telemetry).",
+        "cv.jefrimaruli.dev/ai -> resume-ai.pdf: AI & LLM Engineering (Drift MCP agents, nakama RCE fix, eval harnesses).",
+        "cv.jefrimaruli.dev/go -> resume-go.pdf: Go, Rust & Distributed Systems (go-redis PRs, 11 Go gRPC services, OAuth 2.0/JWKS).",
+      ],
+      ctaLabel: isId ? "Buka CV Hub" : "Open CV Hub",
+      ctaHref: "https://cv.jefrimaruli.dev",
+    }
+  }
+
+  return null
+}
+
 function resolveQuery(input: string, focus: FocusMode): ComposerPromptAnswer {
   const q = input.toLowerCase()
+  const isId = /\b(apa|siapa|bagaimana|gimana|berapa|bisa|kerja|pengalaman|proyek|projek|kontak|cerita|ceritain|tolong|punya|pakai|buat|untuk|dari|yang|di|ke|itu)\b/i.test(
+    q,
+  )
+
+  const projectMatch = resolveProjectFallback(q, isId)
+  if (projectMatch) return projectMatch
+
   const isOss =
     /\b(oss|open[\s-]?source|prs?|pull requests?|nestjs|go-redis|redis|nakama|laravel)\b/.test(q)
   const isGoRust =
-    /\b(go|grpc|protobuf|rust|tokio|wallet|drift|tukang|mcp|microservices?)\b/.test(q)
+    /\b(go|grpc|protobuf|rust|tokio|wallet|mcp|microservices?)\b/.test(q)
   const isSimrs =
     /\b(simrs|hospital|rollout|installer|pilot|career|experience|resume)\b/.test(q)
   const isIcu =
