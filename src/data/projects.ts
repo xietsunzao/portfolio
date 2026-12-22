@@ -30,10 +30,10 @@ export const projects: readonly Project[] = [
     image: "/projects/drift.png",
     caseStudy: "/projects/drift",
     imageAlt: "Drift's Batches page, a grid of vector art batches drawn by the agents",
-    stack: ["Rust", "Tauri 2", "Svelte 5", "TypeScript", "MCP", "Claude API"],
+    stack: ["Rust", "Tauri 2", "Svelte 5", "TypeScript", "MCP", "Claude Code"],
     facts: [
-      "The agents draw through a 7-tool MCP server written in Rust.",
-      "Adobe Stock approval rose from 65% to 87% after batches moved to Drift.",
+      "The agents draw through an MCP server written in Rust. A Claude lead gets 10 drawing tools and each painter gets 7.",
+      "A design that fails the quality gate stays out of the batch folder.",
       "Enforces a 300-line per-file architecture cap in both cargo test and ESLint.",
     ],
   },

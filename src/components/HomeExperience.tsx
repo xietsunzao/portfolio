@@ -100,7 +100,7 @@ const SHOWCASE_TABS: ReadonlyArray<{
   {
     id: "drift",
     title: "Drift desktop AI studio",
-    desc: "Rust + Tauri 2 + Svelte 5 studio driving multi-agent vector art through a 7-tool MCP server (65% to 87% approval).",
+    desc: "Rust + Tauri 2 + Svelte 5 studio driving multi-agent vector art through its own MCP server.",
   },
   {
     id: "simbg",
@@ -155,7 +155,7 @@ function resolveQuery(input: string, focus: FocusMode): ComposerPromptAnswer {
       bullets: [
         "11 Go microservices owning auth, user, social, and multiplayer game state over gRPC and Protocol Buffers.",
         "Rust + Tokio wallet automation bots handling secp256k1 keys and BIP39/BIP32 derivation.",
-        "Cross-platform Rust + Tauri desktop installer & Linux CLI deploying Stenella across hospital servers, plus Drift (7-tool Rust MCP server).",
+        "Cross-platform Rust + Tauri desktop installer & Linux CLI deploying Stenella across hospital servers, plus Drift (Rust MCP server).",
       ],
       ctaLabel: "Inspect shipped projects",
       ctaHref: "#projects",
@@ -1084,8 +1084,7 @@ export function HomeExperience(): React.JSX.Element {
                 </div>
                 <p className="mt-4 text-sm leading-[1.6] text-muted-foreground">
                   <strong className="text-foreground">Drift.</strong> Desktop studio written in
-                  Rust, Tauri 2, and Svelte 5 with a 7-tool MCP server. Adobe Stock approval rose
-                  from 65% to 87%.{" "}
+                  Rust, Tauri 2, and Svelte 5 with its own MCP server for the drawing agents.{" "}
                   <Link href="/projects/drift" className="pencil-link">
                     Watch a run
                   </Link>
@@ -1553,9 +1552,6 @@ export function HomeExperience(): React.JSX.Element {
                         <h3 className="text-xl font-bold leading-[1.2] tracking-[-0.02em] text-foreground">
                           {leadProject.title}
                         </h3>
-                        <span className="font-mono text-xs tabular-nums text-brand-ink">
-                          65% to 87% approval
-                        </span>
                       </div>
                       <p className="mt-2.5 text-sm leading-[1.6] text-muted-foreground">
                         {leadProject.description}

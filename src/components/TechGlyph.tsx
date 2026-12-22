@@ -136,7 +136,7 @@ export function TechGlyph({ name, className = "" }: TechGlyphProps): React.JSX.E
         </svg>
       )
 
-    case "claude api":
+    case "claude code":
       return (
         <svg {...ICON_PROPS} className={cls}>
           <path d="M8 2.4v11.2M2.4 8h11.2M4.1 4.1l7.8 7.8M11.9 4.1l-7.8 7.8" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
