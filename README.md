@@ -2,7 +2,7 @@
 
 Personal engineering portfolio built with **Next.js 15 (App Router)**, **React 19**, **Tailwind CSS v3**, and **next-themes**.
 
-The interface pairs two distinct bespoke 16-bit warm coastal scenes (**Coastal Cliff Observatory** hero + **Lantern Harbor Pier** closing horizon) and a transparent Canvas 2D **Live ASCII Sky & Bayer-Dither Theme Transition** with real interactive architecture proof (`/`), a filterable project catalog (`/projects`), and the **Dalfin Intelligent ICU Care** engineering monograph (`/projects/dalfin-stenella`).
+The interface pairs two distinct bespoke 16-bit warm coastal scenes (**Coastal Cliff Observatory** hero + **Lantern Harbor Pier** closing horizon) and a transparent Canvas 2D **Live ASCII Sky & Bayer-Dither Theme Transition** with real interactive architecture proof (`/`), a filterable project catalog (`/projects`), and the **Dalfin Intelligent ICU Care** engineering monograph (`/projects/dalfin-icucare`).
 
 ---
 
@@ -85,7 +85,7 @@ npm run build
 ```
 
 5. **Live Browser Visual & Interactive QA (Desktop `1440x900` + Mobile `390x844`)**
-   - Inspect **both** `Dark Charcoal` and `Paper Light` themes across `/`, `/projects`, `/projects/dalfin-stenella`, and `/does-not-exist`.
+   - Inspect **both** `Dark Charcoal` and `Paper Light` themes across `/`, `/projects`, `/projects/dalfin-icucare`, and `/does-not-exist`.
    - Verify **0 console errors**, **0 failed network requests**, and **0 horizontal overflow** (`document.documentElement.scrollWidth <= window.innerWidth`).
    - Verify single-row mobile header at `390px`, smooth Sun/Moon + ASCII hero theme transition, interactive composer/tabs/filters/empty states, and unclipped desktop SVG architecture diagrams.
    - Delete any temporary `/prototypes/*` routes and assets before finishing (per `emilkowalski/skills/prototype`).

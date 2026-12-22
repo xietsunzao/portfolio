@@ -68,7 +68,7 @@ export function ProjectsDirectory(): React.JSX.Element {
     })
   }, [activeCategory, search])
 
-  const flagship = filtered.find((p) => p.caseStudy === "/projects/dalfin-stenella")
+  const flagship = filtered.find((p) => p.caseStudy === "/projects/dalfin-icucare")
   const gridProjects = filtered.filter((p) => p !== flagship)
   const hasFilters = activeCategory !== "All" || search.trim().length > 0
 
@@ -239,7 +239,7 @@ export function ProjectsDirectory(): React.JSX.Element {
                         Flagship case study
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        Dalfin HealthCare · Stenella
+                        Dalfin HealthCare
                       </span>
                     </div>
 

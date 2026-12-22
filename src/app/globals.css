@@ -653,6 +653,10 @@
   .iso-dash-run {
     animation: iso-dash-run 1.3s linear infinite;
   }
+  /* Drops the endless small loops, for static drawings and stages outside the screen. Even paused, they cost a repaint. */
+  .iso-still :is(.iso-dash-run, [class*="iso-pip-"], [class*="iso-platter-"]) {
+    animation: none;
+  }
   /* Composite-only 3D entity choreography (ZERO CSS filter transitions, pure opacity + transform) */
   .iso-ent {
     opacity: 1;

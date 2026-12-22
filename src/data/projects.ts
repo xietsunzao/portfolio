@@ -15,7 +15,7 @@ export const projects: readonly Project[] = [
     title: "Dalfin Intelligent ICU Care",
     description:
       "Real-time ICU patient monitoring, installed on-premises in each hospital. Bedside devices stream vitals to a live dashboard for ICU staff, and device results and chart links go to the hospital's own SIMRS.",
-    caseStudy: "/projects/dalfin-stenella",
+    caseStudy: "/projects/dalfin-icucare",
     stack: ["NestJS", "TypeScript", "PostgreSQL", "TimescaleDB", "Prisma", "RabbitMQ", "FastAPI", "Docker"],
     facts: [
       "Designed the on-premises deployment, a Docker Compose bundle of the NestJS backend, React dashboard and FastAPI telemetry service.",
@@ -68,27 +68,28 @@ export const projects: readonly Project[] = [
   {
     title: "Job Match",
     description:
-      "Private remote-job ranking, email-synced application pipeline, auto-apply outbox, and CV bullet auditor running on Cloudflare Workers and D1. Scores postings against real CV evidence, tracks stage transitions on a chronological timeline, and screens email leads with Aria Router (DeepSeek Flash).",
+      "Private tool that ranks remote backend jobs against my CV and tracks each application. Every score shows which skills counted, and job emails move an application to interview, offer or rejected.",
     image: "/projects/job-match.png",
     imageAlt: "Job Match pipeline view showing ranked roles, stage workflow stepper, and chronological email activity timeline",
     stack: ["TypeScript", "Cloudflare Workers", "D1 (SQLite)", "React 19", "Web Crypto API", "Apps Script", "DeepSeek Flash"],
     facts: [
-      "Zero-framework pure TypeScript Worker (1 ms cold start) with PBKDF2-SHA256 login, rate-limited auth, and strict self-only CSP.",
-      "Aggregates 600+ remote engineering postings from 10 sources: Himalayas, Remote OK, Jobicy, Remotive, We Work Remotely, Working Nomads, Arbeitnow, Jobspresso, Hacker News, and direct Ashby/Greenhouse/Lever ATS boards.",
-      "Gmail Apps Script bridge syncs interview/offer/rejection replies every 5 minutes into a read-only D1 timeline and runs a daily-5 auto-apply workflow with live CV PDF availability checks and anti-LLM honeypot filtering.",
+      "One Cloudflare Worker with a D1 database serves the React app and the API, behind a login with rate limits and a strict CSP.",
+      "Collects over 600 remote postings from 10 sources, including the public Ashby, Greenhouse and Lever job board APIs.",
+      "Reads job emails from Gmail every 5 minutes and shows each status change on a timeline.",
+      "Email applications are capped at five a day, and a posting with special instructions waits as a draft for review.",
     ],
   },
   {
     title: "Muse Studio",
     description:
-      "Isolated multi-account desktop workspace built with Rust, Tauri 2, and Svelte 5. Keeps each account inside its own WebView2 data directory with fail-closed global network routing and per-profile privacy hardening.",
+      "Desktop workspace for the Muse assistant that keeps separate profiles apart. Each profile has its own cookies and storage, and network traffic goes through one Rust service that blocks everything until the connection is verified.",
     image: "/projects/muse-studio.png",
-    imageAlt: "Muse Studio multi-account isolated desktop workspace with active forwarder route and account switcher",
+    imageAlt: "Muse Studio window with the profile list on the left and a conversation in the middle",
     stack: ["Rust", "Tauri 2", "Svelte 5", "TypeScript", "WebView2"],
     facts: [
-      "Strict per-account WebView2 profile isolation with zero Tauri IPC capabilities exposed to child webviews.",
-      "Fail-closed Rust forward proxy routing with WebRTC local-IP leak blocking and exit-IP timezone/locale matching.",
-      "Configurable fingerprint hardening profiles (Standard, Balanced, Strict) plus built-in leak test and diagnostics.",
+      "Each profile runs in its own WebView2 data directory, and the web pages inside get no access to Tauri commands.",
+      "If the tunnel or its health check fails, pages stay hidden instead of falling back to an open connection.",
+      "Private keys and passwords stay in the operating system's keyring and never reach the frontend.",
     ],
   },
   {

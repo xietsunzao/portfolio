@@ -1,21 +1,22 @@
 "use client"
 
-import { useId, useMemo, useRef, useState } from "react"
+import { useId, useRef, useState } from "react"
 import {
   buildEcgPoints,
+  easeOutCubic,
   getIsoPalette,
   iso,
   IsoDefs,
   IsoFaceText,
   IsoLayeredHub,
   IsoPadTicks,
+  IsoPingRing,
   IsoPipe,
   IsoPrism,
   IsoRoundedShadow,
-  measureIsoPath,
   type Pt3,
   ptsStr,
-  sampleMeasuredPath,
+  updatePingRing,
 } from "@/components/isometric/isoPrimitives"
 import { useIsoAnimation } from "@/components/isometric/useIsoAnimation"
 
@@ -34,7 +35,43 @@ const AFTER_PIPE_2: readonly Pt3[] = [
   [84, 54, 10],
 ]
 
-export function DalfinStenellaBeforeAfter(): React.JSX.Element {
+interface Hop {
+  from: Pt3
+  to: Pt3
+}
+
+/** The nurse carries one value from the monitor to the chart. */
+const ROUND: Hop = { from: [-120, -52, 44], to: [-120, 58, 38] }
+const TO_LAN: Hop = { from: [84, -66, 60], to: [84, -8, 74] }
+const TO_SCREEN: Hop = { from: [84, 16, 70], to: [84, 70, 68] }
+
+const ROUND_CYCLE = 5
+const ROUND_TRAVEL = 2.4
+const LIVE_CYCLE = 2.2
+const LIVE_TRAVEL = LIVE_CYCLE / 2
+const PING_SEC = 0.7
+
+/** Moves a pill along its hop in a low arc. u runs from 0 to 1, and anything else hides it. */
+function placeHop(el: SVGGElement | null, { from, to }: Hop, u: number): void {
+  if (!el) return
+  if (u < 0 || u > 1) {
+    el.setAttribute("opacity", "0")
+    return
+  }
+  const e = 0.5 - 0.5 * Math.cos(Math.PI * u)
+  const [x0, y0] = iso(...from)
+  const [x1, y1] = iso(...to)
+  const edge = easeOutCubic(Math.min(1, Math.min(u, 1 - u) / 0.22))
+  const x = x0 + (x1 - x0) * e
+  const y = y0 + (y1 - y0) * e - 7 * Math.sin(Math.PI * e)
+  el.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(0.8 + 0.2 * edge).toFixed(3)})`)
+  el.setAttribute("opacity", edge.toFixed(3))
+}
+
+const CHART_CENTER = iso(-120, 62, 16)
+const LAN_CENTER = iso(84, 4, 68)
+
+export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
   const uid = useId().replace(/:/g, "")
   const [paused, setPaused] = useState(false)
 
@@ -43,28 +80,24 @@ export function DalfinStenellaBeforeAfter(): React.JSX.Element {
   const pktAfter1Ref = useRef<SVGGElement>(null)
   const pktAfter2Ref = useRef<SVGGElement>(null)
 
-  const paths = useMemo(
-    () => ({
-      before: measureIsoPath(BEFORE_PIPE),
-      after1: measureIsoPath(AFTER_PIPE_1),
-      after2: measureIsoPath(AFTER_PIPE_2),
-    }),
-    [],
-  )
+  const chartPingRef = useRef<SVGPathElement>(null)
+  const lanPingRef = useRef<SVGPathElement>(null)
+  const traceRef = useRef<SVGPolylineElement>(null)
 
   const { hostRef, isDark } = useIsoAnimation((t) => {
-    if (ecgRef.current) {
-      ecgRef.current.setAttribute("points", buildEcgPoints(106.5, -80, 26, 36, t))
-    }
-    const move = (el: SVGGElement | null, path: typeof paths.before, u: number) => {
-      if (!el) return
-      const s = sampleMeasuredPath(path, u, 12)
-      el.setAttribute("transform", `translate(${s.x.toFixed(2)} ${s.y.toFixed(2)})`)
-      el.setAttribute("opacity", s.alpha.toFixed(3))
-    }
-    move(pktBeforeRef.current, paths.before, t * 0.16)
-    move(pktAfter1Ref.current, paths.after1, t * 0.48)
-    move(pktAfter2Ref.current, paths.after2, t * 0.48 + 0.5)
+    ecgRef.current?.setAttribute("points", buildEcgPoints(106.5, -80, 26, 36, t))
+
+    // One reading an hour: a slow round, then a long wait.
+    const round = t % ROUND_CYCLE
+    placeHop(pktBeforeRef.current, ROUND, round / ROUND_TRAVEL)
+    updatePingRing(chartPingRef.current, ...CHART_CENTER, (round - ROUND_TRAVEL) / PING_SEC)
+
+    // The live side never waits: the next reading leaves as the last one lands.
+    const live = t % LIVE_CYCLE
+    placeHop(pktAfter1Ref.current, TO_LAN, live / LIVE_TRAVEL)
+    placeHop(pktAfter2Ref.current, TO_SCREEN, (live - LIVE_TRAVEL) / LIVE_TRAVEL)
+    updatePingRing(lanPingRef.current, ...LAN_CENTER, (live - LIVE_TRAVEL) / PING_SEC)
+    traceRef.current?.setAttribute("stroke-dashoffset", (1 - easeOutCubic(Math.min(1, live / 0.9))).toFixed(3))
   }, paused)
 
   const palette = getIsoPalette(isDark)
@@ -86,10 +119,10 @@ export function DalfinStenellaBeforeAfter(): React.JSX.Element {
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-[14px] border border-border bg-background">
+      <div className="relative overflow-hidden rounded-[14px] border border-border bg-background">
         <svg
           viewBox="-268 -168 536 316"
-          className="iso-stage-mask block h-auto w-full select-none"
+          className="iso-stage-mask iso-still block h-auto w-full select-none"
           style={{ aspectRatio: "16 / 9.4" }}
           role="img"
           aria-label="Before and after 3D isometric comparison: manual hourly bedside paper charting versus automated continuous ICU telemetry stream"
@@ -125,7 +158,7 @@ export function DalfinStenellaBeforeAfter(): React.JSX.Element {
               spec={palette.spec}
               highlight={0.5}
             />
-            <IsoPipe pts3D={BEFORE_PIPE} palette={palette} kind="gate" paused={paused} />
+            <IsoPipe pts3D={BEFORE_PIPE} palette={palette} kind="gate" />
 
             {/* Unconnected Monitor */}
             <g className="iso-part-1">
@@ -208,8 +241,8 @@ export function DalfinStenellaBeforeAfter(): React.JSX.Element {
               spec={palette.spec}
               highlight={0.55}
             />
-            <IsoPipe pts3D={AFTER_PIPE_1} palette={palette} kind="wire" paused={paused} />
-            <IsoPipe pts3D={AFTER_PIPE_2} palette={palette} kind="wire" paused={paused} />
+            <IsoPipe pts3D={AFTER_PIPE_1} palette={palette} kind="wire" />
+            <IsoPipe pts3D={AFTER_PIPE_2} palette={palette} kind="wire" />
 
             {/* Live Bedside ECG Monitor */}
             <g className="iso-part-1">
@@ -238,15 +271,6 @@ export function DalfinStenellaBeforeAfter(): React.JSX.Element {
                 stroke={palette.ink}
                 strokeWidth={0.85}
               />
-              <polyline
-                ref={ecgRef}
-                points={buildEcgPoints(106.5, -80, 26, 36, 0.85)}
-                fill="none"
-                stroke={palette.screenGlow}
-                strokeWidth={1.8}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
             </g>
 
             {/* Mini 3-tier Telemetry Hub */}
@@ -260,7 +284,6 @@ export function DalfinStenellaBeforeAfter(): React.JSX.Element {
                 topText="LAN"
                 coreText="LIVE"
                 palette={palette}
-                paused={paused}
               />
             </g>
 
@@ -293,6 +316,7 @@ export function DalfinStenellaBeforeAfter(): React.JSX.Element {
               points={ptsStr([iso(66, 76.8, 46), iso(96, 76.8, 46)])}
               fill="none"
               stroke={palette.screenOk}
+              strokeOpacity={0.35}
               strokeWidth={2.2}
               strokeLinecap="round"
             />
@@ -306,8 +330,38 @@ export function DalfinStenellaBeforeAfter(): React.JSX.Element {
             <IsoFaceText x={84} y={110} z={9} plane="left" text="After · Live Stream" fill={palette.wallText} fontSize={12.5} fontWeight={650} />
           </g>
 
-          {/* 60fps Direct-DOM Packets */}
-          <g className="pointer-events-none">
+        </svg>
+
+        {/* Everything that moves has its own layer, so a frame repaints only these few shapes. */}
+        <svg
+          viewBox="-268 -168 536 316"
+          className="pointer-events-none absolute inset-0 h-full w-full will-change-transform"
+          aria-hidden="true"
+        >
+          <IsoPingRing ringRef={chartPingRef} x0={-152} y0={36} x1={-88} y1={88} z={16} stroke={palette.legacyMid} />
+          <IsoPingRing ringRef={lanPingRef} x0={60} y0={-18} x1={108} y1={26} z={68} stroke={palette.accentPill} />
+          <g className="iso-part-1">
+            <polyline
+              ref={ecgRef}
+              points={buildEcgPoints(106.5, -80, 26, 36, 0.85)}
+              fill="none"
+              stroke={palette.screenGlow}
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+          <polyline
+            ref={traceRef}
+            points={ptsStr([iso(66, 76.8, 46), iso(96, 76.8, 46)])}
+            pathLength={1}
+            strokeDasharray="1 1"
+            fill="none"
+            stroke={palette.screenOk}
+            strokeWidth={2.2}
+            strokeLinecap="round"
+          />
+          <g>
             <g ref={pktBeforeRef} opacity={0}>
               <rect x={-14} y={-8} width={28} height={16} rx={8} fill={palette.legacyMid} stroke="#fff" strokeWidth={1.3} />
               <text x={0} y={0.5} fill="#fff" fontSize={8} fontWeight={700} textAnchor="middle" dominantBaseline="central" style={{ fontFamily: "var(--font-mono), ui-monospace, monospace" }}>1hr</text>

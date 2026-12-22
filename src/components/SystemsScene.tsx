@@ -32,7 +32,7 @@ type Beat = {
 const reading = "bed 4: HR 96"
 
 const beats: readonly Beat[] = [
-  { lead: "Level 1, context.", text: "Stenella sits between the bedside and the hospital's records." },
+  { lead: "Level 1, context.", text: "Dalfin ICU Care sits between the bedside and the hospital's records." },
   { lead: "Level 2, containers.", text: "Five containers run on the hospital's own servers." },
   { lead: "Level 2, one reading.", text: "Bed 4's heart rate takes the legacy route in five hops." },
   { lead: "The new route.", text: "A device can send its readings to the backend as webhooks instead." },
@@ -182,7 +182,7 @@ export function SystemsScene(): React.JSX.Element {
             className="map"
             viewBox="0 0 1200 580"
             role="img"
-            aria-label="Stenella's containers, with the legacy route and the new webhook route"
+            aria-label="Dalfin ICU Care's containers, with the legacy route and the new webhook route"
             focusable="false"
           >
             <defs>
@@ -220,7 +220,7 @@ export function SystemsScene(): React.JSX.Element {
 
               <g className="system-title timed">
                 <text className="system-name" x={600} y={292} textAnchor="middle">
-                  Stenella
+                  Dalfin ICU Care
                 </text>
                 <text className="system-note" x={600} y={330} textAnchor="middle">
                   ICU monitoring, installed in each hospital
@@ -341,7 +341,7 @@ export function SystemsScene(): React.JSX.Element {
           </svg>
         </div>
         <p className="map-link">
-          <Link href="/projects/dalfin-stenella#architecture" className="pencil-link">
+          <Link href="/projects/dalfin-icucare#architecture" className="pencil-link">
             See the container diagram
           </Link>
         </p>

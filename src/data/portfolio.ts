@@ -62,7 +62,7 @@ export const currentRole = experience.find((r) => r.company === "Stenella Care")
 export const dalfinRole = experience.find((r) => r.company === "Dalfin HealthCare")!
 export const contractRole = experience.find((r) => r.company === "Not Boring Company")!
 
-export const stenellaFacts: readonly string[] = [
+export const icuFacts: readonly string[] = [
   "Built ICU flowsheet PDF exports with a server-drawn vitals graph, intake/output totals, labs and nurse signatures, with the template chosen per hospital license.",
   "Integrated a public hospital's SIMRS on-site: device results and HMAC-signed chart links posted every 5 minutes per ICU patient, with 1,221 uploads in a 1-week pilot, all accepted.",
   "Built and maintain the Rust desktop installer and Linux CLI that deploy the platform on hospital servers. The first 2-bed ICU pilot logged over 1 million device readings in 2 weeks.",

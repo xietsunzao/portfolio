@@ -143,7 +143,7 @@ const C4_PIPE_ENDPOINTS: readonly [C4NodeId, C4NodeId][] = [
   ["installer", "tsdb"],
 ]
 
-export function DalfinStenellaArchitecture(): React.JSX.Element {
+export function DalfinIcuCareArchitecture(): React.JSX.Element {
   const uid = useId().replace(/:/g, "")
   const [selected, setSelected] = useState<C4NodeId>("broker")
   const [paused, setPaused] = useState(false)
@@ -308,7 +308,7 @@ export function DalfinStenellaArchitecture(): React.JSX.Element {
     <div ref={hostRef} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="font-mono text-xs text-muted-foreground">
-          Stenella Care container deployment (C4 level 2) · click any 3D island
+          Dalfin ICU Care container deployment (C4 level 2) · click any 3D island
         </div>
         <button
           type="button"
@@ -322,10 +322,10 @@ export function DalfinStenellaArchitecture(): React.JSX.Element {
       <div className="overflow-hidden rounded-[14px] border border-border bg-background">
         <svg
           viewBox="-356 -232 764 452"
-          className="iso-stage-mask block h-auto w-full select-none"
+          className="iso-stage-mask iso-still block h-auto w-full select-none"
           style={{ aspectRatio: "16 / 9.5" }}
           role="img"
-          aria-label="Stenella Care 3D isometric C4 container diagram showing hospital on-premises islands, cloud license API, hospital SIMRS, and Rust desktop installer"
+          aria-label="Dalfin ICU Care 3D isometric C4 container diagram showing hospital on-premises islands, cloud license API, hospital SIMRS, and Rust desktop installer"
         >
           <IsoDefs prefix={uid} palette={palette} />
           <rect

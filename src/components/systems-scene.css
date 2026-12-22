@@ -1,4 +1,4 @@
-/* The home page scene: one heart-rate reading crosses Stenella's C4 levels as the page scrolls.
+/* The home page scene: one heart-rate reading crosses the ICU platform's C4 levels as the page scrolls.
    Plain global CSS rather than a CSS Module, which would rename every class, keyframe and input id
    these rules match; each rule is scoped under its component's root class instead. Everything
    outside the @supports block is the finished composition that reduced motion, narrow screens and
