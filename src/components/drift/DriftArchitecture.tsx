@@ -1,15 +1,15 @@
 const PARTS = [
   {
-    name: "Claude models",
-    where: "Anthropic",
+    name: "Models",
+    where: "Claude, Gemini, GPT, GLM, DeepSeek",
     role: "One model plans and leads the picture. Another draws the parts the lead hands out.",
-    link: "Claude Code",
+    link: "An agent CLI, or a direct API call",
   },
   {
     name: "Drawing agents",
-    where: "Claude Code process",
-    role: "One lead and up to 3 painters. They get Drift's drawing tools, with no shell and no file access.",
-    link: "MCP over local HTTP, with a new token for each run",
+    where: "4 harnesses",
+    role: "One lead and up to 3 painters, run by Claude Code, Antigravity CLI, Codex CLI or a loop inside Drift. They all draw the same way, by calling tools that add shapes, look at the picture and fix it.",
+    link: "MCP over local HTTP for the CLIs, with a new token for each run",
   },
   {
     name: "Studio server",

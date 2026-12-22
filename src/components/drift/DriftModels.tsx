@@ -1,67 +1,50 @@
-import { AgentFace } from "./AgentCursor"
-import { HANDS, type Hand, PAINTERS } from "./driftRun"
-import styles from "./drift.module.css"
-
-interface Role {
-  title: string
-  model: string
-  hands: readonly Hand[]
-  effort: string
-  tools: number
-  job: string
-}
-
-const ROLES: readonly Role[] = [
+const HARNESSES = [
   {
-    title: "Lead",
-    model: HANDS.lead.model,
-    hands: ["lead"],
-    effort: "High",
-    tools: 10,
-    job: "Sets the artboard, draws the base, splits the rest into parts, checks the painters' work and saves each round.",
+    name: "Claude Code",
+    lead: "Claude Opus 5.6, Opus 5.5 or Sonnet 5.5",
+    painters: "Claude Sonnet 5.5",
+    tools: "MCP",
   },
   {
-    title: "Painters",
-    model: HANDS.p1.model,
-    hands: PAINTERS,
-    effort: "Low",
-    tools: 7,
-    job: "Each draws one part on the same artboard, at the same time as the others. Painters cannot change the artboard or save a round.",
+    name: "Antigravity CLI",
+    lead: "Gemini 4 Neon, Carbon or Hydrogen",
+    painters: "Gemini 4 Hydrogen",
+    tools: "MCP",
   },
-]
+  {
+    name: "Codex CLI",
+    lead: "GPT-6.3 Astra, GPT-6.2 Astra or Sol, GPT-6.1 Terra",
+    painters: "The lead's model, at Medium effort or lower",
+    tools: "MCP",
+  },
+  {
+    name: "Drift's own loop",
+    lead: "GLM-5.4 or DeepSeek Flash",
+    painters: "The lead's model",
+    tools: "Direct calls inside the server",
+  },
+] as const
 
 export function DriftModels(): React.JSX.Element {
   return (
-    <div className="grid gap-5 md:grid-cols-2">
-      {ROLES.map(({ title, model, hands, effort, tools, job }) => (
-        <article
-          key={title}
-          className="flex flex-col rounded-[12px] border border-border bg-secondary p-5"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-bold text-foreground">{title}</h3>
-            <span className="flex gap-1" aria-hidden="true">
-              {hands.map((hand) => (
-                <span key={hand} className={styles.chip} style={{ background: HANDS[hand].color }}>
-                  <AgentFace mood="colour" />
-                </span>
-              ))}
-            </span>
-          </div>
-          <p className="mt-3 text-xl font-bold tracking-[-0.02em] text-foreground">{model}</p>
-          <p className="mb-4 mt-2 text-sm leading-[1.65] text-muted-foreground">{job}</p>
-          <dl className="mt-auto flex gap-8 border-t border-border pt-4 text-sm">
-            <div className="flex gap-2">
-              <dt className="text-muted-foreground">Effort</dt>
-              <dd className="font-semibold text-foreground">{effort}</dd>
-            </div>
-            <div className="flex gap-2">
-              <dt className="text-muted-foreground">Drawing tools</dt>
-              <dd className="font-semibold tabular-nums text-foreground">{tools}</dd>
-            </div>
+    <ul className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-secondary">
+      {HARNESSES.map(({ name, lead, painters, tools }) => (
+        <li key={name} className="grid gap-x-8 gap-y-3 px-5 py-4 md:grid-cols-[1.1fr_3fr] md:items-baseline">
+          <h3 className="text-sm font-bold text-foreground">{name}</h3>
+          <dl className="grid gap-x-6 gap-y-3 text-sm leading-[1.55] sm:grid-cols-3">
+            {[
+              ["Lead", lead],
+              ["Painters", painters],
+              ["Drawing tools", tools],
+            ].map(([term, value]) => (
+              <div key={term}>
+                <dt className="text-xs text-muted-foreground">{term}</dt>
+                <dd className="mt-0.5 text-foreground">{value}</dd>
+              </div>
+            ))}
           </dl>
-        </article>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }

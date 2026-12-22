@@ -15,9 +15,6 @@
   background: var(--panel);
   border-color: var(--rule);
 }
-.rule {
-  border-color: var(--rule);
-}
 .muted {
   color: var(--muted);
 }
@@ -27,20 +24,37 @@
 .warn {
   color: var(--warn);
 }
+.pick {
+  border-color: var(--rule);
+  color: var(--muted);
+}
+.pick:hover {
+  color: var(--ink);
+}
+.pick[aria-pressed="true"] {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.gate {
+  border-color: var(--rule);
+  transition: opacity 420ms ease-out;
+}
 
 .board {
   position: relative;
   aspect-ratio: 960 / 640;
   container-type: size;
-  background: #1f3d3b;
+  background: #fff;
 }
-.layer {
+.paper {
   position: absolute;
-  clip-path: inset(0 100% 0 0);
+  inset: 0;
+  overflow: hidden;
 }
-.layerOn {
-  clip-path: inset(0 0 0 0);
-  transition: clip-path 760ms cubic-bezier(0.45, 0, 0.4, 1);
+.paper svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .cursor {
@@ -50,9 +64,7 @@
   z-index: 2;
   color: #1d1c1b;
   pointer-events: none;
-  transition:
-    transform 760ms cubic-bezier(0.45, 0, 0.4, 1),
-    opacity 240ms ease-out;
+  transition: opacity 240ms ease-out;
 }
 .arrow {
   display: block;
@@ -78,7 +90,7 @@
   line-height: 1.45;
   white-space: nowrap;
 }
-.tagLeft {
+.cursor[data-flip] .tag {
   left: auto;
   right: 6px;
 }
@@ -104,13 +116,9 @@
   height: 19px;
   flex: none;
   border-radius: 50%;
-  background: var(--hand);
   color: #1d1c1b;
 }
 
-.stage {
-  transition: opacity 420ms ease-out;
-}
 @media (max-width: 639px) {
   .word {
     display: none;
@@ -118,9 +126,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .layerOn,
   .cursor,
-  .stage {
+  .gate {
     transition: none;
   }
 }

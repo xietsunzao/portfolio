@@ -30,9 +30,9 @@ export const projects: readonly Project[] = [
     image: "/projects/drift.png",
     caseStudy: "/projects/drift",
     imageAlt: "Drift's Batches page, a grid of vector art batches drawn by the agents",
-    stack: ["Rust", "Tauri 2", "Svelte 5", "TypeScript", "MCP", "Claude Code"],
+    stack: ["Rust", "Tauri 2", "Svelte 5", "TypeScript", "MCP", "Claude Code", "Codex CLI"],
     facts: [
-      "The agents draw through an MCP server written in Rust. A Claude lead gets 10 drawing tools and each painter gets 7.",
+      "The agents draw through an MCP server written in Rust. Claude Code, Antigravity CLI and Codex CLI all connect to it.",
       "A design that fails the quality gate stays out of the batch folder.",
       "Enforces a 300-line per-file architecture cap in both cargo test and ESLint.",
     ],

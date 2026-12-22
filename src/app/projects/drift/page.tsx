@@ -8,7 +8,7 @@ import { DriftReplay } from "@/components/drift/DriftReplay"
 export const metadata: Metadata = {
   title: "Drift case study",
   description:
-    "How Drift, a Rust and Svelte desktop studio, has a lead AI agent and up to three painters draw one vector picture, and which Claude models do the work.",
+    "How Drift, a Rust and Svelte desktop studio, has a lead AI agent and up to three painters draw one vector picture, through Claude Code, Antigravity CLI, Codex CLI or its own agent loop.",
   alternates: { canonical: "/projects/drift" },
 }
 
@@ -33,10 +33,11 @@ export default function DriftCaseStudy(): React.JSX.Element {
           </p>
 
           <section id="run" className="mt-10 scroll-mt-24">
-            <h2 className="section-heading">One run, replayed</h2>
+            <h2 className="section-heading">Watch the agents draw</h2>
             <p className={introClass}>
-              This is a real picture from batch 304, rebuilt from its job log. The agents took 12
-              minutes and 41 seconds. The replay takes about 20 seconds.
+              Three finished drawings, each made through a different agent CLI. This is the replay
+              from Drift&apos;s own canvas: every agent traces its shapes first, then colours them.
+              The replay runs at its own pace, much faster than the original run.
             </p>
             <DriftReplay />
           </section>
@@ -45,23 +46,20 @@ export default function DriftCaseStudy(): React.JSX.Element {
         <section id="architecture" className="scroll-mt-24 border-t border-border pt-14 sm:pt-16">
           <h2 className="section-heading">Architecture</h2>
           <p className={introClass}>
-            Everything except the models and Adobe Stock runs on one Windows PC. The agents never
-            write files. They call drawing tools, and the server keeps the picture.
+            Everything except the models and Adobe Stock runs on one Windows PC. The agents draw by
+            calling tools, and the server keeps the picture.
           </p>
           <DriftArchitecture />
         </section>
 
         <section id="models" className="scroll-mt-24 border-t border-border pt-14 sm:pt-16">
-          <h2 className="section-heading">Models</h2>
+          <h2 className="section-heading">Harnesses and models</h2>
           <p className={introClass}>
-            The run above used two Claude models. The stronger one plans and checks, and the
-            painters run at low effort because their parts are already planned.
+            The lead&apos;s model is a setting, and it decides which harness runs. The lead sets the
+            artboard, draws the base, hands out parts and saves each round. Up to three painters draw
+            their parts on the same artboard at the same time.
           </p>
           <DriftModels />
-          <p className="mt-6 max-w-[62ch] text-sm leading-[1.65] text-muted-foreground">
-            The lead is a setting: Claude Opus 5.6, Opus 5.5 or Sonnet 5.5. Drift can also draw with
-            Gemini, GLM, DeepSeek and GPT models.
-          </p>
         </section>
       </div>
 

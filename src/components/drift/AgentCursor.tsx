@@ -1,57 +1,48 @@
-import { HANDS, type Hand } from "./driftRun"
+import type { Ref } from "react"
 import styles from "./drift.module.css"
+import type { Work } from "./replay"
 
-export type Mood = "think" | "colour" | "look" | "done"
+export type Mood = Work | "done"
 
 /** Strokes from Drift's own cursor faces (studio/src/canvas/miens.ts), on a 16 by 16 grid. */
-const FACES: Readonly<Record<Mood, { lines: string; dots: string }>> = {
-  think: { lines: "M4.4 4.3l2.3.4M9.3 4.7l2.3-.4M6.6 10.9h2.8", dots: "M6.2 6.5h0M10.6 6.5h0" },
-  colour: { lines: "M4.5 7.5q1.2-1.6 2.4 0M9.1 7.5q1.2-1.6 2.4 0M5.2 9.7q2.8 2.9 5.6 0", dots: "" },
-  look: {
-    lines:
-      "M4.1 6.9a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M8.7 6.9a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M7.5 11.1h1",
-    dots: "M5.7 6.9h0M10.3 6.9h0",
-  },
-  done: { lines: "M4.6 6.9q1.1 1.2 2.2 0M9.2 6.9q1.1 1.2 2.2 0M5.5 9.9q2.5 2.2 5 0", dots: "" },
+const FACES: Readonly<Record<Mood, string>> = {
+  sketching: "M4.6 5.2l2.1.4M11.4 5.2l-2.1.4M4.6 7.3h2.3M9.1 7.3h2.3M6.4 10.5q1.6.8 3.2 0",
+  colouring: "M4.5 7.5q1.2-1.6 2.4 0M9.1 7.5q1.2-1.6 2.4 0M5.2 9.7q2.8 2.9 5.6 0",
+  done: "M4.6 6.9q1.1 1.2 2.2 0M9.2 6.9q1.1 1.2 2.2 0M5.5 9.9q2.5 2.2 5 0",
 }
 
 export function AgentFace({ mood }: { mood: Mood }): React.JSX.Element {
   return (
     <svg viewBox="0 0 16 16" className={styles.face} aria-hidden="true">
       <circle cx="8" cy="8" r="6.7" />
-      <path d={FACES[mood].lines} />
-      <path d={FACES[mood].dots} strokeWidth="1.95" />
+      <path d={FACES[mood]} />
     </svg>
   )
 }
 
 interface AgentCursorProps {
-  hand: Hand
+  /** The replay moves the cursor through this element's transform. */
+  ref: Ref<HTMLDivElement>
+  name: string
+  color: string
   mood: Mood
-  word: string
-  /** Percent of the stage, 0 to 100. */
-  x: number
-  y: number
   shown: boolean
 }
 
-export function AgentCursor({ hand, mood, word, x, y, shown }: AgentCursorProps): React.JSX.Element {
+export function AgentCursor({ ref, name, color, mood, shown }: AgentCursorProps): React.JSX.Element {
   return (
     <div
+      ref={ref}
       className={styles.cursor}
-      style={{
-        transform: `translate(${x}cqw, ${y}cqh)`,
-        opacity: shown ? 1 : 0,
-        ["--hand" as string]: HANDS[hand].color,
-      }}
+      style={{ opacity: shown ? 1 : 0, ["--hand" as string]: color }}
     >
       <svg viewBox="0 0 16 20" className={styles.arrow} aria-hidden="true">
         <path d="M1.5 1.5v14.2l3.9-3.6 2.6 6.1 2.6-1.1-2.6-6h5.5z" />
       </svg>
-      <span className={`${styles.tag} ${x > 72 ? styles.tagLeft : ""}`}>
+      <span className={styles.tag}>
         <AgentFace mood={mood} />
-        {HANDS[hand].name}
-        <span className={styles.word}>{word}</span>
+        {name}
+        <span className={styles.word}>{mood}</span>
       </span>
     </div>
   )
