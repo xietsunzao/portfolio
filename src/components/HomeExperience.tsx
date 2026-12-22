@@ -1073,10 +1073,10 @@ export function HomeExperience(): React.JSX.Element {
 
             {activeShowcase === "drift" && (
               <div>
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[12px] border border-border">
+                <div className="relative aspect-[1529/985] w-full overflow-hidden rounded-[12px] border border-border">
                   <Image
-                    src="/projects/drift.png"
-                    alt="Drift desktop AI vector studio"
+                    src="/projects/drift-canvas.webp"
+                    alt="Drift's canvas, where a lead agent and three painters draw a batch of four designs"
                     fill
                     sizes="(min-width: 1024px) 660px, 100vw"
                     className="object-cover object-left-top"
