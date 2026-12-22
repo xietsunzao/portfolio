@@ -3,17 +3,17 @@ import Image from "next/image"
 import Link from "next/link"
 import { AsciiSkyOverlay } from "@/components/AsciiSkyOverlay"
 import { ClosingBanner } from "@/components/ClosingBanner"
-import { DalfinStenellaArchitecture } from "@/components/DalfinStenellaArchitecture"
-import { DalfinStenellaBeforeAfter } from "@/components/DalfinStenellaBeforeAfter"
-import { DalfinStenellaTechStack } from "@/components/DalfinStenellaTechStack"
+import { DalfinIcuCareArchitecture } from "@/components/DalfinIcuCareArchitecture"
+import { DalfinIcuCareBeforeAfter } from "@/components/DalfinIcuCareBeforeAfter"
+import { DalfinIcuCareTechStack } from "@/components/DalfinIcuCareTechStack"
 import { ReadingPath } from "@/components/ReadingPath"
 import { allProjects, resumeUrl } from "@/data/portfolio"
 
 export const metadata: Metadata = {
   title: "Dalfin Intelligent ICU Care case study",
   description:
-    "How Stenella streams bedside vitals to a live ICU dashboard, runs on-premises in each hospital, and posts device results and HMAC-signed chart links to the hospital's SIMRS.",
-  alternates: { canonical: "/projects/dalfin-stenella" },
+    "How Dalfin Intelligent ICU Care streams bedside vitals to a live ICU dashboard, runs on-premises in each hospital, and posts device results and HMAC-signed chart links to the hospital's SIMRS.",
+  alternates: { canonical: "/projects/dalfin-icucare" },
 }
 
 const TOC_ITEMS = [
@@ -43,7 +43,7 @@ const PILOT_FACTS = [
 const diagramFrame =
   "mt-7 rounded-[16px] border border-border bg-secondary/50 p-4 sm:p-6"
 
-export default function DalfinStenellaCaseStudy(): React.JSX.Element {
+export default function DalfinIcuCareCaseStudy(): React.JSX.Element {
   return (
     <main id="main-content" className="bg-background text-foreground">
       {/* Compact Coastal Observatory Ambient Header */}
@@ -97,7 +97,7 @@ export default function DalfinStenellaCaseStudy(): React.JSX.Element {
               <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
               Case study
             </span>
-            <span className="text-muted-foreground">Dalfin HealthCare · Stenella Platform</span>
+            <span className="text-muted-foreground">Dalfin HealthCare</span>
           </div>
 
           <h1 className="signal-enter display-heading mt-4 max-w-[780px]">
@@ -178,7 +178,7 @@ export default function DalfinStenellaCaseStudy(): React.JSX.Element {
                 aria-label="Before and after diagram"
                 className={diagramFrame}
               >
-                <DalfinStenellaBeforeAfter />
+                <DalfinIcuCareBeforeAfter />
               </div>
             </section>
 
@@ -192,7 +192,7 @@ export default function DalfinStenellaCaseStudy(): React.JSX.Element {
                 vitals through a message broker into a time-series database, and out to the
                 dashboard live over WebSocket. Licensing is enforced through contract validation
                 against a cloud API, with a 30-day offline grace period so a hospital keeps running
-                through a network outage instead of losing monitoring. Stenella&apos;s own scope
+                through a network outage instead of losing monitoring. Its own scope
                 stops at the ICU device dashboard: it posts device results every 5 minutes per ICU
                 patient, plus HMAC-signed chart links, to the hospital&apos;s own SIMRS (Sistem
                 Informasi Manajemen Rumah Sakit), rather than syncing directly with a national
@@ -216,7 +216,7 @@ export default function DalfinStenellaCaseStudy(): React.JSX.Element {
                 aria-label="Container diagram"
                 className={diagramFrame}
               >
-                <DalfinStenellaArchitecture />
+                <DalfinIcuCareArchitecture />
               </div>
             </section>
 
@@ -244,7 +244,7 @@ export default function DalfinStenellaCaseStudy(): React.JSX.Element {
               <p className="mb-7 mt-4 max-w-[62ch] leading-[1.68] text-muted-foreground">
                 Why this combination, specifically for an on-premises hospital deployment.
               </p>
-              <DalfinStenellaTechStack />
+              <DalfinIcuCareTechStack />
             </section>
           </div>
         </div>

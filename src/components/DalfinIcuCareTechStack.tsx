@@ -51,7 +51,7 @@ const stack = [
   },
 ] as const
 
-export function DalfinStenellaTechStack(): React.JSX.Element {
+export function DalfinIcuCareTechStack(): React.JSX.Element {
   return (
     <dl className="divide-y divide-border overflow-hidden rounded-[16px] border border-border bg-secondary">
       {stack.map(({ name, layer, role }) => (

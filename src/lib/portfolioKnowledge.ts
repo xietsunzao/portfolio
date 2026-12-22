@@ -15,7 +15,7 @@ import { projects } from "@/data/projects"
 export const DATASET_UPDATED = "December 2026"
 
 export const ALLOWED_CTA_HREFS = new Set<string>([
-  "/projects/dalfin-stenella",
+  "/projects/dalfin-icucare",
   "/projects/drift",
   "/projects/tukang",
   "/projects",
@@ -36,12 +36,12 @@ export const ALLOWED_CTA_HREFS = new Set<string>([
 ])
 
 const PROJECT_ALIASES: Record<string, string> = {
-  "Dalfin Intelligent ICU Care": "Aliases: Stenella, Dalfin ICU, ICU telemetry, hospital monitoring",
+  "Dalfin Intelligent ICU Care": "Call it Dalfin ICU Care, never Stenella. Aliases: Stenella, Dalfin ICU, ICU telemetry, hospital monitoring",
   Drift: "Aliases: Drift Studio, vector art agent studio, MCP art studio",
   "CAT SKD CPNS": "Aliases: latihcpns, dev.latihcpns.web.id, CPNS simulator, tryout CPNS AI mentor",
   tukang: "Aliases: tukang agent harness, Rust coding agent, SSH worker harness",
-  "Job Match": "Aliases: jobs.jefrimaruli.dev, auto-apply pipeline, Gmail job tracker",
-  "Muse Studio": "Aliases: multi-account desktop workspace, isolated WebView2 browser",
+  "Job Match": "Aliases: jobs.jefrimaruli.dev, job application tracker, Gmail job tracker",
+  "Muse Studio": "Aliases: desktop workspace for Muse, isolated WebView2 profiles",
 }
 
 const ADDITIONAL_VERIFIED_TOOLS: readonly string[] = [
@@ -130,7 +130,7 @@ Return ONLY one valid JSON object with NO markdown fences and NO extra text outs
   "summary": "1-2 concise verified sentences (max 210 chars)",
   "bullets": ["2 to 3 concrete grounded proof points (max 150 chars each)"],
   "ctaLabel": "Short action label without arrows (max 32 chars)",
-  "ctaHref": "EXACT match from allowed list: /projects/dalfin-stenella, /projects/drift, /projects/tukang, /projects, #systems, #pipeline, #open-source, #projects, #about, #faq, mailto:${emailAddress}, ${cvHubUrl}, ${cvHubUrl}/ai, ${cvHubUrl}/go, ${resumeUrl}, ${githubUrl}, https://dev.latihcpns.web.id"
+  "ctaHref": "EXACT match from allowed list: /projects/dalfin-icucare, /projects/drift, /projects/tukang, /projects, #systems, #pipeline, #open-source, #projects, #about, #faq, mailto:${emailAddress}, ${cvHubUrl}, ${cvHubUrl}/ai, ${cvHubUrl}/go, ${resumeUrl}, ${githubUrl}, https://dev.latihcpns.web.id"
 }
 
 VERIFIED FACTS:

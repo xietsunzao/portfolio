@@ -32,7 +32,7 @@ import {
   ossRepoCount,
   ossSnippets,
   resumeUrl,
-  stenellaFacts,
+  icuFacts,
   telemetryNodes,
   type OssEcosystem,
 } from "@/data/portfolio"
@@ -77,7 +77,7 @@ const QUICK_CHIPS = [
   {
     id: "simrs",
     label: "Hospital rollout",
-    query: "How do hospital IT teams deploy Stenella and sync with SIMRS?",
+    query: "How do hospital IT teams deploy Dalfin ICU Care and sync with SIMRS?",
   },
 ] as const
 
@@ -217,13 +217,13 @@ function resolveQuery(input: string, focus: FocusMode): ComposerPromptAnswer {
   if (isGoRust && !isIcu) {
     return {
       title: "Go gRPC Microservices & Rust Systems",
-      badge: "Not Boring Company · Stenella Care · Drift",
+      badge: "Not Boring Company · ICU installer · Drift",
       summary:
         "Built 11 real-time Go microservices over gRPC/Protobuf alongside production Rust installers, CLI tooling, and MCP servers.",
       bullets: [
         "11 Go microservices owning auth, user, social, and multiplayer game state over gRPC and Protocol Buffers.",
         "Rust + Tokio wallet automation bots handling secp256k1 keys and BIP39/BIP32 derivation.",
-        "Cross-platform Rust + Tauri desktop installer & Linux CLI deploying Stenella across hospital servers, plus Drift (Rust MCP server).",
+        "Cross-platform Rust + Tauri desktop installer & Linux CLI deploying the ICU platform across hospital servers, plus Drift (Rust MCP server).",
       ],
       ctaLabel: "Inspect shipped projects",
       ctaHref: "#projects",
@@ -232,7 +232,7 @@ function resolveQuery(input: string, focus: FocusMode): ComposerPromptAnswer {
   if ((isSimrs && !isIcu) || (focus === "career" && !isIcu && !isGoRust)) {
     return {
       title: "On-Premises Hospital Rollout & SIMRS",
-      badge: "Stenella Care · 4 Hospitals",
+      badge: "ICU Care · 4 Hospitals",
       summary:
         "Deploying and integrating on-premises ICU monitoring directly inside hospital LANs where patient data cannot leave the building.",
       bullets: [
@@ -241,12 +241,12 @@ function resolveQuery(input: string, focus: FocusMode): ComposerPromptAnswer {
         "Cloud licensing with a 30-day offline grace period so network outages never interrupt patient monitoring.",
       ],
       ctaLabel: "Read full ICU case study",
-      ctaHref: "/projects/dalfin-stenella",
+      ctaHref: "/projects/dalfin-icucare",
     }
   }
   return {
     title: "Real-Time ICU Telemetry Architecture",
-    badge: "Dalfin HealthCare · Stenella",
+    badge: "Dalfin HealthCare · ICU Care",
     summary:
       "Fault-tolerant webhook ingestion and per-bed WebSocket streaming designed for zero-downtime migration off a legacy telemetry service.",
     bullets: [
@@ -685,7 +685,7 @@ export function HomeExperience(): React.JSX.Element {
               <div ref={ctaRef} className="signal-enter-d2 relative z-30 mt-7 inline-flex items-center">
             <div className="inline-flex h-12 items-stretch overflow-hidden rounded-full bg-primary text-primary-foreground shadow-lg">
               <Link
-                href="/projects/dalfin-stenella"
+                href="/projects/dalfin-icucare"
                 className="btn-press inline-flex items-center gap-2.5 whitespace-nowrap px-6 text-[15px] font-semibold hover:opacity-90"
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -995,7 +995,7 @@ export function HomeExperience(): React.JSX.Element {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
                   <div>
                     <div className="text-base font-bold text-foreground">
-                      Stenella ICU Telemetry Path
+                      Dalfin ICU Telemetry Path
                     </div>
                     <div className="text-xs text-muted-foreground">
                       Click any 3D hardware module or stage pill to inspect the hospital data path
@@ -1020,7 +1020,7 @@ export function HomeExperience(): React.JSX.Element {
                   selectedNodeId={selectedNodeId}
                   onSelectNode={setSelectedNodeId}
                   paused={flowPaused}
-                  ariaLabel="3D isometric Stenella ICU telemetry pipeline from Bed 4 monitor through NestJS webhook inbox, TimescaleDB, SIMRS sync, and live WebSocket nurses dashboard"
+                  ariaLabel="3D isometric Dalfin ICU telemetry pipeline from Bed 4 monitor through NestJS webhook inbox, TimescaleDB, SIMRS sync, and live WebSocket nurses dashboard"
                 />
 
                 <div
@@ -1194,10 +1194,10 @@ export function HomeExperience(): React.JSX.Element {
               </p>
             </div>
             <Link
-              href="/projects/dalfin-stenella"
+              href="/projects/dalfin-icucare"
               className="pencil-link shrink-0 text-sm"
             >
-              Read full Stenella case study →
+              Read full ICU case study →
             </Link>
           </div>
 
@@ -1216,7 +1216,7 @@ export function HomeExperience(): React.JSX.Element {
                 metric: "1M+",
                 unit: "readings / 2 wks",
                 title: "Receive bedside streams",
-                body: stenellaFacts[2],
+                body: icuFacts[2],
               },
               {
                 num: "02",
@@ -1232,7 +1232,7 @@ export function HomeExperience(): React.JSX.Element {
                 metric: "1,221 / 1,221",
                 unit: "accepted",
                 title: "Live dashboard & SIMRS",
-                body: stenellaFacts[1],
+                body: icuFacts[1],
               },
             ].map((step, idx) => {
               const active = pipelineStage === idx

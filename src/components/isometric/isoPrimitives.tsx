@@ -155,38 +155,6 @@ export function measureIsoPath(pts3D: readonly Pt3[]): MeasuredIsoPath {
 }
 
 /**
- * Sample (x, y) and endpoint edge-fade opacity along a pre-measured 2D isometric polyline.
- * Fades gently over the first/last 14px so packets never teleport abruptly.
- */
-export function sampleMeasuredPath(
-  path: MeasuredIsoPath,
-  u: number,
-  fadePx = 14,
-): { x: number; y: number; alpha: number } {
-  const wrapped = ((u % 1) + 1) % 1
-  const dist = wrapped * path.totalLen
-  const alpha =
-    path.totalLen <= fadePx * 2
-      ? 1
-      : Math.min(1, Math.min(dist, path.totalLen - dist) / fadePx)
-
-  for (let i = 0; i < path.pts.length - 1; i++) {
-    const start = path.cumLen[i]
-    const end = path.cumLen[i + 1]
-    if (dist <= end || i === path.pts.length - 2) {
-      const segLen = end - start
-      const f = segLen > 0 ? (dist - start) / segLen : 0
-      return {
-        x: path.pts[i][0] + (path.pts[i + 1][0] - path.pts[i][0]) * f,
-        y: path.pts[i][1] + (path.pts[i + 1][1] - path.pts[i][1]) * f,
-        alpha,
-      }
-    }
-  }
-  return { x: path.pts[0][0], y: path.pts[0][1], alpha: 1 }
-}
-
-/**
  * OS Visualized snappy pixel-velocity burst packet sampler (`TR = 175 px/sec`, `ER = 14px` edge fade).
  * Instead of crawling endlessly, a packet zips cleanly across the rail in `totalLen / speedPx`,
  * triggers a crisp arrival window (`arriveT` in `0..1` over `pingSec`), then rests cleanly before the next burst.
@@ -200,7 +168,8 @@ export function sampleBurstPath(
   fadePx = 14,
   pingSec = 0.62,
 ): { x: number; y: number; alpha: number; traveling: boolean; arriveT: number } {
-  const travelSec = Math.max(0.32, path.totalLen / speedPx)
+  // Eased travel peaks at about 1.6 times the average speed, so the trip gets longer to match.
+  const travelSec = Math.max(0.6, (path.totalLen / speedPx) * 1.35)
   const effectiveCycle = Math.max(cycleSec, travelSec + pingSec + 0.18)
   const raw = simTime - delaySec
   if (raw < 0) {
@@ -208,12 +177,10 @@ export function sampleBurstPath(
   }
   const phaseSec = raw % effectiveCycle
   if (phaseSec <= travelSec) {
-    const u = Math.min(1, phaseSec / travelSec)
+    const u = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, phaseSec / travelSec))
     const dist = u * path.totalLen
-    const alpha =
-      path.totalLen <= fadePx * 2
-        ? 1
-        : Math.min(1, Math.min(dist, path.totalLen - dist) / fadePx)
+    const fade = Math.min(fadePx, path.totalLen / 3)
+    const alpha = Math.min(1, Math.min(dist, path.totalLen - dist) / fade)
     for (let i = 0; i < path.pts.length - 1; i++) {
       const start = path.cumLen[i]
       const end = path.cumLen[i + 1]
@@ -1406,6 +1373,17 @@ export function IsoPipe({
   )
 }
 
+/** One heartbeat as [phase, height] pairs. */
+const ECG_KNOTS: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [0.4, 0],
+  [0.45, -2],
+  [0.51, 5.4],
+  [0.57, -2.6],
+  [0.62, 0],
+  [1, 0],
+]
+
 export function buildEcgPoints(
   xFace: number,
   yStart: number,
@@ -1414,14 +1392,15 @@ export function buildEcgPoints(
   phaseTime: number,
 ): string {
   const pts: string[] = []
-  for (let i = 0; i <= 16; i++) {
-    const f = i / 16
-    const raw = (f * 2.0 - phaseTime * 1.25) % 1
+  // Fewer points than this and the peaks flicker as the wave slides past them.
+  for (let i = 0; i <= 80; i++) {
+    const f = i / 80
+    const raw = (f * 2.0 - phaseTime * 0.8) % 1
     const p = raw < 0 ? raw + 1 : raw
-    let spike = 0
-    if (p > 0.42 && p < 0.48) spike = -2.0
-    else if (p >= 0.48 && p < 0.54) spike = 5.4
-    else if (p >= 0.54 && p < 0.6) spike = -2.6
+    const k = ECG_KNOTS.findIndex(([at]) => at >= p)
+    const [p0, v0] = ECG_KNOTS[Math.max(0, k - 1)]
+    const [p1, v1] = ECG_KNOTS[k]
+    const spike = p1 > p0 ? lerp(v0, v1, (p - p0) / (p1 - p0)) : v1
     const [ex, ey] = iso(xFace, yStart + f * ySpan, zMid + spike)
     pts.push(`${ex},${ey}`)
   }

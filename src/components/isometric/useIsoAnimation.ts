@@ -58,6 +58,7 @@ export function useIsoAnimation(
       (entries) => {
         const hit = entries[0]?.isIntersecting ?? false
         inView = hit
+        el.classList.toggle("iso-still", !hit)
         if (hit) {
           setEntered((prev) => (prev ? prev : true))
         }
