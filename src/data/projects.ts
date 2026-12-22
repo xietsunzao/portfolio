@@ -69,8 +69,8 @@ export const projects: readonly Project[] = [
     title: "Job Match",
     description:
       "Private tool that ranks remote backend jobs against my CV and tracks each application. Every score shows which skills counted, and job emails move an application to interview, offer or rejected.",
-    image: "/projects/job-match.png",
-    imageAlt: "Job Match pipeline view showing ranked roles, stage workflow stepper, and chronological email activity timeline",
+    image: "/projects/job-match-pipeline.webp",
+    imageAlt: "Job Match pipeline with sample companies: scored roles on the left, one application's timeline on the right",
     stack: ["TypeScript", "Cloudflare Workers", "D1 (SQLite)", "React 19", "Web Crypto API", "Apps Script", "DeepSeek Flash"],
     facts: [
       "One Cloudflare Worker with a D1 database serves the React app and the API, behind a login with rate limits and a strict CSP.",
@@ -83,8 +83,8 @@ export const projects: readonly Project[] = [
     title: "Muse Studio",
     description:
       "Desktop workspace for the Muse assistant that keeps separate profiles apart. Each profile has its own cookies and storage, and network traffic goes through one Rust service that blocks everything until the connection is verified.",
-    image: "/projects/muse-studio.png",
-    imageAlt: "Muse Studio window with the profile list on the left and a conversation in the middle",
+    image: "/projects/muse-studio-window.webp",
+    imageAlt: "Muse Studio with sample profiles on the left and the Muse assistant open in one of them",
     stack: ["Rust", "Tauri 2", "Svelte 5", "TypeScript", "WebView2"],
     facts: [
       "Each profile runs in its own WebView2 data directory, and the web pages inside get no access to Tauri commands.",
