@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import { AsciiSkyOverlay } from "@/components/AsciiSkyOverlay"
+import { allProjects } from "@/data/portfolio"
 
 export const metadata: Metadata = { title: "Page not found" }
 
@@ -54,7 +55,7 @@ export default function NotFound(): React.JSX.Element {
         <h1 className="display-heading mt-5">This page doesn&apos;t exist.</h1>
         <p className="mx-auto mt-3 max-w-[42ch] text-sm leading-[1.6] text-muted-foreground sm:text-base">
           The route you requested has moved or was never published. Head back to the main systems
-          overview or browse all 11 projects.
+          overview or browse all {allProjects.length} projects.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link

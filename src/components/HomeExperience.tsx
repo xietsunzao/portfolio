@@ -927,7 +927,7 @@ export function HomeExperience(): React.JSX.Element {
       <section className="border-y border-border bg-background">
         <div className="page-column flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-5">
           <Link href="/projects" className="pencil-link text-sm">
-            Explore 11 shipped projects
+            Explore {allProjects.length} shipped projects
           </Link>
           <ul
             className="flex flex-wrap items-center gap-x-5 gap-y-2"
@@ -1053,7 +1053,7 @@ export function HomeExperience(): React.JSX.Element {
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-baseline justify-between gap-4 rounded-[12px] border border-border bg-background px-4 py-3.5">
+                <div className="flex flex-col gap-2 rounded-[12px] border border-border bg-background px-4 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-bold text-foreground">{activeNode.title}</h3>
@@ -1065,7 +1065,7 @@ export function HomeExperience(): React.JSX.Element {
                       {activeNode.detail}
                     </p>
                   </div>
-                  <div className="font-mono text-xs font-semibold tabular-nums text-brand-ink">
+                  <div className="shrink-0 font-mono text-xs font-semibold tabular-nums text-brand-ink">
                     {activeNode.metric}
                   </div>
                 </div>

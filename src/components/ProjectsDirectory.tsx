@@ -128,7 +128,7 @@ export function ProjectsDirectory(): React.JSX.Element {
           <div className="mt-5 max-w-[680px]">
             <h1 className="signal-enter display-heading">All projects</h1>
             <p className="signal-enter-d1 mt-4 max-w-[58ch] text-base leading-[1.6] text-muted-foreground">
-              Eleven shipped systems spanning on-premises hospital ICU telemetry, Rust AI desktop
+              {allProjects.length} shipped systems spanning on-premises hospital ICU telemetry, Rust AI desktop
               tools, national building-permit APIs, and internal enterprise software.
             </p>
           </div>
@@ -216,7 +216,7 @@ export function ProjectsDirectory(): React.JSX.Element {
             </h2>
             <p className="mx-auto mt-2 max-w-[44ch] text-sm leading-[1.6] text-muted-foreground">
               Try a broader technology keyword such as Rust, NestJS, PostgreSQL, or PHP, or clear
-              the current filters to view all 11 projects.
+              the current filters to view all {allProjects.length} projects.
             </p>
             <button
               type="button"
