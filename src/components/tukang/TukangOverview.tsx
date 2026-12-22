@@ -1,14 +1,18 @@
-import { FileDiff } from "lucide-react"
-import { Changes, DiffView } from "./TukangChat"
+import { CircleX, FileDiff, FlaskConical, SquareTerminal } from "lucide-react"
 import { type Edit, nameOf } from "./sessions"
-import { BUFFER, type Step, type Usage, WINDOW } from "./timeline"
+import { BUFFER_SHARE, type Step, type Usage } from "./timeline"
+import { Changes, DiffView } from "./TukangChat"
+import { WorkGrid } from "./TukangMenu"
 import styles from "./tukang.module.css"
 
 const kilo = (n: number): string => (n < 1000 ? String(Math.round(n)) : `${(n / 1000).toFixed(1)}K`)
-const share = (n: number): string => `${((n / WINDOW) * 100).toFixed(1)}%`
 
 interface Props {
   usage: Usage
+  /** Every part of usage added up. */
+  used: number
+  /** The size of the model's context window, in tokens. */
+  window: number
   steps: readonly Step[]
   t: number
   edits: readonly Edit[]
@@ -17,8 +21,16 @@ interface Props {
   onReview: (on: boolean) => void
 }
 
-export function TukangOverview({ usage, steps, t, edits, host, reviewing, onReview }: Props): React.JSX.Element {
-  const used = usage.messages + usage.outputs + usage.tools + usage.prompt + usage.memory
+function CommandGlyph({ name, live, failed }: { name: string; live: boolean; failed: boolean }): React.JSX.Element {
+  if (live) return <WorkGrid label="Running" />
+  if (failed) return <CircleX size={13} className={styles.failed} role="img" aria-label="Failed" />
+  if (/test/i.test(name)) return <FlaskConical size={13} className={styles.add} role="img" aria-label="Tests passed" />
+  return <SquareTerminal size={13} role="img" aria-label="Done" />
+}
+
+export function TukangOverview({ usage, used, window, steps, t, edits, host, reviewing, onReview }: Props): React.JSX.Element {
+  const share = (n: number): number => (n / window) * 100
+  const buffer = window * BUFFER_SHARE
   const parts = [
     { name: "Messages", tokens: usage.messages, color: "#5893f8" },
     { name: "Tool outputs", tokens: usage.outputs, color: "#e68a4c" },
@@ -27,8 +39,8 @@ export function TukangOverview({ usage, steps, t, edits, host, reviewing, onRevi
     { name: "Memory (AGENTS.md)", tokens: usage.memory, color: "#a78bfa" },
   ]
   const rest = [
-    { name: "Autocompact buffer", tokens: BUFFER, color: "#50505c" },
-    { name: "Free space", tokens: WINDOW - BUFFER - used, color: "#2b2b34" },
+    { name: "Autocompact buffer", tokens: buffer, color: "var(--field)" },
+    { name: "Free space", tokens: Math.max(0, window - buffer - used), color: "var(--border-strong)" },
   ]
   const commands = steps.flatMap(({ part, start, end }) =>
     part.kind === "tool" && part.command && start <= t ? [{ start, part, live: t < end }] : [],
@@ -41,7 +53,7 @@ export function TukangOverview({ usage, steps, t, edits, host, reviewing, onRevi
       </dt>
       <dd>
         <b>{kilo(tokens)}</b>
-        <span>{share(tokens)}</span>
+        <span>{share(tokens).toFixed(1)}%</span>
       </dd>
     </div>
   )
@@ -76,19 +88,19 @@ export function TukangOverview({ usage, steps, t, edits, host, reviewing, onRevi
           <div className={styles.overviewBody}>
             <section>
               <h4>
-                Context <span>{Math.round((used / WINDOW) * 100)}%</span>
+                Context <span>{Math.round(share(used))}%</span>
               </h4>
               <p className={styles.contextSum}>
-                <strong>~{Math.round((used / WINDOW) * 100)}% used</strong>
+                <strong>~{Math.round(share(used))}% used</strong>
                 <span>
-                  {kilo(used)} / {WINDOW / 1000}K
+                  {kilo(used)} / {window / 1000}K
                 </span>
               </p>
               <div className={styles.meter} aria-hidden="true">
                 {parts.map(({ name, tokens, color }) => (
-                  <i key={name} style={{ width: `${(tokens / WINDOW) * 100}%`, background: color }} />
+                  <i key={name} style={{ width: `${share(tokens)}%`, background: color }} />
                 ))}
-                <i className={styles.buffer} style={{ width: `${(BUFFER / WINDOW) * 100}%` }} />
+                <i className={styles.buffer} style={{ width: `${share(buffer)}%` }} />
               </div>
               <p className={styles.compact}>
                 Auto-compact at <span>Auto (85%)</span>
@@ -107,10 +119,8 @@ export function TukangOverview({ usage, steps, t, edits, host, reviewing, onRevi
               <ul>
                 {commands.map(({ start, part, live }) => (
                   <li key={start}>
+                    <CommandGlyph name={part.target} live={live} failed={part.failed !== undefined} />
                     <span className={styles.cut}>{part.target}</span>
-                    <span className={live ? styles.live : part.failed ? styles.failed : styles.done}>
-                      {live ? "running" : part.failed ? "failed" : "done"}
-                    </span>
                   </li>
                 ))}
               </ul>

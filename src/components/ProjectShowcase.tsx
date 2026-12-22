@@ -67,7 +67,7 @@ const SLIDES: readonly Slide[] = [
       {
         src: "/projects/tukang-window.webp",
         width: 1676,
-        height: 910,
+        height: 912,
         alt: "tukang's window with a sample session: a diff, a passing test run and the context meter",
       },
     ],

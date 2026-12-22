@@ -64,9 +64,8 @@ export function editsAt(steps: readonly Step[], t: number): readonly Edit[] {
 
 /** What a new session holds before the first message, as tukang counts it. */
 const BASE = { tools: 4800, prompt: 9100, memory: 1400 } as const
-export const WINDOW = 123_000
-/** Kept free, since tukang compacts at 85 %. */
-export const BUFFER = WINDOW * 0.15
+/** The part of the context window kept free, since tukang compacts at 85 %. */
+export const BUFFER_SHARE = 0.15
 /** tukang's own estimate: 3.5 characters to a token. */
 const tokensIn = (text: string): number => Math.ceil(text.length / 3.5)
 

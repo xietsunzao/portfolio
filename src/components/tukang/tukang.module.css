@@ -1,32 +1,36 @@
-/* tukang's window, from its own tokens and styles (web/src/styles). It stays dark in both site themes. */
+/*
+ * tukang's window, from its own tokens and styles (web/src/styles). It has its own theme, separate from the site's.
+ * styleOf in settings.ts sets the colours that differ per theme. The others are mixed from --ground and --ink.
+ */
 
 .window {
-  --ground: #0a0a0c;
-  --rail: #101014;
-  --surface: #121215;
-  --raised: #16161b;
-  --hover: #19191e;
-  --active: #222229;
-  --border: #1e1e24;
-  --border-strong: #2b2b34;
-  --field: #3e3e4a;
-  --ink: #ededf0;
-  --soft: #a3a3ae;
-  /* A step lighter than tukang's #787886, so small text passes AA here. */
-  --muted: #8b8b98;
-  --amber: #e8a33d;
-  --action: #5893f8;
-  --good: #34d399;
-  --bad: #f87171;
+  --rail: color-mix(in srgb, var(--ground), var(--ink) 2.6%);
+  --raised: color-mix(in srgb, var(--ground), var(--ink) 5.4%);
+  --hover: color-mix(in srgb, var(--ground), var(--ink) 6.8%);
+  --active: color-mix(in srgb, var(--ground), var(--ink) 10.8%);
+  --border: color-mix(in srgb, var(--ground), var(--ink) 9%);
+  --border-strong: color-mix(in srgb, var(--ground), var(--ink) 15%);
+  --field: color-mix(in srgb, var(--ground), var(--ink) 24%);
   --mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+  position: relative;
   container-type: inline-size;
   overflow: hidden;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   background: var(--ground);
   color: var(--ink);
-  font: 14px/1.5 Inter, "Segoe UI", system-ui, sans-serif;
-  color-scheme: dark;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.window[data-strong="true"] {
+  --border: color-mix(in srgb, var(--ground), var(--ink) 18%);
+  --border-strong: color-mix(in srgb, var(--ground), var(--ink) 30%);
+  --field: color-mix(in srgb, var(--ground), var(--ink) 45%);
+}
+.column,
+.sessionList,
+.overviewBody {
+  zoom: var(--zoom);
 }
 .window code,
 .window kbd,
@@ -53,11 +57,75 @@
 .muted {
   color: var(--muted);
 }
-.live {
-  color: var(--action);
+.workGrid {
+  display: grid;
+  flex: none;
+  grid-template-columns: 4px 4px;
+  gap: 2px;
+  width: 10px;
+  height: 10px;
 }
-.done {
-  color: var(--soft);
+.workGrid i {
+  height: 4px;
+  border-radius: 1px;
+  background: var(--soft);
+  opacity: 0.28;
+  animation: work-pulse 1.2s ease-in-out infinite;
+}
+.workGrid i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.workGrid i:nth-child(4) {
+  animation-delay: 0.4s;
+}
+.workGrid i:nth-child(3) {
+  animation-delay: 0.6s;
+}
+@keyframes work-pulse {
+  50% {
+    opacity: 1;
+  }
+}
+.waiting {
+  color: var(--amber);
+}
+.unread {
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  border-radius: 50%;
+  background: var(--action);
+  box-shadow: 0 0 0 3px color-mix(in srgb, transparent, var(--action) 18%);
+}
+.hostTag {
+  flex: none;
+  margin-left: auto;
+  padding: 0 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 17px;
+}
+.iconButton {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.iconButton:hover:not(:disabled),
+.iconButton[aria-pressed="true"],
+.iconButton[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--ink);
+}
+.window button:disabled {
+  opacity: 0.45;
 }
 .failed {
   color: var(--bad);
@@ -69,7 +137,7 @@
   gap: 8px;
   height: 30px;
   padding: 0 14px 0 12px;
-  background: #1c1c1f;
+  background: color-mix(in srgb, var(--ground), var(--ink) 8%);
   font-size: 12px;
 }
 .windowKeys {
@@ -109,7 +177,9 @@
   border-radius: 6px;
   background: var(--active);
 }
-.closeMenu,
+.brand > strong {
+  margin-right: auto;
+}
 .menuButton {
   display: none;
   place-items: center;
@@ -118,8 +188,29 @@
   border-radius: 8px;
   color: var(--soft);
 }
-.closeMenu {
-  margin-left: auto;
+.app[data-collapsed="true"] .menuButton {
+  display: grid;
+  margin-left: -10px;
+}
+.sessionSearch {
+  flex: none;
+  height: 32px;
+  padding: 0 10px;
+}
+.window :is(input, textarea):not([type="color"], [type="radio"]) {
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--ground);
+  color: var(--ink);
+  font-size: 13px;
+}
+.window ::placeholder {
+  color: var(--muted);
+}
+.window :is(input, textarea):focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -1px;
 }
 .newChat {
   display: flex;
@@ -134,6 +225,7 @@
   font-weight: 500;
 }
 .newChat:hover,
+.settings:hover,
 .chatRow:hover {
   background: var(--hover);
 }
@@ -143,8 +235,11 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.sessionList > div {
-  margin-top: 14px;
+.sessionList > ul + .group {
+  margin-top: 10px;
+}
+.sessionList > div + div {
+  margin-top: 6px;
 }
 .group,
 .project {
@@ -160,13 +255,6 @@
 .group {
   color: var(--muted);
   font-size: 12px;
-}
-.project > span {
-  padding: 0 6px;
-  border: 1px solid var(--border-strong);
-  border-radius: 4px;
-  color: var(--muted);
-  font: 11px/18px var(--mono);
 }
 .chatRow {
   display: grid;
@@ -188,13 +276,15 @@
   background: var(--active);
   color: var(--ink);
 }
-.chatRow small,
-.age,
-.chatRow .live {
-  font-size: 11.5px;
+.chatRow > :nth-child(2) {
+  justify-self: end;
 }
 .chatRow small,
 .age {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
   color: var(--muted);
 }
 .settings {
@@ -203,6 +293,7 @@
   gap: 8px;
   height: 32px;
   padding: 0 8px;
+  border-radius: 8px;
   color: var(--soft);
   font-size: 13px;
 }
@@ -405,11 +496,11 @@ button.toolRow:hover,
   text-align: left;
 }
 .diff .rowAdd {
-  background: rgb(52 211 153 / 9%);
+  background: color-mix(in srgb, transparent, var(--good) 9%);
   color: var(--ink);
 }
 .diff .rowDel {
-  background: rgb(248 113 113 / 9%);
+  background: color-mix(in srgb, transparent, var(--bad) 9%);
 }
 
 .approval {
@@ -494,11 +585,11 @@ button.toolRow:hover,
 }
 .approvalKeys [type="submit"] {
   background: var(--action);
-  color: #090b10;
+  color: var(--on-action);
 }
 .approvalKeys [type="submit"]:hover {
-  background: #73a6fa;
-  color: #090b10;
+  background: color-mix(in srgb, var(--action), var(--ink) 15%);
+  color: var(--on-action);
 }
 
 .files {
@@ -592,7 +683,7 @@ button.toolRow:hover,
 .composer > div {
   border: 1px solid var(--border-strong);
   border-radius: 16px;
-  background: #111115;
+  background: var(--surface);
   outline: 1px solid var(--border);
   outline-offset: 4px;
 }
@@ -605,8 +696,7 @@ button.toolRow:hover,
   font-weight: 500;
 }
 .composerPlace > span,
-.composerBar,
-.mode {
+.composerBar {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -626,6 +716,11 @@ button.toolRow:hover,
   background: var(--ink);
   vertical-align: -0.2em;
 }
+.answerActions {
+  display: flex;
+  gap: 2px;
+  margin: -8px 0 0 -7px;
+}
 .composerBar {
   padding: 4px 10px 10px 16px;
   color: var(--soft);
@@ -635,9 +730,411 @@ button.toolRow:hover,
 .composerBar > svg {
   flex: none;
 }
-.mode {
+.effort {
+  flex: none;
+  color: var(--muted);
+}
+.ring {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ring svg {
+  transform: rotate(-90deg);
+}
+
+/* Menus */
+.menu {
+  position: relative;
+  min-width: 0;
+}
+.menuTrigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+}
+.menuTrigger > svg {
+  flex: none;
+}
+.menuTrigger:hover,
+.menuTrigger[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--ink);
+}
+.menuPanel {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 6px);
+  left: 0;
+  max-height: 300px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+}
+.menuPanel[data-up="true"] {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.menuPanel p {
+  padding: 4px 8px 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.modelPanel {
+  display: grid;
+  grid-template-columns: 210px 150px;
+  gap: 6px;
+}
+.modeMenu .menuPanel {
+  right: -40px;
+  left: auto;
+  width: 320px;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--soft);
+  font-size: 13px;
+  text-align: left;
+}
+.option:hover {
+  background: var(--active);
+  color: var(--ink);
+}
+.option small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.option > svg {
+  flex: none;
+}
+.option > svg:last-child {
+  margin-left: auto;
+  visibility: hidden;
+}
+.option[aria-pressed="true"] {
+  color: var(--ink);
+}
+.option[aria-pressed="true"] > svg:last-child {
+  visibility: visible;
+}
+.optionNote {
   flex: none;
   margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.optionNote + svg:last-child {
+  margin-left: 0;
+}
+.chip {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--active);
+  color: var(--soft);
+  font-size: 11px;
+  font-style: normal;
+  line-height: 18px;
+}
+.menuSearch {
+  width: 100%;
+  height: 32px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+}
+
+/* Settings */
+.scrim {
+  position: absolute;
+  z-index: 4;
+  inset: 30px 0 0;
+  padding: 36px 20px;
+  background: rgb(6 6 9 / 72%);
+}
+.settingsDialog {
+  display: grid;
+  grid-template: minmax(0, 1fr) / 204px minmax(0, 1fr);
+  width: 100%;
+  max-width: 900px;
+  height: 640px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.window .settingsDialog:focus {
+  outline: none;
+}
+.settingsRail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 10px 12px;
+  border-right: 1px solid var(--border);
+  background: var(--rail);
+}
+.settingsRail h3 {
+  padding: 0 8px;
+  font-size: 14px;
+}
+.settingsRail > input {
+  height: 32px;
+  padding: 0 10px;
+}
+.settingsRail nav {
+  display: grid;
+  gap: 2px;
+}
+.settingsRail nav button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--soft);
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+.settingsRail nav button:hover {
+  background: var(--hover);
+}
+.settingsRail nav button[aria-current] {
+  background: var(--active);
+  color: var(--ink);
+}
+.settingsRail nav p {
+  padding: 6px 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.settingsRail footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: auto;
+  padding: 0 8px;
+  color: var(--muted);
+  font: 11px/1.5 var(--mono);
+}
+.settingsMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.settingsMain > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 16px 14px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.settingsMain h3 {
+  font-size: 16px;
+}
+.settingsMain > header p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.settingsBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 22px;
+  min-height: 0;
+  padding: 20px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.modelBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.select .menuTrigger {
+  width: 100%;
+  height: 34px;
+  border: 1px solid var(--border-strong);
+  background: var(--ground);
+  font-size: 13px;
+}
+.select .menuTrigger > svg:last-child {
+  margin-left: auto;
+}
+.select .menuTrigger .optionNote + svg {
+  margin-left: 0;
+}
+.select .menuPanel {
+  right: 0;
+  min-width: 100%;
+}
+.modelBar .select {
+  flex: 1;
+  max-width: 400px;
+}
+.settingRow .select {
+  width: 220px;
+}
+.softButton,
+.addModel {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+.softButton {
+  border: 1px solid var(--border-strong);
+  background: var(--raised);
+}
+.softButton:hover:not(:disabled),
+.addModel:hover {
+  background: var(--active);
+  color: var(--ink);
+}
+.addModel {
+  width: 100%;
+  padding: 0 8px;
+}
+.fields {
+  display: grid;
+  gap: 16px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+.field input,
+.field textarea {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  font-weight: 400;
+}
+.field textarea {
+  height: auto;
+  padding: 8px 12px;
+  resize: vertical;
+}
+.field > span {
+  position: relative;
+}
+.field .iconButton {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.modelFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.settingGroup h4 {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.settingGroup > div {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--ground);
+}
+.settingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 54px;
+  padding: 10px 16px;
+  font-size: 13px;
+}
+.settingRow + .settingRow {
+  border-top: 1px solid var(--border);
+}
+.fields > .settingRow {
+  padding-inline: 0;
+}
+.settingRow small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.segmented {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.segmented button {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.segmented button:hover {
+  color: var(--ink);
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--ink);
+}
+.colour {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--soft);
+  font-size: 12px;
+}
+.colour input {
+  width: 34px;
+  height: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
 }
 .send {
   display: grid;
@@ -648,11 +1145,11 @@ button.toolRow:hover,
   margin-left: 6px;
   border-radius: 50%;
   background: var(--ink);
-  color: #090b10;
+  color: var(--on-action);
 }
 .send[data-stop="true"] {
-  border: 1px solid #521e23;
-  background: #261012;
+  border: 1px solid color-mix(in srgb, var(--ground), var(--bad) 30%);
+  background: color-mix(in srgb, var(--ground), var(--bad) 12%);
   color: var(--bad);
 }
 
@@ -759,7 +1256,7 @@ button.toolRow:hover,
 }
 .meter .buffer {
   margin-left: auto;
-  background: #50505c;
+  background: var(--field);
 }
 .overview dl > div {
   display: flex;
@@ -795,10 +1292,16 @@ button.toolRow:hover,
 }
 .overviewBody li {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 10px;
   padding: 4px 0;
   color: var(--soft);
+}
+.overviewBody li > svg {
+  flex: none;
+}
+.overviewBody li > .changes {
+  margin-left: auto;
 }
 .review {
   padding: 12px;
@@ -814,6 +1317,19 @@ button.toolRow:hover,
 }
 
 /* Below tukang's three-column width the overview goes under the chat. Later the sidebar slides over it, as in the app. */
+@container (min-width: 761px) {
+  .app[data-collapsed="true"] {
+    grid-template-columns: 0 minmax(0, 1fr) 296px;
+  }
+  .app[data-collapsed="true"] .sidebar {
+    display: none;
+  }
+}
+@container (min-width: 761px) and (max-width: 1040px) {
+  .app[data-collapsed="true"] {
+    grid-template: "side main" 700px "side over" auto / 0 minmax(0, 1fr);
+  }
+}
 @container (max-width: 1040px) {
   .app {
     grid-template: "side main" 700px "side over" auto / 240px minmax(0, 1fr);
@@ -826,12 +1342,13 @@ button.toolRow:hover,
   .app {
     grid-template: "main" 640px "over" auto / minmax(0, 1fr);
   }
-  .menuButton,
-  .closeMenu {
-    display: grid;
-  }
   .menuButton {
+    display: grid;
     margin-left: -10px;
+  }
+  .brand > .iconButton {
+    width: 40px;
+    height: 40px;
   }
   .top {
     padding: 0 12px 0 14px;
@@ -858,6 +1375,7 @@ button.toolRow:hover,
     transform: none;
   }
   .chatRow,
+  .settings,
   .newChat {
     min-height: 44px;
   }
@@ -867,10 +1385,78 @@ button.toolRow:hover,
   .composer {
     padding: 8px 14px 14px;
   }
+  .effort {
+    display: none;
+  }
+  .modelMenu {
+    position: static;
+  }
+  .modelMenu .menuPanel,
+  .modeMenu .menuPanel {
+    right: 14px;
+    bottom: 64px;
+    left: 14px;
+    width: auto;
+  }
+  .composer {
+    position: relative;
+  }
+  .modeMenu {
+    position: static;
+  }
+  .modelPanel {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .option,
+  .menuTrigger {
+    min-height: 40px;
+  }
+  .scrim {
+    padding: 10px;
+  }
+  .settingsDialog {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    height: 620px;
+  }
+  .settingsRail {
+    padding: 12px 10px 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .settingsRail > input,
+  .settingsRail footer {
+    display: none;
+  }
+  .settingsRail nav {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .settingsRail nav button {
+    flex: none;
+    min-height: 40px;
+  }
+  .settingsMain > header {
+    padding: 12px 10px 12px 16px;
+  }
+  .settingsBody {
+    padding: 16px;
+  }
+  .modelBar,
+  .settingRow {
+    flex-wrap: wrap;
+  }
+  .modelBar .select {
+    flex: 1 0 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sheen {
+    animation: none;
+  }
+  .workGrid i {
+    opacity: 0.8;
     animation: none;
   }
   .sidebar,

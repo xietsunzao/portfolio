@@ -1,15 +1,20 @@
 "use client"
 
-import { ArrowUp, ChevronDown, Menu, Plus, Server, Folder, Shield, Square } from "lucide-react"
+import { ArrowUp, Folder, PanelLeft, Plus, Server, Shield, ShieldAlert, ShieldCheck, Square } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ApprovalCard, FileChanges, StepList } from "./TukangChat"
+import { flushSync } from "react-dom"
+import { type Mode, type Session, SESSIONS, WORKSPACES, workspaceOf } from "./sessions"
+import { DEFAULT_LOOK, type Effort, EFFORTS, type Look, type Model, MODELS, MODES, styleOf } from "./settings"
+import { AnswerActions, ApprovalCard, FileChanges, StepList } from "./TukangChat"
+import { Menu, MenuOption } from "./TukangMenu"
 import { TukangOverview } from "./TukangOverview"
+import { TukangSettings } from "./TukangSettings"
 import { TukangSidebar } from "./TukangSidebar"
-import { type Session, SESSIONS, WORKSPACES, workspaceOf } from "./sessions"
 import { type Answer, editsAt, timelineOf, typedAt, usageAt } from "./timeline"
 import styles from "./tukang.module.css"
 
 const STARTERS = ["webhook", "disk", "index"] as const
+const MODE_ICONS: Record<Mode, typeof Shield> = { Manual: Shield, Auto: ShieldCheck, Bypass: ShieldAlert }
 /** About 25 updates a second, plenty for typed text. */
 const TICK_MS = 40
 
@@ -37,12 +42,30 @@ export function TukangStudio(): React.JSX.Element {
   const [held, setHeld] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [review, setReview] = useState(false)
+  /** The sidebar, hidden on wide screens. Narrow ones use menuOpen. */
+  const [collapsed, setCollapsed] = useState(false)
+  const [unread, setUnread] = useState<readonly string[]>(["explain"])
+
+  const settingsRef = useRef<HTMLButtonElement>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [look, setLook] = useState<Look>(DEFAULT_LOOK)
+  const [models, setModels] = useState<readonly Model[]>(MODELS)
+  const [defaultId, setDefaultId] = useState(MODELS[0].id)
+  const [defaultMode, setDefaultMode] = useState<Mode>("Manual")
+  const [effort, setEffort] = useState<Effort>("High")
+  /** What the visitor picked in the composer, for this session only. */
+  const [picked, setPicked] = useState<{ model?: string; mode?: Mode }>({})
+  const modelById = (id?: string): Model | undefined => models.find((m) => m.id === id)
+  const model = modelById(picked.model ?? session?.model) ?? modelById(defaultId) ?? models[0]
+  const mode = picked.mode ?? session?.mode ?? defaultMode
+  const ModeIcon = MODE_ICONS[mode]
 
   const timeline = useMemo(() => (session ? timelineOf(session, answer) : null), [session, answer])
   const end = timeline?.end ?? 0
   const running = session !== null && t < end
-  const asking = answer === null && timeline?.ask !== undefined && t >= timeline.ask.start && t < timeline.ask.end
-  const moving = running && playing && visible && !(asking && held)
+  const atAsk = answer === null && timeline?.ask !== undefined && t >= timeline.ask.start && t < timeline.ask.end
+  const asking = atAsk && mode !== "Bypass"
+  const moving = running && playing && visible && !settingsOpen && !(asking && held)
 
   const open = useCallback((next: Session | null): void => {
     setSession(next)
@@ -52,6 +75,8 @@ export function TukangStudio(): React.JSX.Element {
     setPlaying(true)
     setReview(false)
     setMenuOpen(false)
+    setPicked({})
+    setUnread((ids) => ids.filter((id) => id !== next?.id))
     followRef.current = true
   }, [])
 
@@ -91,6 +116,16 @@ export function TukangStudio(): React.JSX.Element {
     followRef.current = true
   }
 
+  // Bypass never asks, so a question the visitor switched past counts as allowed.
+  useEffect(() => {
+    if (!atAsk || asking || !timeline?.ask) return
+    setAnswer("yes")
+    setT(timeline.ask.end)
+  }, [atAsk, asking, timeline])
+
+  const usage = usageAt(session, timeline, t)
+  const used = usage.messages + usage.outputs + usage.tools + usage.prompt + usage.memory
+  const full = Math.min(100, Math.round((used / model.context) * 100))
   const sent = timeline !== null && t >= timeline.sentAt
   const edits = timeline ? editsAt(timeline.steps, t) : []
   const place = session ? workspaceOf(session) : WORKSPACES[0]
@@ -101,8 +136,8 @@ export function TukangStudio(): React.JSX.Element {
     <div ref={hostRef}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
         <p className="max-w-[60ch] text-sm leading-[1.6] text-muted-foreground">
-          Sample data: the projects, chats and output are made up for this page. Pick another session in the sidebar to
-          play it.
+          Sample data: the projects, chats and output are made up for this page. Pick another session in the sidebar,
+          or change the model, mode and theme.
         </p>
         <div className="flex gap-1.5">
           <button type="button" className={pill} disabled={!running} onClick={() => setPlaying((on) => !on)}>
@@ -125,7 +160,7 @@ export function TukangStudio(): React.JSX.Element {
         </div>
       </div>
 
-      <div className={styles.window}>
+      <div className={styles.window} style={styleOf(look)} data-strong={look.strong}>
         <div className={styles.titleBar} aria-hidden="true">
           <Logo />
           <span>tukang</span>
@@ -134,8 +169,21 @@ export function TukangStudio(): React.JSX.Element {
           </svg>
         </div>
 
-        <div className={styles.app} data-menu={menuOpen}>
-          <TukangSidebar session={session} running={running} onOpen={open} onClose={() => setMenuOpen(false)} logo={<Logo />} />
+        <div className={styles.app} data-menu={menuOpen} data-collapsed={collapsed} inert={settingsOpen}>
+          <TukangSidebar
+            session={session}
+            running={running}
+            asking={asking}
+            unread={unread}
+            settingsRef={settingsRef}
+            onOpen={open}
+            onClose={() => {
+              setMenuOpen(false)
+              setCollapsed(true)
+            }}
+            onSettings={() => setSettingsOpen(true)}
+            logo={<Logo />}
+          />
 
           <div className={styles.main}>
             <div className={styles.top}>
@@ -143,10 +191,12 @@ export function TukangStudio(): React.JSX.Element {
                 type="button"
                 className={styles.menuButton}
                 aria-label="Open the session list"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen(true)}
+                onClick={() => {
+                  setMenuOpen(true)
+                  setCollapsed(false)
+                }}
               >
-                <Menu size={16} aria-hidden="true" />
+                <PanelLeft size={16} aria-hidden="true" />
               </button>
               {place.host && (
                 <span className={styles.host}>
@@ -171,7 +221,7 @@ export function TukangStudio(): React.JSX.Element {
               {session && timeline ? (
                 <div className={styles.column}>
                   {sent && <p className={styles.userMessage}>{session.prompt}</p>}
-                  <StepList timeline={timeline} t={t} answer={answer} workspace={place} />
+                  <StepList timeline={timeline} t={t} answer={answer} workspace={place} verbose={look.verbose} />
                   {asking && timeline.ask?.part.kind === "ask" && (
                     <ApprovalCard
                       key={session.id}
@@ -184,6 +234,7 @@ export function TukangStudio(): React.JSX.Element {
                   {!running && edits.length > 0 && (
                     <FileChanges edits={edits} reviewing={review} onReview={() => setReview((on) => !on)} />
                   )}
+                  {!running && <AnswerActions key={session.id} steps={timeline.steps} />}
                 </div>
               ) : (
                 <div className={styles.empty}>
@@ -221,16 +272,90 @@ export function TukangStudio(): React.JSX.Element {
                     `What should tukang do in ${place.name}?`
                   )}
                 </p>
-                <div className={styles.composerBar} aria-hidden="true">
-                  <Plus size={15} />
-                  <span className={styles.cut}>{session?.model ?? "DeepSeek V4.1 Flash"}</span>
-                  <ChevronDown size={12} />
-                  <span className={styles.mode}>
-                    <Shield size={12} />
-                    {session?.mode ?? "Manual"}
-                    <ChevronDown size={12} />
+                <div className={styles.composerBar}>
+                  <Plus size={15} aria-hidden="true" />
+                  <Menu
+                    up
+                    label={`Model: ${model.name}, thinking effort ${effort}`}
+                    className={styles.modelMenu}
+                    panel={(close) => (
+                      <div className={styles.modelPanel}>
+                        <div>
+                          <p>Model</p>
+                          {models.map((m) => (
+                            <MenuOption
+                              key={m.id}
+                              on={m === model}
+                              onPick={() => {
+                                setPicked({ ...picked, model: m.id })
+                                close()
+                              }}
+                            >
+                              <span className={styles.cut}>{m.name}</span>
+                            </MenuOption>
+                          ))}
+                        </div>
+                        <div>
+                          <p>Thinking effort</p>
+                          {EFFORTS.map((e) => (
+                            <MenuOption
+                              key={e}
+                              on={e === effort}
+                              onPick={() => {
+                                setEffort(e)
+                                close()
+                              }}
+                            >
+                              {e}
+                            </MenuOption>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  >
+                    <span className={styles.cut}>{model.name}</span>
+                    <span className={styles.effort}>{effort}</span>
+                  </Menu>
+                  <span className={styles.ring} role="img" aria-label={`${full}% of the context window used`}>
+                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" strokeWidth="2.5">
+                      <circle cx="8" cy="8" r="6" stroke="var(--border-strong)" />
+                      <circle cx="8" cy="8" r="6" stroke="currentColor" pathLength="100" strokeDasharray={`${full} 100`} />
+                    </svg>
+                    {full}%
                   </span>
-                  <span className={styles.send} data-stop={sent && running}>
+                  <Menu
+                    up
+                    label={`Execution mode: ${mode}`}
+                    className={styles.modeMenu}
+                    panel={(close) => (
+                      <>
+                        <p>Execution mode</p>
+                        {MODES.map((m) => {
+                          const Icon = MODE_ICONS[m.mode]
+                          return (
+                            <MenuOption
+                              key={m.mode}
+                              on={m.mode === mode}
+                              onPick={() => {
+                                setPicked({ ...picked, mode: m.mode })
+                                close()
+                              }}
+                            >
+                              <Icon size={14} aria-hidden="true" />
+                              <span>
+                                {m.name}
+                                <small>{m.detail}</small>
+                              </span>
+                            </MenuOption>
+                          )
+                        })}
+                      </>
+                    )}
+                  >
+                    <ModeIcon size={12} aria-hidden="true" />
+                    {mode}
+                  </Menu>
+                  <span className={styles.send} aria-hidden="true" data-stop={sent && running}>
                     {sent && running ? <Square size={11} fill="currentColor" /> : <ArrowUp size={15} />}
                   </span>
                 </div>
@@ -239,7 +364,9 @@ export function TukangStudio(): React.JSX.Element {
           </div>
 
           <TukangOverview
-            usage={usageAt(session, timeline, t)}
+            usage={usage}
+            used={used}
+            window={model.context}
             steps={timeline?.steps ?? []}
             t={t}
             edits={edits}
@@ -248,6 +375,26 @@ export function TukangStudio(): React.JSX.Element {
             onReview={setReview}
           />
         </div>
+
+        {settingsOpen && (
+          <TukangSettings
+            look={look}
+            models={models}
+            defaultId={defaultId}
+            mode={defaultMode}
+            effort={effort}
+            onLook={setLook}
+            onModels={setModels}
+            onDefault={setDefaultId}
+            onMode={setDefaultMode}
+            onEffort={setEffort}
+            onClose={() => {
+              // The app is inert until this commits, and an inert button takes no focus.
+              flushSync(() => setSettingsOpen(false))
+              settingsRef.current?.focus({ preventScroll: true })
+            }}
+          />
+        )}
       </div>
     </div>
   )

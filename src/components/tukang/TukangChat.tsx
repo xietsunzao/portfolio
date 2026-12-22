@@ -1,4 +1,4 @@
-import { ChevronRight, FileDiff, Lock, Server, Terminal } from "lucide-react"
+import { Check, ChevronRight, Copy, FileDiff, Lock, Server, Terminal, ThumbsDown, ThumbsUp } from "lucide-react"
 import { type ReactNode, useId, useState } from "react"
 import { countEdit, type Edit, nameOf, type Part, type Workspace } from "./sessions"
 import { type Answer, linesAt, saidAt, type Step, type Timeline } from "./timeline"
@@ -57,8 +57,18 @@ export function DiffView({ edit }: { edit: Edit }): React.JSX.Element {
   )
 }
 
-function ToolRow({ step, part, t, workspace }: { step: Step; part: Tool; t: number; workspace: Workspace }): React.JSX.Element {
-  const [closed, setClosed] = useState(false)
+interface ToolRowProps {
+  step: Step
+  part: Tool
+  t: number
+  workspace: Workspace
+  verbose: boolean
+}
+
+function ToolRow({ step, part, t, workspace, verbose }: ToolRowProps): React.JSX.Element {
+  /** null until the visitor opens or closes the row, so it follows the setting. */
+  const [toggled, setToggled] = useState<boolean | null>(null)
+  const closed = toggled ?? !verbose
   const live = t < step.end
   const { command, output, edit } = part
   const words = (
@@ -73,7 +83,7 @@ function ToolRow({ step, part, t, workspace }: { step: Step; part: Tool; t: numb
   return (
     <li>
       {opens ? (
-        <button type="button" className={styles.toolRow} aria-expanded={!closed} onClick={() => setClosed((c) => !c)}>
+        <button type="button" className={styles.toolRow} aria-expanded={!closed} onClick={() => setToggled(!closed)}>
           {words}
           <ChevronRight size={11} aria-hidden="true" />
         </button>
@@ -95,7 +105,14 @@ function ToolRow({ step, part, t, workspace }: { step: Step; part: Tool; t: numb
 }
 
 /** Tool calls and thoughts between two messages, under one heading. */
-function Activity({ steps, t, workspace }: { steps: readonly Step[]; t: number; workspace: Workspace }): React.JSX.Element {
+interface ActivityProps {
+  steps: readonly Step[]
+  t: number
+  workspace: Workspace
+  verbose: boolean
+}
+
+function Activity({ steps, t, workspace, verbose }: ActivityProps): React.JSX.Element {
   const [open, setOpen] = useState(true)
   const first = steps[0]
   const last = steps[steps.length - 1]
@@ -113,7 +130,7 @@ function Activity({ steps, t, workspace }: { steps: readonly Step[]; t: number; 
             .filter((s) => s.start <= t)
             .map((s, i) =>
               s.part.kind === "tool" ? (
-                <ToolRow key={i} step={s} part={s.part} t={t} workspace={workspace} />
+                <ToolRow key={i} step={s} part={s.part} t={t} workspace={workspace} verbose={verbose} />
               ) : (
                 <li key={i} className={styles.toolRow}>
                   <span className={t < s.end ? styles.sheen : undefined}>
@@ -133,11 +150,14 @@ export function StepList({
   t,
   answer,
   workspace,
+  verbose,
 }: {
   timeline: Timeline
   t: number
   answer: Answer | null
   workspace: Workspace
+  /** Command output and diffs start open. */
+  verbose: boolean
 }): React.JSX.Element {
   // Neighbouring tool calls and thoughts share one block. Messages and questions stand alone.
   const blocks: Step[][] = []
@@ -161,9 +181,50 @@ export function StepList({
             </p>
           )
         }
-        return <Activity key={start} steps={block} t={t} workspace={workspace} />
+        return <Activity key={start} steps={block} t={t} workspace={workspace} verbose={verbose} />
       })}
     </>
+  )
+}
+
+/** The row under a finished answer. */
+export function AnswerActions({ steps }: { steps: readonly Step[] }): React.JSX.Element {
+  const [copied, setCopied] = useState(false)
+  const [vote, setVote] = useState<"up" | "down" | null>(null)
+  const last = steps.findLast((s) => s.part.kind === "say")?.part
+  const copy = async (): Promise<void> => {
+    if (last?.kind !== "say") return
+    try {
+      await navigator.clipboard.writeText(last.text)
+      setCopied(true)
+    } catch {
+      // The browser refused the clipboard, so the icon stays as it was.
+    }
+  }
+  return (
+    <div className={styles.answerActions}>
+      <button type="button" className={styles.iconButton} aria-label={copied ? "Copied" : "Copy the answer"} onClick={copy}>
+        {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+      </button>
+      <button
+        type="button"
+        className={styles.iconButton}
+        aria-label="Good answer"
+        aria-pressed={vote === "up"}
+        onClick={() => setVote(vote === "up" ? null : "up")}
+      >
+        <ThumbsUp size={13} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className={styles.iconButton}
+        aria-label="Bad answer"
+        aria-pressed={vote === "down"}
+        onClick={() => setVote(vote === "down" ? null : "down")}
+      >
+        <ThumbsDown size={13} aria-hidden="true" />
+      </button>
+    </div>
   )
 }
 
