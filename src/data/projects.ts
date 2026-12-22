@@ -55,8 +55,9 @@ export const projects: readonly Project[] = [
     title: "tukang",
     description:
       "Personal coding-agent harness built in Rust (axum) and Svelte 5. Runs tool-calling sessions across local workspaces or persistent remote SSH workers, streaming live terminal output, inline file diffs, and token context budgets.",
-    image: "/projects/tukang.png",
-    imageAlt: "tukang coding-agent harness showing before/after hoist benchmark metrics, inline Rust diff, and context budget inspector",
+    image: "/projects/tukang-window.webp",
+    caseStudy: "/projects/tukang",
+    imageAlt: "tukang's window with a sample session: a diff, a passing test run and the context meter",
     stack: ["Rust", "axum", "Tauri 2", "Svelte 5", "TypeScript", "SSH"],
     facts: [
       "Hoisted prompt and tool-spec serialization from 100 rebuilds to 1 per turn (1.67 MB to 16.7 KB serialized JSON, ~20.5 ms to 178.7 us).",
