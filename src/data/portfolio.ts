@@ -56,12 +56,6 @@ export function pickProject(title: string): Project {
 }
 
 export const flagshipProject = pickProject("Dalfin Intelligent ICU Care")
-export const showcaseProjects: readonly Project[] = [
-  "Drift",
-  "SIMBG - Building Management System",
-  "DBSS - Digital Banking Support System",
-  "MyStarguard",
-].map(pickProject)
 
 export const currentRole = experience.find((r) => r.company === "Stenella Care")!
 export const dalfinRole = experience.find((r) => r.company === "Dalfin HealthCare")!

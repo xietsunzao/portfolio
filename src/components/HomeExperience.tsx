@@ -16,7 +16,7 @@ import {
   type TelemetryNodeId,
 } from "@/components/IsometricTelemetryStage"
 import { PipelineAsciiConduit } from "@/components/PipelineAsciiConduit"
-import { ProjectScreenshotFrame, ProjectStackRow } from "@/components/ProjectFrame"
+import { ProjectShowcase } from "@/components/ProjectShowcase"
 import { TechGlyph } from "@/components/TechGlyph"
 import {
   allExperience,
@@ -32,7 +32,6 @@ import {
   ossRepoCount,
   ossSnippets,
   resumeUrl,
-  showcaseProjects,
   stenellaFacts,
   telemetryNodes,
   type OssEcosystem,
@@ -1528,121 +1527,7 @@ export function HomeExperience(): React.JSX.Element {
           </Link>
         </div>
 
-        {(() => {
-          const [leadProject, ...supportingProjects] = showcaseProjects
-          return (
-            <div className="mt-10 space-y-5">
-              {/* Flagship Asymmetric Lead Card (Drift) */}
-              {leadProject && (
-                <article className="project-card-frame group grid overflow-hidden rounded-[16px] border border-border bg-secondary lg:grid-cols-[1.28fr_1fr]">
-                  {leadProject.image && (
-                    <ProjectScreenshotFrame
-                      src={leadProject.image}
-                      alt={leadProject.imageAlt ?? leadProject.title}
-                      sizes="(min-width: 1024px) 620px, 100vw"
-                      objectPosition="left-top"
-                      brightSurface={false}
-                      variant="lead"
-                      className="border-b border-border lg:border-b-0 lg:border-r"
-                    />
-                  )}
-                  <div className="flex flex-col justify-between p-5 sm:p-6">
-                    <div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 className="text-xl font-bold leading-[1.2] tracking-[-0.02em] text-foreground">
-                          {leadProject.title}
-                        </h3>
-                      </div>
-                      <p className="mt-2.5 text-sm leading-[1.6] text-muted-foreground">
-                        {leadProject.description}
-                      </p>
-                      {leadProject.facts && leadProject.facts.length > 0 && (
-                        <ul className="mt-4 space-y-2 border-t border-border pt-4 text-xs leading-[1.58] text-muted-foreground">
-                          {leadProject.facts.map((fact) => (
-                            <li key={fact} className="flex gap-2.5">
-                              <span
-                                aria-hidden="true"
-                                className="mt-[0.52em] h-1 w-1 shrink-0 rounded-full bg-brand"
-                              />
-                              <span>{fact}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                    <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
-                      <ProjectStackRow stack={leadProject.stack} />
-                      <div className="flex items-center gap-4 text-xs">
-                        {leadProject.caseStudy && (
-                          <Link href={leadProject.caseStudy} className="pencil-link">
-                            Case study
-                          </Link>
-                        )}
-                        {leadProject.demo && (
-                          <a href={leadProject.demo} className="pencil-link">
-                            Live site
-                          </a>
-                        )}
-                        {leadProject.github && (
-                          <a href={leadProject.github} className="pencil-link">
-                            Code
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              )}
-
-              {/* Supporting Framed Project Plates (3-Column Row) */}
-              <div className="grid gap-5 md:grid-cols-3">
-                {supportingProjects.map((project) => (
-                  <article
-                    key={project.title}
-                    className="project-card-frame group flex flex-col overflow-hidden rounded-[16px] border border-border bg-secondary"
-                  >
-                    {project.image && (
-                      <ProjectScreenshotFrame
-                        src={project.image}
-                        alt={project.imageAlt ?? project.title}
-                        sizes="(min-width: 768px) 360px, 100vw"
-                        objectPosition="top"
-                        brightSurface
-                        variant="card"
-                        className="border-b border-border"
-                      />
-                    )}
-                    <div className="flex flex-1 flex-col justify-between p-5">
-                      <div>
-                        <h3 className="text-balance text-base font-bold leading-[1.3] tracking-[-0.015em] text-foreground">
-                          {project.title}
-                        </h3>
-                        <p className="mt-2 text-sm leading-[1.58] text-muted-foreground">
-                          {project.description}
-                        </p>
-                      </div>
-                      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3.5">
-                        <ProjectStackRow stack={project.stack} />
-                        <div className="flex items-center gap-4 text-xs">
-                          {project.demo && (
-                            <a href={project.demo} className="pencil-link">
-                              Live site
-                            </a>
-                          )}
-                          {project.github && (
-                            <a href={project.github} className="pencil-link">
-                              Code
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          )
-        })()}
+        <ProjectShowcase />
 
         {/* Chronological Editorial Timeline (No Cards: Linear/Stripe Spine Craft) */}
         <div id="about" className="mt-20 scroll-mt-20 border-t border-border pt-16">
