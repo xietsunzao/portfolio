@@ -102,7 +102,7 @@ export const projects: readonly Project[] = [
   {
     title: "DBSS - Digital Banking Support System",
     description:
-      "Internal system for Bank Indonesia that supports the implementation of the Digital Banking System.",
+      "Internal system for CIMB Niaga that supports the implementation of the Digital Banking System.",
     image: "/projects/project-2.png",
     stack: ["PHP", "CodeIgniter", "MySQL", "Bootstrap"],
   },

@@ -125,7 +125,7 @@ function resolveProjectFallback(q: string, isId: boolean): ComposerPromptAnswer 
     { rx: /\b(job[\s-]?match|jobs\.jefrimaruli|auto[\s-]?apply|outbox)\b/i, title: "Job Match" },
     { rx: /\b(muse(\s+studio)?|multi[\s-]?account|webview2|fingerprint|webrtc)\b/i, title: "Muse Studio" },
     { rx: /\b(simbg|pupr|building\s+permit|oss\s+licensing)\b/i, title: "SIMBG - Building Management System" },
-    { rx: /\b(dbss|bank\s+indonesia|digital\s+banking)\b/i, title: "DBSS - Digital Banking Support System" },
+    { rx: /\b(dbss|cimb(\s+niaga)?|digital\s+banking)\b/i, title: "DBSS - Digital Banking Support System" },
     { rx: /\b(ximpli[\s-]?me|docusaurus)\b/i, title: "Ximpli-Me" },
     { rx: /\b(mystarguard|starguard|security\s+guard)\b/i, title: "MyStarguard" },
     { rx: /\b(doorlock|rfid|smart\s+presence)\b/i, title: "Smart Presence Doorlock" },
