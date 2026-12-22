@@ -1085,7 +1085,10 @@ export function HomeExperience(): React.JSX.Element {
                 <p className="mt-4 text-sm leading-[1.6] text-muted-foreground">
                   <strong className="text-foreground">Drift.</strong> Desktop studio written in
                   Rust, Tauri 2, and Svelte 5 with a 7-tool MCP server. Adobe Stock approval rose
-                  from 65% to 87%.
+                  from 65% to 87%.{" "}
+                  <Link href="/projects/drift" className="pencil-link">
+                    Watch a run
+                  </Link>
                 </p>
               </div>
             )}
@@ -1574,6 +1577,11 @@ export function HomeExperience(): React.JSX.Element {
                     <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
                       <ProjectStackRow stack={leadProject.stack} />
                       <div className="flex items-center gap-4 text-xs">
+                        {leadProject.caseStudy && (
+                          <Link href={leadProject.caseStudy} className="pencil-link">
+                            Case study
+                          </Link>
+                        )}
                         {leadProject.demo && (
                           <a href={leadProject.demo} className="pencil-link">
                             Live site

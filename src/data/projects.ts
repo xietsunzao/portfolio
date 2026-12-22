@@ -28,6 +28,7 @@ export const projects: readonly Project[] = [
     description:
       "Personal desktop studio where AI agents draw vector art for Adobe Stock. A lead agent splits each picture among up to 3 painter agents, and every drawing passes a quality gate before upload.",
     image: "/projects/drift.png",
+    caseStudy: "/projects/drift",
     imageAlt: "Drift's Batches page, a grid of vector art batches drawn by the agents",
     stack: ["Rust", "Tauri 2", "Svelte 5", "TypeScript", "MCP", "Claude API"],
     facts: [
