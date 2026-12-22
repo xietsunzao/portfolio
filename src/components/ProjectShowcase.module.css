@@ -1,0 +1,189 @@
+.tabs {
+  position: relative;
+  display: flex;
+  gap: 28px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+.tab {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  color: oklch(var(--muted-foreground));
+  font-size: 15px;
+  font-weight: 600;
+}
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+.tab::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 4px;
+  height: 2px;
+  background: oklch(var(--brand));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 260ms var(--ease-out-strong);
+}
+.tab[aria-selected="true"] {
+  color: oklch(var(--foreground));
+}
+.tab[aria-selected="true"]::after {
+  transform: scaleX(1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tab:hover {
+    color: oklch(var(--foreground));
+  }
+}
+
+.track {
+  position: relative;
+  display: flex;
+  margin-top: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: 16px;
+  background: oklch(var(--secondary));
+}
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.slide {
+  display: grid;
+  flex: 0 0 100%;
+  grid-template-columns: minmax(0, 0.64fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+  min-height: 540px;
+  padding: 48px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.heading {
+  font-size: clamp(1.75rem, 2.6vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.line {
+  margin-top: 16px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.stack {
+  margin-top: 24px;
+}
+.action {
+  margin-top: 28px;
+}
+
+.shot {
+  width: 100%;
+  height: auto;
+  border: 1px solid oklch(var(--border));
+  border-radius: 12px;
+}
+/* The second screenshot looks out from behind the first, top right. */
+.pair {
+  display: grid;
+}
+.pair > .shot {
+  grid-area: 1 / 1;
+  width: 88%;
+}
+.pair > .shot:first-child {
+  justify-self: end;
+  margin-bottom: 56px;
+}
+.pair > .shot:last-child {
+  align-self: end;
+  margin-top: 56px;
+}
+
+/* The parts of a slide settle one after another once it holds the stage. */
+.copy > *,
+.single,
+.pair {
+  opacity: 0.25;
+}
+.copy > *,
+.slide .shot {
+  transform: translateY(16px);
+}
+.copy > *,
+.single,
+.pair,
+.slide .shot {
+  transition:
+    transform 520ms var(--ease-out-strong),
+    opacity 300ms ease;
+}
+.slide[data-active="true"] .copy > *,
+.slide[data-active="true"] .single,
+.slide[data-active="true"] .pair,
+.slide[data-active="true"] .shot {
+  opacity: 1;
+  transform: none;
+}
+.slide[data-active="true"] .copy > :nth-child(2) {
+  transition-delay: 45ms;
+}
+.slide[data-active="true"] .copy > :nth-child(n + 3) {
+  transition-delay: 90ms;
+}
+.slide[data-active="true"] .shot:last-child {
+  transition-delay: 70ms;
+}
+
+@media (max-width: 1023px) {
+  .slide {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: 28px;
+    min-height: 0;
+    padding: 32px;
+  }
+  .single,
+  .pair {
+    order: -1;
+  }
+}
+@media (max-width: 639px) {
+  .tabs {
+    gap: 22px;
+  }
+  .slide {
+    gap: 22px;
+    padding: 16px 16px 24px;
+  }
+  .shot {
+    border-radius: 8px;
+  }
+  .pair > .shot:first-child {
+    margin-bottom: 28px;
+  }
+  .pair > .shot:last-child {
+    margin-top: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy > *,
+  .single,
+  .pair,
+  .slide .shot,
+  .tab::after {
+    transition: none;
+  }
+}
