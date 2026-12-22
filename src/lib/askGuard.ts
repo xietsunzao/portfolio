@@ -1,5 +1,5 @@
 import crypto from "crypto"
-import { emailAddress, resumeUrl } from "@/data/portfolio"
+import { emailAddress, ossSnippets, resumeUrl } from "@/data/portfolio"
 
 export type AskFocus = "systems" | "oss" | "career"
 
@@ -150,12 +150,12 @@ export function buildScopeGuardAnswer(query: string, reason: "injection" | "off_
       bullets: id
         ? [
             "Tanyakan soal arsitektur telemetri ICU on-premises (Dalfin / Stenella).",
-            "Tanyakan soal 11 Go gRPC microservices, Rust tools, atau 7 merged PR open source.",
+            `Tanyakan soal 11 Go gRPC microservices, Rust tools, atau ${ossSnippets.length} merged PR open source.`,
             `Untuk diskusi langsung soal role atau kolaborasi, email ${emailAddress}.`,
           ]
         : [
             "Ask about the on-premises ICU telemetry pipeline (Dalfin / Stenella).",
-            "Ask about the 11 Go gRPC microservices, Rust tooling, or 7 merged open-source PRs.",
+            `Ask about the 11 Go gRPC microservices, Rust tooling, or ${ossSnippets.length} merged open-source PRs.`,
             `For direct role scope or hiring inquiries, email ${emailAddress}.`,
           ],
       ctaLabel: id ? "Lihat 11 proyek shipped" : "Explore 11 shipped projects",
@@ -194,12 +194,12 @@ export function buildScopeGuardAnswer(query: string, reason: "injection" | "off_
       : "This composer is strictly scoped to Jefri Maruli's verified engineering projects, architecture decisions, open-source work, and hiring FAQ.",
     bullets: id
       ? [
-          "Cakupannya meliputi Stenella/Dalfin ICU, Go gRPC microservices, Rust tools, SIMBG, dan 7 PR open source.",
+          `Cakupannya meliputi Stenella/Dalfin ICU, Go gRPC microservices, Rust tools, SIMBG, dan ${ossSnippets.length} PR open source.`,
           "Tidak melayani penulisan esai, coding umum, atau chat di luar profil engineering.",
           `Butuh detail tambahan? Hubungi langsung di ${emailAddress}.`,
         ]
       : [
-          "Covers Stenella/Dalfin ICU telemetry, Go gRPC microservices, Rust tooling, SIMBG, and 7 merged OSS PRs.",
+          `Covers Stenella/Dalfin ICU telemetry, Go gRPC microservices, Rust tooling, SIMBG, and ${ossSnippets.length} merged OSS PRs.`,
           "General chat, essays, and unrelated coding requests are intentionally blocked.",
           `Need something specific about hiring? Reach out at ${emailAddress}.`,
         ],

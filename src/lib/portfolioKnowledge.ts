@@ -6,6 +6,7 @@ import {
   githubUrl,
   linkedinUrl,
   openSourceItems,
+  ossRepoCount,
   resumeUrl,
 } from "@/data/portfolio"
 import { projects } from "@/data/projects"
@@ -57,7 +58,7 @@ function buildKnowledgeDigest(): string {
     "SHIPPED PROJECTS:",
     projectsText,
     "",
-    "MERGED OPEN-SOURCE PULL REQUESTS (7 total across 6 repos):",
+    `MERGED OPEN-SOURCE PULL REQUESTS (${openSourceItems.length} total across ${ossRepoCount} repos):`,
     ossText,
     "",
     "CORE STACK:",
