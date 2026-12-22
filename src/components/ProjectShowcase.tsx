@@ -65,10 +65,10 @@ const SLIDES: readonly Slide[] = [
     line: "It runs tool-calling sessions in local workspaces or on SSH workers, and streams terminal output and file diffs live.",
     shots: [
       {
-        src: "/projects/tukang.png",
-        width: 1024,
-        height: 543,
-        alt: "tukang session comparing benchmark results before and after a change",
+        src: "/projects/tukang-window.webp",
+        width: 1676,
+        height: 910,
+        alt: "tukang's window with a sample session: a diff, a passing test run and the context meter",
       },
     ],
   },

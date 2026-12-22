@@ -17,6 +17,7 @@ export const DATASET_UPDATED = "December 2026"
 export const ALLOWED_CTA_HREFS = new Set<string>([
   "/projects/dalfin-stenella",
   "/projects/drift",
+  "/projects/tukang",
   "/projects",
   "#systems",
   "#pipeline",
@@ -129,7 +130,7 @@ Return ONLY one valid JSON object with NO markdown fences and NO extra text outs
   "summary": "1-2 concise verified sentences (max 210 chars)",
   "bullets": ["2 to 3 concrete grounded proof points (max 150 chars each)"],
   "ctaLabel": "Short action label without arrows (max 32 chars)",
-  "ctaHref": "EXACT match from allowed list: /projects/dalfin-stenella, /projects/drift, /projects, #systems, #pipeline, #open-source, #projects, #about, #faq, mailto:${emailAddress}, ${cvHubUrl}, ${cvHubUrl}/ai, ${cvHubUrl}/go, ${resumeUrl}, ${githubUrl}, https://dev.latihcpns.web.id"
+  "ctaHref": "EXACT match from allowed list: /projects/dalfin-stenella, /projects/drift, /projects/tukang, /projects, #systems, #pipeline, #open-source, #projects, #about, #faq, mailto:${emailAddress}, ${cvHubUrl}, ${cvHubUrl}/ai, ${cvHubUrl}/go, ${resumeUrl}, ${githubUrl}, https://dev.latihcpns.web.id"
 }
 
 VERIFIED FACTS:

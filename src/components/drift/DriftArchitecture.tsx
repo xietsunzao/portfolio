@@ -1,46 +1,22 @@
 "use client"
 
-import { type ReactNode, useEffect, useId, useRef, useState } from "react"
+import { type ArchLink, type ArchPart, IsoArchitecture, Island, type PartDrawing } from "@/components/isometric/IsoArchitecture"
 import {
-  easeInOutCubic,
-  getIsoPalette,
   iso,
   IsoChipPins,
-  IsoDefs,
   IsoFaceText,
   IsoLayeredHub,
-  IsoPadTicks,
-  type IsoPalette,
-  IsoPingRing,
-  IsoPipe,
   IsoPrism,
-  IsoRoundedShadow,
   type IsoTone,
-  lerp,
   lerpHex,
-  measureIsoPath,
-  type Pt3,
   ptsStr,
-  sampleBurstPath,
-  setPipeDrawProgress,
-  updatePingRing,
 } from "@/components/isometric/isoPrimitives"
-import { useIsoAnimation } from "@/components/isometric/useIsoAnimation"
 import { PAINTERS, RUNS } from "./driftRuns"
 
 type PartId = "models" | "agents" | "server" | "window" | "forge" | "batch" | "adobe"
 
-interface Part {
-  id: PartId
-  title: string
-  where: string
-  detail: string
-  /** Floor area on the isometric grid: x0, y0, x1, y1. */
-  pad: readonly [number, number, number, number]
-}
-
 /** In reading order, from the model to the upload. */
-const PARTS: readonly Part[] = [
+const PARTS: readonly ArchPart<PartId>[] = [
   {
     id: "models",
     title: "Models",
@@ -98,16 +74,7 @@ const PARTS: readonly Part[] = [
   },
 ]
 
-interface Link {
-  from: PartId
-  to: PartId
-  pts: readonly Pt3[]
-  label: string
-  cycleSec: number
-  delaySec: number
-}
-
-const LINKS: readonly Link[] = [
+const LINKS: readonly ArchLink<PartId>[] = [
   {
     from: "models",
     to: "agents",
@@ -119,6 +86,7 @@ const LINKS: readonly Link[] = [
     label: "",
     cycleSec: 2.8,
     delaySec: 0.1,
+    outside: true,
   },
   {
     from: "agents",
@@ -176,12 +144,9 @@ const LINKS: readonly Link[] = [
     label: "CSV",
     cycleSec: 3.1,
     delaySec: 1.6,
+    outside: true,
   },
 ]
-
-const MEASURED = LINKS.map((link) => measureIsoPath(link.pts))
-
-const touches = (link: Link, id: PartId): boolean => link.from === id || link.to === id
 
 /** Walls for a block in one of Drift's agent colours. */
 const toneOf = (hex: string): IsoTone => ({
@@ -198,52 +163,7 @@ const CREW = [
   { name: "P3", color: PAINTERS[2].color, box: [-150, 22, -128, 50], height: 34 },
 ] as const
 
-interface BlockProps {
-  prefix: string
-  palette: IsoPalette
-}
-
-/** A pad with its name on the front wall, and whatever stands on it. */
-function Island({
-  prefix,
-  palette,
-  part,
-  label,
-  children,
-}: BlockProps & { part: Part; label: string; children: ReactNode }): React.JSX.Element {
-  const [x0, y0, x1, y1] = part.pad
-  return (
-    <>
-      <IsoPadTicks x0={x0} y0={y0} x1={x1} y1={y1} z1={18} stroke={palette.tickStroke} />
-      <IsoPrism
-        prefix={prefix}
-        x0={x0}
-        y0={y0}
-        x1={x1}
-        y1={y1}
-        z0={0}
-        z1={18}
-        tone={palette.pad}
-        stroke={palette.ink}
-        spec={palette.spec}
-      />
-      <g className="iso-sub iso-sub-1">
-        <g className="iso-part-1">{children}</g>
-      </g>
-      <IsoFaceText
-        x={(x0 + x1) / 2}
-        y={y1}
-        z={9}
-        plane="left"
-        text={label}
-        fill={palette.wallText}
-        fontSize={12.5}
-      />
-    </>
-  )
-}
-
-function PartBody({ part, prefix, palette, paused }: BlockProps & { part: Part; paused: boolean }): React.JSX.Element {
+function drawPart({ part, prefix, palette, paused }: PartDrawing<PartId>): React.JSX.Element {
   const block = { prefix, stroke: palette.ink, spec: palette.spec, topPatina: false } as const
   switch (part.id) {
     case "models":
@@ -331,158 +251,6 @@ function PartBody({ part, prefix, palette, paused }: BlockProps & { part: Part; 
   }
 }
 
-/** Blocks nearer the viewer are painted later. */
-const BACK_TO_FRONT = [...PARTS].sort((a, b) => a.pad[0] + a.pad[1] - b.pad[0] - b.pad[1])
-
 export function DriftArchitecture(): React.JSX.Element {
-  const uid = useId().replace(/:/g, "")
-  const [selected, setSelected] = useState<PartId>("server")
-  const [paused, setPaused] = useState(false)
-  const packetRefs = useRef<(SVGGElement | null)[]>([])
-  const pipeRefs = useRef<(SVGGElement | null)[]>([])
-  const pingRefs = useRef<(SVGPathElement | null)[]>([])
-  const pipes = useRef(LINKS.map(() => ({ current: 0, from: 0, to: 0, startMs: 0 })))
-
-  const { hostRef, isDark, reducedMotion, entered } = useIsoAnimation(
-    (time) => {
-      const now = performance.now()
-      LINKS.forEach((link, i) => {
-        const pipe = pipes.current[i]
-        pipe.current = reducedMotion
-          ? pipe.to
-          : lerp(pipe.from, pipe.to, easeInOutCubic((now - pipe.startMs) / 380))
-        setPipeDrawProgress(pipeRefs.current[i], MEASURED[i], pipe.current)
-
-        const packet = packetRefs.current[i]
-        const moving = entered && !reducedMotion && pipe.current > 0.96
-        const s = sampleBurstPath(MEASURED[i], time, 172, link.cycleSec, link.delaySec, 14, 0.58)
-        packet?.setAttribute("opacity", moving && s.traveling ? s.alpha.toFixed(3) : "0")
-        packet?.setAttribute("transform", `translate(${s.x.toFixed(2)} ${s.y.toFixed(2)})`)
-
-        const [x0, y0, x1, y1] = PARTS.find((p) => p.id === link.to)!.pad
-        const [cx, cy] = iso((x0 + x1) / 2, (y0 + y1) / 2, 2)
-        updatePingRing(pingRefs.current[i], cx, cy, moving ? s.arriveT : -1)
-      })
-    },
-    paused,
-    0.05,
-    selected,
-  )
-
-  // The server is the hub, so picking it shows every link. Any other part shows only its own.
-  useEffect(() => {
-    if (!entered) return
-    LINKS.forEach((link, i) => {
-      const pipe = pipes.current[i]
-      const to = selected === "server" || touches(link, selected) ? 1 : 0
-      if (pipe.to === to) return
-      Object.assign(pipe, { from: pipe.current, to, startMs: performance.now() + (to ? i * 70 : 0) })
-      // No frame follows this one under reduced motion.
-      if (reducedMotion) setPipeDrawProgress(pipeRefs.current[i], MEASURED[i], to)
-    })
-  }, [selected, entered, reducedMotion])
-
-  const palette = getIsoPalette(isDark)
-  const active = PARTS.find((p) => p.id === selected)!
-  const stateOf = (id: PartId): string => {
-    if (id === selected) return "iso-ent-active"
-    const near = LINKS.some((link) => touches(link, id) && touches(link, selected))
-    return selected === "server" || near ? "iso-ent-traversed" : "iso-ent-dim"
-  }
-
-  return (
-    <div ref={hostRef} className="rounded-[16px] border border-border bg-secondary p-4 sm:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Pick a part to see what it does.</p>
-        <button
-          type="button"
-          onClick={() => setPaused((p) => !p)}
-          className="btn-press min-h-9 rounded-full border border-border bg-background px-3.5 text-xs font-semibold text-foreground"
-        >
-          {paused ? "Play" : "Pause"}
-        </button>
-      </div>
-
-      <div className="mt-4 overflow-hidden rounded-[14px] border border-border bg-background">
-        {/* The buttons below are the keyboard and screen reader way in, so the drawing stays out of both. */}
-        <svg viewBox="-366 -206 664 430" className="iso-stage-mask block h-auto w-full select-none" aria-hidden="true">
-          <IsoDefs prefix={uid} palette={palette} />
-          <rect x="-1200" y="-700" width="2400" height="1400" fill={`url(#${uid}-grid)`} mask={`url(#${uid}-grid-mask)`} />
-          {PARTS.map(({ id, pad: [x0, y0, x1, y1] }) => (
-            <IsoRoundedShadow key={id} prefix={uid} palette={palette} x0={x0} y0={y0} x1={x1} y1={y1} />
-          ))}
-          {LINKS.map((link, i) => {
-            const [x0, y0, x1, y1] = PARTS.find((p) => p.id === link.to)!.pad
-            return (
-              <g key={`${link.from}-${link.to}`}>
-                <IsoPingRing ringRef={(el) => { pingRefs.current[i] = el }} x0={x0} y0={y0} x1={x1} y1={y1} stroke={palette.accent} />
-                <IsoPipe
-                  pipeRef={(el) => { pipeRefs.current[i] = el }}
-                  pts3D={link.pts}
-                  palette={palette}
-                  kind={link.from === "models" || link.to === "adobe" ? "gate" : "wire"}
-                  paused={paused}
-                  progressive
-                />
-              </g>
-            )
-          })}
-          {BACK_TO_FRONT.map((part) => (
-            <g key={part.id} className={`iso-ent ${stateOf(part.id)}`} onClick={() => setSelected(part.id)}>
-              <g className="iso-ent-body">
-                <g className={`iso-seq-${PARTS.indexOf(part)}`}>
-                  <PartBody part={part} prefix={uid} palette={palette} paused={paused} />
-                </g>
-              </g>
-            </g>
-          ))}
-          <g className="pointer-events-none">
-            {LINKS.map((link, i) => {
-              const width = link.label.length * 5.6 + 12
-              return (
-                <g key={`${link.from}-${link.to}`} ref={(el) => { packetRefs.current[i] = el }} opacity={0}>
-                  {link.label ? (
-                    <>
-                      <rect x={-width / 2} y={-8.5} width={width} height={17} rx={8.5} fill={palette.accentPill} stroke="#fff" strokeWidth={1.35} />
-                      <text fill="#fff" fontSize={8.2} fontWeight={700} textAnchor="middle" dominantBaseline="central" className="font-mono">
-                        {link.label}
-                      </text>
-                    </>
-                  ) : (
-                    <circle r={3.6} fill="#fff" stroke={palette.accentPill} strokeWidth={1.8} />
-                  )}
-                </g>
-              )
-            })}
-          </g>
-        </svg>
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label="Parts of Drift">
-        {PARTS.map(({ id, title }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={id === selected}
-            onClick={() => setSelected(id)}
-            className={`btn-press min-h-9 rounded-full border px-3.5 text-xs font-semibold ${
-              id === selected
-                ? "border-brand bg-background text-foreground"
-                : "border-border bg-background/60 text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {title}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-4 min-h-[9.5rem] rounded-[12px] border border-border bg-background px-4 py-3.5 sm:min-h-[7rem]" aria-live="polite">
-        <h3 className="flex flex-wrap items-baseline gap-x-2.5 text-sm font-bold text-foreground">
-          {active.title}
-          <span className="font-mono text-[11px] font-normal text-muted-foreground">{active.where}</span>
-        </h3>
-        <p className="mt-1.5 max-w-[72ch] text-sm leading-[1.6] text-muted-foreground">{active.detail}</p>
-      </div>
-    </div>
-  )
+  return <IsoArchitecture name="Drift" hub="server" parts={PARTS} links={LINKS} renderPart={drawPart} />
 }
