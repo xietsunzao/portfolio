@@ -7,7 +7,7 @@ import { DalfinStenellaArchitecture } from "@/components/DalfinStenellaArchitect
 import { DalfinStenellaBeforeAfter } from "@/components/DalfinStenellaBeforeAfter"
 import { DalfinStenellaTechStack } from "@/components/DalfinStenellaTechStack"
 import { ReadingPath } from "@/components/ReadingPath"
-import { resumeUrl } from "@/data/portfolio"
+import { allProjects, resumeUrl } from "@/data/portfolio"
 
 export const metadata: Metadata = {
   title: "Dalfin Intelligent ICU Care case study",
@@ -149,7 +149,7 @@ export default function DalfinStenellaCaseStudy(): React.JSX.Element {
 
             <div className="mt-8 space-y-2.5 border-t border-border pt-5 text-xs">
               <Link href="/projects" className="pencil-link block w-fit">
-                All 11 projects
+                All {allProjects.length} projects
               </Link>
               <a href={resumeUrl} className="block text-muted-foreground hover:text-foreground">
                 Download Resume (PDF) ↗
