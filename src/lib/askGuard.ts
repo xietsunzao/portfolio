@@ -88,6 +88,7 @@ const SHORT_DOMAIN_TOKENS = new Set([
   "simrs",
   "simbg",
   "dbss",
+  "cimb",
   "grpc",
   "jwt",
   "rbac",

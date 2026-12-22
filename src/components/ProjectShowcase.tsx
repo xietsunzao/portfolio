@@ -97,7 +97,7 @@ const SLIDES: readonly Slide[] = [
     project: pickProject("DBSS - Digital Banking Support System"),
     tab: "DBSS",
     heading: "Digital Banking Support System",
-    line: "Internal system for Bank Indonesia that supports the implementation of the Digital Banking System.",
+    line: "Internal system for CIMB Niaga that supports the implementation of the Digital Banking System.",
     shots: [{ src: "/projects/project-2.png", width: 1920, height: 922, alt: "DBSS sign-in page" }],
   },
   {
