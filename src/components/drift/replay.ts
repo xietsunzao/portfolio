@@ -20,8 +20,8 @@ export interface ReplayHooks {
   aim(x: number, y: number, ease: number, hand: number): void
   /** A hand starts sketching or colouring, or null when it has nothing left to draw. */
   work(what: Work | null, hand: number): void
-  /** A shape got its colour. */
-  drawn(hand: number): void
+  /** How far the replay is, 0 to 1. Every shape counts twice, for its outline and its colour. */
+  progress(done: number): void
 }
 
 interface Ghost {
@@ -55,12 +55,12 @@ async function wait(ms: number, run: Run): Promise<void> {
 }
 
 /** The painter that drew a shape, from the prefix Drift gives its ids, or 0 for the lead. */
-export function handOf(id: string): number {
+function handOf(id: string): number {
   return Number(/^p([123])-/.exec(id)?.[1] ?? 0)
 }
 
 /** The shapes that paint, in paint order. */
-export function shapesOf(root: Element): SVGGeometryElement[] {
+function shapesOf(root: Element): SVGGeometryElement[] {
   return [...root.querySelectorAll<SVGGeometryElement>(SHAPES)].filter((el) => !el.closest("defs, clipPath, mask"))
 }
 
@@ -129,7 +129,10 @@ function inside(el: SVGGeometryElement): DOMPoint {
 export async function replay(root: SVGSVGElement, run: Run, hooks: ReplayHooks): Promise<void> {
   const unit = root.viewBox.baseVal.width / BOARD_W
   const lanes = new Map<number, Shape[]>()
-  for (const el of shapesOf(root)) {
+  const shapes = shapesOf(root)
+  let steps = 0
+  const step = (): void => hooks.progress(++steps / (shapes.length * (hooks.still ? 1 : 2)))
+  for (const el of shapes) {
     el.style.opacity = "0"
     const hand = handOf(el.id)
     const shape: Shape = { el, toRoot: toRoot(el, root), hand, ghosts: [] }
@@ -156,15 +159,21 @@ export async function replay(root: SVGSVGElement, run: Run, hooks: ReplayHooks):
     const items: { s: Shape; len: number }[] = []
     for (const s of list) {
       const bb = s.el.getBBox()
-      if (Math.hypot(bb.width, bb.height) < unit * 4) continue
+      if (Math.hypot(bb.width, bb.height) < unit * 4) {
+        step()
+        continue
+      }
       s.ghosts = ghostsOf(s.el, unit * 1.25, hooks.ink(s.hand))
       const len = s.ghosts.reduce((sum, g) => sum + g.len, 0)
       if (len > 0) items.push({ s, len })
+      else step()
     }
     const weight = items.reduce((sum, it) => sum + Math.sqrt(it.len), 0) || 1
     for (const { s, len } of items) {
       const ms = Math.min(650, Math.max(60, (budget * Math.sqrt(len)) / weight))
       for (const g of s.ghosts) if (g.len > 0) await trace(s, g, (ms * g.len) / len)
+      if (run.stop) return
+      step()
     }
   }
 
@@ -179,7 +188,7 @@ export async function replay(root: SVGSVGElement, run: Run, hooks: ReplayHooks):
       s.el.style.transition = "opacity 0.26s ease-out"
       s.el.style.removeProperty("opacity")
       setTimeout(() => s.ghosts.forEach((g) => g.el.remove()), 260)
-      hooks.drawn(s.hand)
+      step()
       owed += budget / list.length
       if (owed >= 16) {
         await wait(owed, run)

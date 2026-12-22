@@ -3,7 +3,7 @@ import Link from "next/link"
 import { ClosingBanner } from "@/components/ClosingBanner"
 import { DriftArchitecture } from "@/components/drift/DriftArchitecture"
 import { DriftModels } from "@/components/drift/DriftModels"
-import { DriftReplay } from "@/components/drift/DriftReplay"
+import { DriftStudio } from "@/components/drift/DriftStudio"
 
 export const metadata: Metadata = {
   title: "Drift case study",
@@ -35,11 +35,14 @@ export default function DriftCaseStudy(): React.JSX.Element {
           <section id="run" className="mt-10 scroll-mt-24">
             <h2 className="section-heading">Watch the agents draw</h2>
             <p className={introClass}>
-              Three finished drawings, each made through a different agent CLI. This is the replay
-              from Drift&apos;s own canvas: every agent traces its shapes first, then colours them.
-              The replay runs at its own pace, much faster than the original run.
+              Drift&apos;s canvas page, rebuilt here with three real batches, each drawn through a
+              different agent CLI. One design plays back the way Drift replays it: every agent traces
+              its shapes first, then colours them. The log and the gate report come from the same run.
             </p>
-            <DriftReplay />
+            {/* Wider than the text column, since it is a whole desktop window. */}
+            <div className="relative left-1/2 w-[min(1440px,calc(100vw-2.5rem))] -translate-x-1/2">
+              <DriftStudio />
+            </div>
           </section>
         </div>
 
