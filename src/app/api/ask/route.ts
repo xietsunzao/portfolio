@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { emailAddress } from "@/data/portfolio"
+import { allProjects, emailAddress } from "@/data/portfolio"
 import {
   buildScopeGuardAnswer,
   checkAndConsumeRateLimit,
@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic"
 
 const DEFAULT_BASE_URL = "https://router.ariaseta.com/v1"
 const DEFAULT_MODEL = "deepseek-flash"
-const LLM_TIMEOUT_MS = 12_000
+const LLM_TIMEOUT_MS = 22_000
 
 function isAllowedOrigin(req: NextRequest): boolean {
   const origin = req.headers.get("origin")
@@ -229,7 +229,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
                 "The four quick command chips below the composer always respond instantly with zero limit.",
                 "You can also inspect the live ICU architecture, projects, and open-source PRs directly below.",
               ],
-          ctaLabel: id ? "Lihat 11 proyek shipped" : "Explore 11 shipped projects",
+          ctaLabel: id ? `Lihat ${allProjects.length} proyek shipped` : `Explore ${allProjects.length} shipped projects`,
           ctaHref: "/projects",
         },
       },

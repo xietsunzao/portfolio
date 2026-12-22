@@ -43,6 +43,7 @@ export interface FaqItem {
 
 export const githubUrl = "https://github.com/xietsunzao"
 export const linkedinUrl = "https://linkedin.com/in/jefri-maruli"
+export const cvHubUrl = "https://cv.jefrimaruli.dev"
 export const resumeUrl = "https://cv.jefrimaruli.dev/resume.pdf"
 export const emailAddress = "jefrimaruli@gmail.com"
 

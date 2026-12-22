@@ -26,14 +26,14 @@ export const projects: readonly Project[] = [
   {
     title: "Drift",
     description:
-      "Personal desktop studio where AI agents draw vector art for Adobe Stock. A lead agent splits each picture among up to 3 painter agents, and every drawing passes a quality gate before upload.",
+      "Personal desktop AI studio (also known as Drift Studio) where AI agents draw vector art for Adobe Stock. A lead agent splits each picture among up to 3 painter agents, and every drawing passes an automated quality gate before upload.",
     image: "/projects/drift.png",
     caseStudy: "/projects/drift",
     imageAlt: "Drift's Batches page, a grid of vector art batches drawn by the agents",
     stack: ["Rust", "Tauri 2", "Svelte 5", "TypeScript", "MCP", "Claude Code", "Codex CLI"],
     facts: [
-      "The agents draw through an MCP server written in Rust. Claude Code, Antigravity CLI and Codex CLI all connect to it.",
-      "A design that fails the quality gate stays out of the batch folder.",
+      "The agents draw through a 7-tool MCP server written in Rust; Claude Code, Antigravity CLI, and Codex CLI all connect to it.",
+      "A design that fails the quality gate stays out of the batch folder; Adobe Stock approval rose from 65% to 87% after batches moved to Drift.",
       "Enforces a 300-line per-file architecture cap in both cargo test and ESLint.",
     ],
   },
@@ -67,14 +67,14 @@ export const projects: readonly Project[] = [
   {
     title: "Job Match",
     description:
-      "Private remote-job ranking, application pipeline, and CV bullet auditor running on Cloudflare Workers and D1. Scores postings against real CV evidence, tracks stage transitions on a chronological timeline, and syncs status changes from Gmail.",
+      "Private remote-job ranking, email-synced application pipeline, auto-apply outbox, and CV bullet auditor running on Cloudflare Workers and D1. Scores postings against real CV evidence, tracks stage transitions on a chronological timeline, and screens email leads with Aria Router (DeepSeek Flash).",
     image: "/projects/job-match.png",
     imageAlt: "Job Match pipeline view showing ranked roles, stage workflow stepper, and chronological email activity timeline",
-    stack: ["TypeScript", "Cloudflare Workers", "D1 (SQLite)", "React 19", "Web Crypto API", "Apps Script"],
+    stack: ["TypeScript", "Cloudflare Workers", "D1 (SQLite)", "React 19", "Web Crypto API", "Apps Script", "DeepSeek Flash"],
     facts: [
       "Zero-framework pure TypeScript Worker (1 ms cold start) with PBKDF2-SHA256 login, rate-limited auth, and strict self-only CSP.",
-      "Aggregates remote engineering postings from Himalayas, Remote OK, Jobicy, Remotive, Hacker News, and direct Ashby/Greenhouse/Lever ATS boards.",
-      "Gmail bridge automatically advances applications to Applied, Interview, Offer, or Rejected and logs every transition to a D1 event timeline.",
+      "Aggregates 600+ remote engineering postings from 10 sources: Himalayas, Remote OK, Jobicy, Remotive, We Work Remotely, Working Nomads, Arbeitnow, Jobspresso, Hacker News, and direct Ashby/Greenhouse/Lever ATS boards.",
+      "Gmail Apps Script bridge syncs interview/offer/rejection replies every 5 minutes into a read-only D1 timeline and runs a daily-5 auto-apply workflow with live CV PDF availability checks and anti-LLM honeypot filtering.",
     ],
   },
   {

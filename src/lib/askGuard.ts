@@ -1,5 +1,5 @@
 import crypto from "crypto"
-import { emailAddress, ossSnippets, resumeUrl } from "@/data/portfolio"
+import { allProjects, emailAddress, ossSnippets, resumeUrl } from "@/data/portfolio"
 
 export type AskFocus = "systems" | "oss" | "career"
 
@@ -100,6 +100,32 @@ const SHORT_DOMAIN_TOKENS = new Set([
   "tech",
   "stack",
   "drift",
+  "cpns",
+  "latihcpns",
+  "muse",
+  "studio",
+  "job",
+  "jobs",
+  "match",
+  "tauri",
+  "axum",
+  "evals",
+  "agent",
+  "agents",
+  "llm",
+  "ai",
+  "voice",
+  "triage",
+  "ximpli",
+  "starguard",
+  "doorlock",
+  "cloudflare",
+  "worker",
+  "d1",
+  "r2",
+  "aws",
+  "projek",
+  "proyek",
   "redis",
   "email",
   "gaji",
@@ -158,7 +184,7 @@ export function buildScopeGuardAnswer(query: string, reason: "injection" | "off_
             `Ask about the 11 Go gRPC microservices, Rust tooling, or ${ossSnippets.length} merged open-source PRs.`,
             `For direct role scope or hiring inquiries, email ${emailAddress}.`,
           ],
-      ctaLabel: id ? "Lihat 11 proyek shipped" : "Explore 11 shipped projects",
+      ctaLabel: id ? `Lihat ${allProjects.length} proyek shipped` : `Explore ${allProjects.length} shipped projects`,
       ctaHref: "/projects",
     }
   }
