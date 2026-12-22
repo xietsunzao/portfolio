@@ -121,12 +121,12 @@ const panelId = (i: number): string => `project-panel-${i}`
 
 function ShotImage({ shot, className }: { shot: Shot; className: string }): React.JSX.Element {
   const { src, dark, alt, width, height } = shot
-  const common = { alt, width, height, quality: 90, sizes: "(min-width: 1024px) 680px, 92vw" }
-  if (!dark) return <Image {...common} src={src} className={className} />
+  const common = { width, height, quality: 90, sizes: "(min-width: 1024px) 680px, 92vw" }
+  if (!dark) return <Image {...common} alt={alt} src={src} className={className} />
   return (
     <>
-      <Image {...common} src={src} className={`${className} dark:hidden`} />
-      <Image {...common} src={dark} className={`${className} hidden dark:block`} />
+      <Image {...common} alt={alt} src={src} className={`${className} dark:hidden`} />
+      <Image {...common} alt={alt} src={dark} className={`${className} hidden dark:block`} />
     </>
   )
 }
