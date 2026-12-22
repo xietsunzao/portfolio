@@ -133,7 +133,7 @@ function resolveQuery(input: string, focus: FocusMode): ComposerPromptAnswer {
 
   if (isOss || (focus === "oss" && !isIcu && !isGoRust && !isSimrs)) {
     return {
-      title: "7 Merged Upstream Open-Source PRs",
+      title: `${ossSnippets.length} Merged Upstream Open-Source PRs`,
       badge: "NestJS · go-redis · Laravel Rust · nakama",
       summary:
         "Production bugs diagnosed in real systems and fixed upstream across core TypeScript, Go, and Rust libraries.",
