@@ -155,6 +155,13 @@ export const openSourceItems: readonly OpenSourceItem[] = [
     href: "https://github.com/nestjs/authentication/pull/189",
   },
   {
+    project: "NestJS HTTP Client",
+    context: "Official HTTP client module",
+    fix: "A request sent while the app was still starting could leave a class interceptor broken for every later request. The client now resolves its interceptors again once startup finishes.",
+    prNumber: "#90",
+    href: "https://github.com/nestjs/http-client/pull/90",
+  },
+  {
     project: "go-redis",
     context: "Official Go client (Sentinel)",
     fix: "Sentinel connections inherited OnConnect, causing SELECT or SCRIPT LOAD hooks to break master discovery. Added a dedicated SentinelOnConnect option.",
@@ -329,6 +336,27 @@ export const ossSnippets: readonly OssSnippet[] = [
       "+   await this.storage.magicLinks.saveMagicLink(record);",
       "+   throw error;",
       "+ }",
+    ],
+  },
+  {
+    id: "nestjs-http-client",
+    tab: "NestJS HTTP Client",
+    repo: "nestjs/http-client",
+    ecosystem: "NestJS",
+    language: "TypeScript",
+    context: "Request interceptors",
+    prNumber: "#90",
+    shortLabel: "Interceptors after startup",
+    filename: "nestjs/http-client · PR #90",
+    prUrl: "https://github.com/nestjs/http-client/pull/90",
+    summary:
+      "A request sent while the app was still starting could leave a class interceptor broken for every later request. The client now resolves its interceptors again once startup finishes.",
+    lines: [
+      "// lib/http-client.ts",
+      "export async function initHttpClient(client: HttpClient): Promise<void> {",
+      "+   client['interceptorFns'] = undefined;",
+      "  await client['resolveInterceptors']();",
+      "}",
     ],
   },
   {
