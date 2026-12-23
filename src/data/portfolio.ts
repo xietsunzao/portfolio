@@ -83,7 +83,7 @@ export const telemetryNodes: readonly TelemetryNode[] = [
     note: "retry with backoff, alarm deduplication",
     detail:
       "Accepts device payloads directly into NestJS with idempotent alarm deduplication and exponential backoff.",
-    metric: "Zero dropped alarms",
+    metric: "Repeat alarms stored once",
   },
   {
     id: "inbox",

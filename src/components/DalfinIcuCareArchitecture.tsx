@@ -47,7 +47,7 @@ const C4_INFO: Record<C4NodeId, { title: string; zone: string; summary: string }
     title: "Broker & transactional inbox",
     zone: "Hospital on-premises",
     summary:
-      "Queues incoming readings and claims rows with FOR UPDATE SKIP LOCKED so bursts never drop or duplicate clinical alarms.",
+      "Stores each reading before processing and claims rows with FOR UPDATE SKIP LOCKED. Failed rows are retried, and a repeated alarm is stored once.",
   },
   tsdb: {
     title: "TimescaleDB",
@@ -555,7 +555,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
 
       {/* Synced Module Readout & Clean Legend */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-border bg-background px-4 py-3.5">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 grow basis-60">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-foreground">{activeInfo.title}</span>
             <span className="font-mono text-[11px] text-brand-ink">{activeInfo.zone}</span>
