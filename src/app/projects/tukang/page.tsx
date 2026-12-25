@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ClosingBanner } from "@/components/ClosingBanner"
 import { TukangArchitecture } from "@/components/tukang/TukangArchitecture"
+import { TukangCinema } from "@/components/tukang/cinema/TukangCinema"
 import { TukangStudio } from "@/components/tukang/TukangStudio"
 
 export const metadata: Metadata = {
@@ -17,12 +18,12 @@ const MODES = [
   {
     name: "Manual",
     runs: "Reading and searching files",
-    asks: "Every command, file edit, web request and subagent",
+    asks: "Every command, file edit, web request, subagent and child session",
   },
   {
     name: "Auto",
-    runs: "Edits inside the project folder, most commands, web pages and subagents",
-    asks: "Commands such as rm -rf, git push --force or DROP TABLE, edits outside the folder, and new child sessions",
+    runs: "Edits inside the project folder, every edit on a server, most commands, web pages and subagents",
+    asks: "Commands such as rm -rf, git push --force or DROP TABLE, edits outside a local project's folder, and new child sessions",
   },
   {
     name: "Bypass",
@@ -49,7 +50,15 @@ export default function TukangCaseStudy(): React.JSX.Element {
             them in a local folder or on a server over SSH.
           </p>
 
-          <section id="run" className="mt-10 scroll-mt-24">
+          <section id="long-session" className="mt-10 scroll-mt-24">
+            <h2 className="section-heading">One long session</h2>
+            <p className={introClass}>
+              A stuck worker on a server, fixed over SSH, with the model&apos;s context window filling up beside it.
+            </p>
+            <TukangCinema />
+          </section>
+
+          <section id="run" className="mt-16 scroll-mt-24 border-t border-border pt-14 sm:mt-20 sm:pt-16">
             <h2 className="section-heading">Follow a session</h2>
             <p className={introClass}>
               Tukang&apos;s window, rebuilt here with sample sessions. Commands, diffs and the context
@@ -76,7 +85,8 @@ export default function TukangCaseStudy(): React.JSX.Element {
           <h2 className="section-heading">What needs a yes</h2>
           <p className={introClass}>
             A mode sets how much the agent may do alone. A yes can cover one call, the rest of the
-            conversation, or every later call of the same kind.
+            conversation, or every later call of the same kind. A command like rm -rf asks again each
+            time, whatever you said before.
           </p>
           <ul className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-secondary">
             {MODES.map(({ name, runs, asks }) => (
