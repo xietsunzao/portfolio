@@ -66,9 +66,9 @@ const SLIDES: readonly Slide[] = [
     shots: [
       {
         src: "/projects/tukang-window.webp",
-        width: 1676,
-        height: 912,
-        alt: "Tukang's window with a sample session: a diff, a passing test run and the context meter",
+        width: 1860,
+        height: 1143,
+        alt: "Tukang asks before it edits a file: the diff, the possible answers and the context meter, in a sample session",
       },
     ],
   },
