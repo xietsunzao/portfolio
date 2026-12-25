@@ -1,0 +1,48 @@
+.range {
+  accent-color: oklch(var(--brand));
+}
+.track {
+  display: flex;
+  align-items: center;
+}
+/* Chapter starts sit under the scrubber's track, inset by half the thumb so they line up with it. */
+.tick {
+  position: absolute;
+  left: calc(8px + (100% - 16px) * var(--at, 0));
+  bottom: -3px;
+  width: 1px;
+  height: 6px;
+  background: oklch(var(--muted-foreground));
+  pointer-events: none;
+}
+
+/* One subtitle line under the picture; its words come in from a blur, one after another. */
+.sub :global(span[data-w]) {
+  display: inline-block;
+  animation: word-in 420ms var(--ease-out-strong) both;
+  animation-delay: calc(var(--k) * 32ms);
+}
+@keyframes word-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(0.2em);
+  }
+}
+
+.more summary {
+  width: fit-content;
+  cursor: pointer;
+  color: oklch(var(--foreground));
+  font-weight: 600;
+}
+.more summary:focus-visible {
+  outline: 2px solid oklch(var(--ring));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sub :global(span[data-w]) {
+    animation: none;
+  }
+}
