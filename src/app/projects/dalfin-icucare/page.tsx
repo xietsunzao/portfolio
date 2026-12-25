@@ -27,11 +27,11 @@ const TOC_ITEMS = [
 const PILOT_FACTS = [
   {
     value: "1M+ readings",
-    note: "Logged in the first 2-bed hospital ICU pilot over 2 weeks",
+    note: "Logged in the first hospital ICU pilot",
   },
   {
-    value: "1,221 / 1,221",
-    note: "Hospital SIMRS uploads accepted during a 1-week on-site pilot",
+    value: "1,000+ uploads",
+    note: "Sent to one public hospital's SIMRS in its first pilot",
   },
   {
     value: "30-day offline",
@@ -193,7 +193,7 @@ export default function DalfinIcuCareCaseStudy(): React.JSX.Element {
                 dashboard live over WebSocket. Licensing is enforced through contract validation
                 against a cloud API, with a 30-day offline grace period so a hospital keeps running
                 through a network outage instead of losing monitoring. Its own scope
-                stops at the ICU device dashboard: it posts device results every 5 minutes per ICU
+                stops at the ICU device dashboard: it posts device results every few minutes per ICU
                 patient, plus HMAC-signed chart links, to the hospital&apos;s own SIMRS (Sistem
                 Informasi Manajemen Rumah Sakit), rather than syncing directly with a national
                 health platform.

@@ -232,12 +232,12 @@ function resolveQuery(input: string, focus: FocusMode): ComposerPromptAnswer {
   if ((isSimrs && !isIcu) || (focus === "career" && !isIcu && !isGoRust)) {
     return {
       title: "On-Premises Hospital Rollout & SIMRS",
-      badge: "ICU Care · 4 Hospitals",
+      badge: "ICU Care · Hospital pilots",
       summary:
         "Deploying and integrating on-premises ICU monitoring directly inside hospital LANs where patient data cannot leave the building.",
       bullets: [
-        "1,221 / 1,221 SIMRS uploads accepted in a 1-week public hospital pilot (vitals + HMAC-signed chart links every 5 minutes).",
-        "First 2-bed ICU pilot logged over 1 million device readings in 2 weeks using the Rust desktop installer.",
+        "More than 1,000 SIMRS uploads in the first public hospital pilot (vitals + HMAC-signed chart links every few minutes).",
+        "First ICU pilot logged over 1 million device readings using the Rust desktop installer.",
         "Cloud licensing with a 30-day offline grace period so network outages never interrupt patient monitoring.",
       ],
       ctaLabel: "Read full ICU case study",
@@ -251,7 +251,7 @@ function resolveQuery(input: string, focus: FocusMode): ComposerPromptAnswer {
       "Fault-tolerant webhook ingestion and per-bed WebSocket streaming designed for zero-downtime migration off a legacy telemetry service.",
     bullets: [
       "Transactional inbox in PostgreSQL claimed with FOR UPDATE SKIP LOCKED, retry backoff, and idempotent alarm deduplication.",
-      "Per-minute vitals written to TimescaleDB with an 85% automated test coverage gate enforced on every pull request.",
+      "Per-minute vitals written to TimescaleDB with a test coverage gate enforced on every pull request.",
       "Per-device Off, Shadow, and Primary cutover routing so hospitals migrate one ICU bed at a time without nurses losing the screen.",
     ],
     ctaLabel: "Try live Bed-4 switch below",
@@ -1003,7 +1003,7 @@ export function HomeExperience(): React.JSX.Element {
                   </div>
                   <div className="flex items-center gap-2.5">
                     <span className="text-brand-ink font-mono text-xs font-semibold tabular-nums">
-                      85% PR gate · 1M+ readings
+                      CI coverage gate · 1M+ readings
                     </span>
                     <button
                       type="button"
@@ -1190,7 +1190,7 @@ export function HomeExperience(): React.JSX.Element {
               <h2 className="section-heading">From bedside monitor to hospital record</h2>
               <p className="mt-3 text-base leading-[1.6] text-muted-foreground">
                 Three deterministic stages on hospital hardware: LAN ingest, row-level locking, and
-                signed 5-minute SIMRS delivery.
+                signed SIMRS delivery every few minutes.
               </p>
             </div>
             <Link
@@ -1214,23 +1214,23 @@ export function HomeExperience(): React.JSX.Element {
                 num: "01",
                 pill: "POST /webhooks/vitals",
                 metric: "1M+",
-                unit: "readings / 2 wks",
+                unit: "readings, first pilot",
                 title: "Receive bedside streams",
                 body: icuFacts[2],
               },
               {
                 num: "02",
                 pill: "FOR UPDATE SKIP LOCKED",
-                metric: "85%",
-                unit: "PR test gate",
+                metric: "CI gate",
+                unit: "on every PR",
                 title: "Claim without duplicates",
                 body: "Transactional inbox with exponential retry backoff and idempotent alarm deduplication into TimescaleDB.",
               },
               {
                 num: "03",
                 pill: "HMAC-signed SIMRS sync",
-                metric: "1,221 / 1,221",
-                unit: "accepted",
+                metric: "1,000+",
+                unit: "uploads, first pilot",
                 title: "Live dashboard & SIMRS",
                 body: icuFacts[1],
               },

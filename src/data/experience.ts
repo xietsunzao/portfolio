@@ -13,7 +13,7 @@ export const experience: readonly Role[] = [
     company: "Stenella Care",
     period: "Nov 2026 - Present",
     description:
-      "Built ICU flowsheet PDF exports for 4 hospitals in trial or onboarding, with the template chosen per hospital license. Integrated a public hospital's SIMRS on-site: MRN lookup, admission, and device results posted every 5 minutes per ICU patient, with 1,221 uploads in a 1-week pilot, all accepted. Built and maintain the Rust desktop installer and Linux CLI that deploy the platform on hospital servers; the first 2-bed ICU pilot logged over 1 million device readings in 2 weeks.",
+      "Built ICU flowsheet PDF exports for hospital pilots, with the template chosen per hospital license. Integrated a public hospital's SIMRS on-site: MRN lookup, admission, and device results posted every few minutes per ICU patient, with more than 1,000 uploads in the first pilot. Built and maintain the Rust desktop installer and Linux CLI that deploy the platform on hospital servers; the first ICU pilot logged over 1 million device readings.",
     stack: ["TypeScript", "NestJS", "Prisma", "PostgreSQL", "Rust", "Go", "Tauri", "RabbitMQ", "Docker Compose", "CI/CD"],
   },
   {
@@ -21,7 +21,7 @@ export const experience: readonly Role[] = [
     company: "Dalfin HealthCare",
     period: "Feb 2025 - Oct 2026",
     description:
-      "Built the medical device webhook receiver for ICU telemetry: a transactional inbox claimed with FOR UPDATE SKIP LOCKED, retry with backoff, and idempotent alarm deduplication, writing per-minute vitals into TimescaleDB. Built a WebSocket gateway for live vitals and alarms per bed, with per-device routing so hospitals move off the legacy telemetry service without downtime. Designed the OAuth 2.0 authorization service with JWKS key rotation, and RBAC that gates hospital access by contract and payment status.",
+      "Built the medical device webhook receiver for ICU telemetry: a transactional inbox claimed with FOR UPDATE SKIP LOCKED, retry with backoff, and idempotent alarm deduplication, writing per-minute vitals into TimescaleDB. Built a WebSocket gateway for live vitals and alarms per bed, with per-device routing so hospitals move off the legacy telemetry service without downtime. Designed the OAuth 2.0 authorization service with JWKS key rotation, and role-based access control.",
     stack: [
       "NestJS",
       "TypeScript",

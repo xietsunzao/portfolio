@@ -73,7 +73,7 @@ const STEPS: readonly ReadingStep[] = [
   {
     num: 7,
     title: "Hospital SIMRS",
-    note: "Posts device results every 5 minutes plus HMAC-signed chart links (1,221/1,221 accepted).",
+    note: "Posts device results every few minutes plus HMAC-signed chart links (more than 1,000 uploads in the first pilot).",
     focus: "simrs",
   },
 ]
@@ -495,7 +495,7 @@ export function ReadingPath(): React.JSX.Element {
                 <g className="iso-sub iso-sub-2">
                   <g className="iso-part-1">
                     <IsoPrism prefix={uid} x0={-152} y0={138} x1={-96} y1={184} z0={16} z1={38} r={6} tone={palette.hubCore} stroke={palette.ink} spec={palette.spec} highlight={0.5} topPatina={false} />
-                    <IsoFaceText x={-124} y={161} z={38.2} plane="top-y" text="HMAC 5m" fill={palette.coreText} fontSize={9.5} fontWeight={700} />
+                    <IsoFaceText x={-124} y={161} z={38.2} plane="top-y" text="HMAC" fill={palette.coreText} fontSize={9.5} fontWeight={700} />
                   </g>
                 </g>
                 <IsoFaceText x={-124} y={204} z={8} plane="left" text="Hospital SIMRS" fill={palette.wallText} fontSize={12} fontWeight={650} />

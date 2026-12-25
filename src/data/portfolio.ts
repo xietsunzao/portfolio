@@ -64,8 +64,8 @@ export const contractRole = experience.find((r) => r.company === "Not Boring Com
 
 export const icuFacts: readonly string[] = [
   "Built ICU flowsheet PDF exports with a server-drawn vitals graph, intake/output totals, labs and nurse signatures, with the template chosen per hospital license.",
-  "Integrated a public hospital's SIMRS on-site: device results and HMAC-signed chart links posted every 5 minutes per ICU patient, with 1,221 uploads in a 1-week pilot, all accepted.",
-  "Built and maintain the Rust desktop installer and Linux CLI that deploy the platform on hospital servers. The first 2-bed ICU pilot logged over 1 million device readings in 2 weeks.",
+  "Integrated a public hospital's SIMRS on-site: device results and HMAC-signed chart links posted every few minutes per ICU patient, with more than 1,000 uploads in the first pilot.",
+  "Built and maintain the Rust desktop installer and Linux CLI that deploy the platform on hospital servers. The first ICU pilot logged over 1 million device readings.",
 ]
 
 export const telemetryNodes: readonly TelemetryNode[] = [
@@ -75,7 +75,7 @@ export const telemetryNodes: readonly TelemetryNode[] = [
     note: "monitors, pumps",
     detail:
       "Streams bedside vitals and clinical alarms over the hospital LAN with zero cloud dependency.",
-    metric: "1M+ readings / 2-week pilot",
+    metric: "1M+ readings in the first pilot",
   },
   {
     id: "webhook",
@@ -91,15 +91,15 @@ export const telemetryNodes: readonly TelemetryNode[] = [
     note: "claimed with FOR UPDATE SKIP LOCKED",
     detail:
       "PostgreSQL row-level locking lets concurrent workers drain incoming readings safely without duplicate processing.",
-    metric: "85% PR test coverage gate",
+    metric: "Coverage gate on every PR",
   },
   {
     id: "tsdb",
     title: "TimescaleDB",
     note: "patient vitals per minute",
     detail:
-      "Stores continuous per-minute vitals history for ICU flowsheet PDF exports and on-site SIMRS sync every 5 minutes.",
-    metric: "1,221 / 1,221 SIMRS uploads",
+      "Stores continuous per-minute vitals history for ICU flowsheet PDF exports and on-site SIMRS sync every few minutes.",
+    metric: "1,000+ SIMRS uploads in the first pilot",
   },
   {
     id: "ws",
@@ -475,7 +475,7 @@ export const faqItems: readonly FaqItem[] = [
     id: "scale",
     category: "Backend",
     q: "What scale and reliability guarantees have you shipped in production?",
-    a: "Over 1 million ICU device readings logged in a 2-week 2-bed pilot, 1,221 of 1,221 SIMRS uploads accepted in a 1-week hospital pilot, an 85% PR test coverage gate, 11 real-time Go gRPC microservices, and 3 years on Indonesia's national SIMBG permit APIs.",
+    a: "Over 1 million ICU device readings logged in the first ICU pilot, more than 1,000 SIMRS uploads in the first hospital pilot, a test coverage gate on every pull request, 11 real-time Go gRPC microservices, and 3 years on Indonesia's national SIMBG permit APIs.",
   },
   {
     id: "oss-why",
