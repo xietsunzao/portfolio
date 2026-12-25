@@ -121,7 +121,7 @@ function resolveProjectFallback(q: string, isId: boolean): ComposerPromptAnswer 
   const matchers: ReadonlyArray<{ rx: RegExp; title: string }> = [
     { rx: /\b(drift(\s+studio)?|vector\s+art|adobe\s+stock|painter\s+agent)\b/i, title: "Drift" },
     { rx: /\b(cpns|latihcpns|skd|tryout|twk|tiu|tkp)\b/i, title: "CAT SKD CPNS" },
-    { rx: /\b(tukang|coding[\s-]?agent|ssh\s+worker|hoist)\b/i, title: "tukang" },
+    { rx: /\b(tukang|coding[\s-]?agent|ssh\s+worker|hoist)\b/i, title: "Tukang" },
     { rx: /\b(job[\s-]?match|jobs\.jefrimaruli|auto[\s-]?apply|outbox)\b/i, title: "Job Match" },
     { rx: /\b(muse(\s+studio)?|multi[\s-]?account|webview2|fingerprint|webrtc)\b/i, title: "Muse Studio" },
     { rx: /\b(simbg|pupr|building\s+permit|oss\s+licensing)\b/i, title: "SIMBG - Building Management System" },

@@ -5,9 +5,9 @@ import { TukangArchitecture } from "@/components/tukang/TukangArchitecture"
 import { TukangStudio } from "@/components/tukang/TukangStudio"
 
 export const metadata: Metadata = {
-  title: "tukang case study",
+  title: "Tukang case study",
   description:
-    "How tukang, a coding agent harness in Rust and Svelte, runs tool calls on a local folder or an SSH server, asks before risky ones and keeps long sessions inside the context window.",
+    "How Tukang, a coding agent harness in Rust and Svelte, runs tool calls on a local folder or an SSH server, asks before risky ones and keeps long sessions inside the context window.",
   alternates: { canonical: "/projects/tukang" },
 }
 
@@ -43,16 +43,16 @@ export default function TukangCaseStudy(): React.JSX.Element {
             <span aria-hidden="true">←</span>
             <span>All projects</span>
           </Link>
-          <h1 className="display-heading mt-5">tukang</h1>
+          <h1 className="display-heading mt-5">Tukang</h1>
           <p className="mt-4 max-w-[54ch] text-[clamp(1rem,1.4vw,1.15rem)] leading-[1.6] text-muted-foreground">
-            A personal desktop harness for coding agents. The model asks for tools, and tukang runs
+            A personal desktop harness for coding agents. The model asks for tools, and Tukang runs
             them in a local folder or on a server over SSH.
           </p>
 
           <section id="run" className="mt-10 scroll-mt-24">
             <h2 className="section-heading">Follow a session</h2>
             <p className={introClass}>
-              tukang&apos;s window, rebuilt here with sample sessions. Commands, diffs and the context
+              Tukang&apos;s window, rebuilt here with sample sessions. Commands, diffs and the context
               meter fill in as the agent works. Two of the sessions stop to ask you something, and go on by
               themselves after a few seconds if you leave them.
             </p>
