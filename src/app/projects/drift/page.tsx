@@ -3,6 +3,7 @@ import Link from "next/link"
 import { ClosingBanner } from "@/components/ClosingBanner"
 import { DriftArchitecture } from "@/components/drift/DriftArchitecture"
 import { DriftModels } from "@/components/drift/DriftModels"
+import { DriftStages } from "@/components/drift/DriftStages"
 import { DriftStudio } from "@/components/drift/DriftStudio"
 
 export const metadata: Metadata = {
@@ -45,6 +46,15 @@ export default function DriftCaseStudy(): React.JSX.Element {
             </div>
           </section>
         </div>
+
+        <section id="stages" className="scroll-mt-24 border-t border-border pt-14 sm:pt-16">
+          <h2 className="section-heading">One picture, four stages</h2>
+          <p className={introClass}>
+            Design 3 of batch 313: a neon rooster seen only as a reflection in a rain puddle. Every
+            frame below is a file from that run, and every number comes from its gate reports.
+          </p>
+          <DriftStages />
+        </section>
 
         <section id="architecture" className="scroll-mt-24 border-t border-border pt-14 sm:pt-16">
           <h2 className="section-heading">Architecture</h2>
