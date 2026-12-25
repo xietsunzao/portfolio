@@ -6,13 +6,42 @@ import styles from "./drift.module.css"
 function sentence(run: DriftRun, [hand, what, detail]: LogLine, name: string): string {
   if (what.startsWith("round")) return `Round ${what.slice(6)} saved, gate ${detail}.`
   const who = hand === 0 ? run.lead.name : PAINTERS[hand - 1]?.name
-  if (what === "sets up") return `${who} sets up the artboard for ${name}.`
-  return `${who} ${what} ${detail} ${detail === 1 ? "shape" : "shapes"}.`
+  switch (what) {
+    case "sets up":
+      return `${who} sets up the artboard for ${name}.`
+    case "thought":
+      return `${who} thought · ${detail.toLocaleString("en")} words`
+    case "looks":
+      return `${who} looks at the drawing.`
+    case "looks up":
+      return `${who} looks up ${detail}.`
+    case "lists":
+      return `${who} lists the shapes.`
+    case "writes metadata":
+      return `${who} writes the metadata.`
+    case "done":
+      return `${who} is done.`
+    default:
+      return `${who} ${what} ${detail} ${detail === 1 ? "shape" : "shapes"}.`
+  }
 }
 
-function lineMood([, what, detail]: LogLine): Mood {
+const MOODS: Readonly<Record<string, Mood>> = {
+  "sets up": "got",
+  thought: "think",
+  looks: "look",
+  "looks up": "read",
+  lists: "read",
+  "writes metadata": "read",
+  changes: "adjust",
+  removes: "adjust",
+  done: "done",
+}
+
+/** The face an Activity line shows, mapped as Drift maps tool calls (studio/src/canvas/miens.ts lineMood). */
+export function lineMood([, what, detail]: LogLine): Mood {
   if (what.startsWith("round")) return detail === "pass" ? "done" : "worry"
-  return "sketching"
+  return MOODS[what] ?? "sketch"
 }
 
 interface ActivityPanelProps {

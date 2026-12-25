@@ -7,7 +7,7 @@ import { type Design, type DriftRun, PAINTERS, RUNS } from "./driftRuns"
 import styles from "./drift.module.css"
 import { parseDrawing, replay, type Run } from "./replay"
 import { BarActions, BarViews, TitleBar, ToolRail } from "./StudioChrome"
-import { ActivityPanel, GatePanel } from "./StudioPanels"
+import { ActivityPanel, GatePanel, lineMood } from "./StudioPanels"
 
 type Phase = "loading" | "drawing" | "done" | "failed"
 
@@ -26,6 +26,24 @@ interface View {
 /** The lead, then the three painters. */
 const HANDS = [0, 1, 2, 3] as const
 const allHands = (mood: Mood): readonly Mood[] => HANDS.map(() => mood)
+
+/** How many of the latest Activity lines can still show on a cursor's face. */
+const RECENT = 6
+
+/**
+ * A hand's face while drawing: a recent Activity line of its own (thinking, looking, reading) wins over the replay's
+ * sketching or colouring, as Drift's faces flash a tool's mood over the work the tag names.
+ */
+function faceOf(log: Design["log"], shown: number, hand: number, work: Mood): Mood {
+  if (work === "done") return work
+  for (let i = shown - 1; i >= Math.max(0, shown - RECENT); i--) {
+    const line = log[i]
+    if (line?.[0] !== hand) continue
+    const mood = lineMood(line)
+    return mood === "sketch" ? work : mood
+  }
+  return work
+}
 
 /** Boards are 480 wide on Drift's canvas and sit in two columns. */
 const BOARD = { w: 480, h: 320, stepX: 575, stepY: 429 } as const
@@ -85,7 +103,7 @@ export function DriftStudio(): React.JSX.Element {
   const [take, setTake] = useState({ n: 0, still: false })
   const [phase, setPhase] = useState<Phase>("loading")
   const [progress, setProgress] = useState(0)
-  const [moods, setMoods] = useState(allHands("sketching"))
+  const [moods, setMoods] = useState(allHands("sketch"))
   const [playing, setPlaying] = useState(true)
   const [seen, setSeen] = useState(false)
   const [visible, setVisible] = useState(false)
@@ -149,7 +167,7 @@ export function DriftStudio(): React.JSX.Element {
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       if (take.still || (reduced && take.n === 0)) return finish()
 
-      setMoods(allHands("sketching"))
+      setMoods(allHands("sketch"))
       setProgress(0)
       setPhase("drawing")
       setLook(drawnIndex)
@@ -162,7 +180,10 @@ export function DriftStudio(): React.JSX.Element {
         aim: (x, y, ease, hand) => {
           goals[hand] = { x: (x / width) * 100, y: (y / height) * 100, ease }
         },
-        work: (what, hand) => setMoods((all) => all.map((m, i) => (i === hand ? (what ?? "done") : m))),
+        work: (what, hand) => {
+          const mood = what === "sketching" ? "sketch" : what === "colouring" ? "colour" : "done"
+          setMoods((all) => all.map((m, i) => (i === hand ? mood : m)))
+        },
         progress: setProgress,
       })
       stopGlide()
@@ -202,6 +223,8 @@ export function DriftStudio(): React.JSX.Element {
   const busy = phase === "drawing" || phase === "loading"
   const isDone = (d: Design): boolean => d !== drawn || phase === "done"
   const agents = [run.lead, ...PAINTERS]
+  const shown = Math.ceil(drawn.log.length * progress)
+  const faces = isDone(drawn) ? allHands("done") : moods.map((m, h) => faceOf(drawn.log, shown, h, m))
   const statusOf = (d: Design): string => {
     if (isDone(d)) return `In batch ${run.batch}`
     if (phase === "failed") return "Could not load"
@@ -256,7 +279,7 @@ export function DriftStudio(): React.JSX.Element {
             run={run}
             design={picked}
             progress={isDone(picked) ? 1 : progress}
-            moods={isDone(picked) ? allHands("done") : moods}
+            moods={picked === drawn ? faces : allHands("done")}
             onPick={(d) => {
               setPicked(d)
               setLook(run.designs.indexOf(d))
@@ -305,7 +328,7 @@ export function DriftStudio(): React.JSX.Element {
                             }}
                             name={agent.name}
                             color={agent.color}
-                            mood={moods[h]}
+                            mood={faces[h]}
                           />
                         ))}
                       </div>

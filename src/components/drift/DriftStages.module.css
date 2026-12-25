@@ -1,0 +1,54 @@
+/* Polishing takes round 3 apart: each component on its own sheet, opened side-on like a hanging layered sculpture. */
+.frame {
+  perspective: 1800px;
+  container-type: inline-size;
+}
+.rig {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition:
+    transform 700ms var(--ease-out-strong),
+    opacity 300ms var(--ease-out-strong);
+  /* About 42px on a desktop frame; scales with the frame so phones keep the stack inside the screen. */
+  --gap: 6cqw;
+}
+.slice {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(0);
+  transition:
+    transform 700ms var(--ease-out-strong),
+    filter 300ms var(--ease-out-strong);
+  transition-delay: calc(var(--i) * 25ms);
+}
+.slice img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.figure[data-stage="polish"]:is(:hover, :has(:focus-visible), [data-open="true"]) .frame {
+  overflow: visible;
+  border-color: transparent;
+  background: transparent;
+}
+.figure[data-stage="polish"]:is(:hover, :has(:focus-visible), [data-open="true"]) .rig {
+  transform: rotateY(-52deg) rotateX(6deg) scale(0.72) translateZ(calc(var(--count) * var(--gap) * -0.5));
+}
+.figure[data-stage="polish"]:is(:hover, :has(:focus-visible), [data-open="true"]) .slice {
+  transform: translateZ(calc(var(--i) * var(--gap)));
+}
+.figure[data-stage="polish"]:is(:hover, :has(:focus-visible), [data-open="true"]) .slice:not(:first-child) {
+  filter: drop-shadow(-12px 8px 10px rgb(0 0 0 / 0.35));
+}
+.figure[data-stage="polish"]:is(:hover, :has(:focus-visible), [data-open="true"]) .slice[data-lift="true"] {
+  transform: translateZ(calc(var(--i) * var(--gap) + 8cqw));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rig,
+  .slice {
+    transition: none;
+  }
+}
