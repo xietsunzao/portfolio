@@ -27,7 +27,7 @@
   --accent: #e5895c;
   --pass: #74d08f;
   --warn: #e9b65a;
-  container-type: inline-size;
+  container: drift / inline-size;
   overflow: hidden;
   border: 1px solid var(--rule);
   border-radius: 10px;
@@ -570,6 +570,77 @@
   stroke-width: 1.35;
   stroke-linecap: round;
   stroke-linejoin: round;
+  overflow: visible;
+}
+.face .dot {
+  stroke-width: 1.95;
+}
+.face g {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* Motion from Drift's faces.css: brows wave while thinking, the head keeps a rhythm while sketching or colouring. */
+.face[data-mood="think"] .br {
+  animation: wave 1.3s ease-in-out infinite;
+}
+.cursor .face[data-mood="sketch"] .head {
+  animation: sketch-rhythm 850ms ease-in-out infinite;
+}
+.cursor .face[data-mood="colour"] .head {
+  animation: colour-rhythm 960ms ease-in-out infinite;
+}
+.cursor .face:is([data-mood="idle"], [data-mood="read"], [data-mood="adjust"], [data-mood="worry"]) .ey {
+  animation: blink 3.8s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+}
+.cursor .face[data-mood="look"] .ey {
+  animation: widen 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.log li:last-child .chip {
+  animation: pop 300ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+.log li:not(:last-child) .face g {
+  animation: none;
+}
+@keyframes wave {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(-0.8px) rotate(-6deg);
+  }
+  70% {
+    transform: translateY(-0.5px) rotate(6deg);
+  }
+}
+@keyframes sketch-rhythm {
+  50% {
+    transform: translateY(0.7px) rotate(-3.5deg);
+  }
+}
+@keyframes colour-rhythm {
+  50% {
+    transform: translate(0.5px, -0.4px) rotate(4deg);
+  }
+}
+@keyframes blink {
+  96% {
+    transform: none;
+  }
+  98% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes widen {
+  35% {
+    transform: scale(1.26);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.76);
+    opacity: 0.4;
+  }
 }
 .chip {
   display: grid;
@@ -665,7 +736,7 @@
 }
 
 /* Below Drift's own two-panel width the inspector goes under the canvas, then the activity panel does too. */
-@container (max-width: 1040px) {
+@container drift (max-width: 1040px) {
   .app {
     grid-template: "bar bar bar" 44px "rail left canvas" 600px "right right right" auto / 44px 250px minmax(0, 1fr);
   }
@@ -688,7 +759,7 @@
     display: none;
   }
 }
-@container (max-width: 720px) {
+@container drift (max-width: 720px) {
   .app {
     grid-template: "bar" 44px "canvas" 460px "left" 580px "right" auto / minmax(0, 1fr);
   }
@@ -716,5 +787,9 @@
   .world,
   .cursors {
     transition: none;
+  }
+  .face g,
+  .chip {
+    animation: none !important;
   }
 }
