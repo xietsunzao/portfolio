@@ -1,12 +1,12 @@
 "use client"
 
-import { ArrowUp, Folder, PanelLeft, Plus, Server, Shield, ShieldAlert, ShieldCheck, Square } from "lucide-react"
+import { ArrowUp, Folder, GitBranch, Lock, PanelLeft, Plus, Server, Shield, ShieldAlert, Square } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { type Mode, type Session, SESSIONS, WORKSPACES, workspaceOf } from "./sessions"
 import { DEFAULT_LOOK, type Effort, EFFORTS, type Look, type Model, MODELS, MODES, styleOf } from "./settings"
 import { AnswerActions, ApprovalCard, FileChanges, StepList } from "./TukangChat"
-import { Menu, MenuOption } from "./TukangMenu"
+import { Logo, Menu, MenuOption } from "./TukangMenu"
 import { TukangOverview } from "./TukangOverview"
 import { TukangSettings } from "./TukangSettings"
 import { TukangSidebar } from "./TukangSidebar"
@@ -14,18 +14,9 @@ import { type Answer, editsAt, timelineOf, typedAt, usageAt } from "./timeline"
 import styles from "./tukang.module.css"
 
 const STARTERS = ["webhook", "disk", "index"] as const
-const MODE_ICONS: Record<Mode, typeof Shield> = { Manual: Shield, Auto: ShieldCheck, Bypass: ShieldAlert }
+const MODE_ICONS: Record<Mode, typeof Shield> = { Manual: Lock, Auto: Shield, Bypass: ShieldAlert }
 /** About 25 updates a second, plenty for typed text. */
 const TICK_MS = 40
-
-function Logo(): React.JSX.Element {
-  return (
-    <svg viewBox="0 0 256 256" width="14" height="14" aria-hidden="true">
-      <path fill="var(--amber)" d="M 24 34 H 72 L 102 64 L 72 94 H 24 L 54 64 Z" />
-      <path fill="currentColor" d="M 104 34 H 230 V 94 H 172 V 222 H 104 V 94 L 134 64 Z" />
-    </svg>
-  )
-}
 
 export function TukangStudio(): React.JSX.Element {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -35,6 +26,7 @@ export function TukangStudio(): React.JSX.Element {
 
   const [session, setSession] = useState<Session | null>(SESSIONS[0])
   const [answer, setAnswer] = useState<Answer | null>(null)
+  const [note, setNote] = useState("")
   const [t, setT] = useState(0)
   const [playing, setPlaying] = useState(true)
   const [visible, setVisible] = useState(false)
@@ -108,9 +100,10 @@ export function TukangStudio(): React.JSX.Element {
     if (chat && followRef.current) chat.scrollTop = chat.scrollHeight
   }, [t, session])
 
-  const decide = (next: Answer): void => {
+  const decide = (next: Answer, said: string): void => {
     if (!timeline?.ask) return
     setAnswer(next)
+    setNote(said)
     setHeld(false)
     setT(timeline.ask.end)
     followRef.current = true
@@ -221,12 +214,19 @@ export function TukangStudio(): React.JSX.Element {
               {session && timeline ? (
                 <div className={styles.column}>
                   {sent && <p className={styles.userMessage}>{session.prompt}</p>}
-                  <StepList timeline={timeline} t={t} answer={answer} workspace={place} verbose={look.verbose} />
+                  <StepList
+                    timeline={timeline}
+                    t={t}
+                    answer={answer}
+                    note={note}
+                    workspace={place}
+                    verbose={look.verbose}
+                    onReview={() => setReview(true)}
+                  />
                   {asking && timeline.ask?.part.kind === "ask" && (
                     <ApprovalCard
                       key={session.id}
                       ask={timeline.ask.part}
-                      workspace={place}
                       onTouch={() => setHeld(true)}
                       onAnswer={decide}
                     />
@@ -252,16 +252,23 @@ export function TukangStudio(): React.JSX.Element {
 
             <div className={styles.composer}>
               <div>
-                <div className={styles.composerPlace}>
-                  <span>
-                    <Server size={13} aria-hidden="true" />
-                    {place.host ?? "This Computer"}
-                  </span>
-                  <span>
-                    <Folder size={13} aria-hidden="true" />
-                    {place.name}
-                  </span>
-                </div>
+                {/* tukang shows where it will work only until the chat starts. */}
+                {!sent && (
+                  <div className={styles.composerPlace}>
+                    <span>
+                      <Server size={13} aria-hidden="true" />
+                      {place.host ?? "This Computer"}
+                    </span>
+                    <span>
+                      <Folder size={13} aria-hidden="true" />
+                      {place.name}
+                    </span>
+                    <span>
+                      <GitBranch size={13} aria-hidden="true" />
+                      main
+                    </span>
+                  </div>
+                )}
                 <p className={styles.draft} data-empty={!session || sent}>
                   {session && !sent ? (
                     <>
@@ -316,13 +323,6 @@ export function TukangStudio(): React.JSX.Element {
                     <span className={styles.cut}>{model.name}</span>
                     <span className={styles.effort}>{effort}</span>
                   </Menu>
-                  <span className={styles.ring} role="img" aria-label={`${full}% of the context window used`}>
-                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" strokeWidth="2.5">
-                      <circle cx="8" cy="8" r="6" stroke="var(--border-strong)" />
-                      <circle cx="8" cy="8" r="6" stroke="currentColor" pathLength="100" strokeDasharray={`${full} 100`} />
-                    </svg>
-                    {full}%
-                  </span>
                   <Menu
                     up
                     label={`Execution mode: ${mode}`}
@@ -355,6 +355,15 @@ export function TukangStudio(): React.JSX.Element {
                     <ModeIcon size={12} aria-hidden="true" />
                     {mode}
                   </Menu>
+                  {sent && (
+                    <span className={styles.ring} role="img" aria-label={`${full}% of the context window used`}>
+                      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" strokeWidth="2.5">
+                        <circle cx="8" cy="8" r="6" stroke="var(--border-strong)" />
+                        <circle cx="8" cy="8" r="6" stroke="currentColor" pathLength="100" strokeDasharray={`${full} 100`} />
+                      </svg>
+                      {full}%
+                    </span>
+                  )}
                   <span className={styles.send} aria-hidden="true" data-stop={sent && running}>
                     {sent && running ? <Square size={11} fill="currentColor" /> : <ArrowUp size={15} />}
                   </span>
@@ -370,7 +379,6 @@ export function TukangStudio(): React.JSX.Element {
             steps={timeline?.steps ?? []}
             t={t}
             edits={edits}
-            host={place.host}
             reviewing={review}
             onReview={setReview}
           />

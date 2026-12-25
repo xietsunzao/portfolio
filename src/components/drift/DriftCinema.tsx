@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { More, Transport } from "../cinema/Transport"
 import { mountCinema, type CinemaData } from "./cinema/engine"
 import { CHAPTERS, HANDS, REFERENCES } from "./cinema/script"
 import styles from "./DriftCinema.module.css"
@@ -90,7 +91,6 @@ export function DriftCinema(): React.JSX.Element {
         gate: q("[data-gate]"),
         play: q("[data-play]"),
         range: q("[data-range]"),
-        out: q("[data-out]"),
       },
       data,
       {
@@ -151,47 +151,14 @@ export function DriftCinema(): React.JSX.Element {
             <img src={POSTER} alt="" className="absolute inset-0 h-full w-full object-cover" decoding="async" />
           )}
         </div>
-        <p data-sub className={`mt-4 min-h-[3.2em] text-base leading-[1.6] sm:min-h-[1.6em] ${styles.sub}`} />
-        <div className="mt-3 flex items-center gap-3 text-sm text-muted-foreground">
-          <button
-            type="button"
-            data-play
-            disabled={!ready}
-            className="btn-press min-h-10 min-w-[88px] rounded-full border border-border px-4 font-semibold text-foreground transition-colors duration-150 hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
-          >
-            Play
-          </button>
-          <div className={`relative min-w-0 flex-1 ${styles.track}`}>
-            <input
-              type="range"
-              min={0}
-              max={1000}
-              defaultValue={0}
-              disabled={!ready}
-              aria-label="Playback position"
-              data-range
-              className={`w-full ${styles.range}`}
-            />
-            {CHAPTERS.slice(1).map((c) => (
-              <i key={c} data-tick className={styles.tick} aria-hidden="true" />
-            ))}
-          </div>
-          <span data-chapter aria-live="polite" className="min-w-[9ch] text-foreground">
-            {CHAPTERS[0]}
-          </span>
-          <output data-out className="min-w-[5ch] text-right font-mono text-xs tabular-nums">
-            0.0s
-          </output>
-        </div>
+        <Transport chapters={CHAPTERS} ready={ready} />
         <figcaption className="mt-4 max-w-[62ch] text-sm leading-[1.55] text-muted-foreground">
           The timing is compressed, the order is not. Bench chatter and the benched painters&apos; reactions are
           staged; every other line, box and gate result comes from the run.
-          <details className={`mt-3 ${styles.more}`}>
-            <summary>Transcript</summary>
+          <More title="Transcript">
             <ol data-log className={`mt-3 grid gap-3 ${styles.log}`} />
-          </details>
-          <details className={`mt-2 ${styles.more}`}>
-            <summary>Sources</summary>
+          </More>
+          <More title="Sources">
             <p className="mt-2">
               Reference photos from Wikimedia Commons:{" "}
               {REFERENCES.map((r, k) => (
@@ -203,7 +170,7 @@ export function DriftCinema(): React.JSX.Element {
                 </span>
               ))}
             </p>
-          </details>
+          </More>
         </figcaption>
       </figure>
     </div>

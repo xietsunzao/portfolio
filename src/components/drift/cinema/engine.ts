@@ -1,5 +1,7 @@
 // The playback engine. It runs one scrubbable clock and writes transforms straight to the DOM each frame, as Drift
 // Studio's canvas does, since a React render per frame for 250 shapes and four cursors would drop frames.
+import { clamp, DRIFT, escapeHtml as escape, expo, mix, smooth, spring, WHIP, WHIP_FOR, whipBlur } from "../../cinema/motion"
+import { mountPlayer } from "../../cinema/player"
 import {
   BENCH,
   BRIEFS,
@@ -62,7 +64,6 @@ export interface CinemaParts {
   readonly gate: HTMLElement
   readonly play: HTMLButtonElement
   readonly range: HTMLInputElement
-  readonly out: HTMLOutputElement
 }
 
 /** Class names from the component's CSS module, for the markup the engine writes itself. */
@@ -210,13 +211,6 @@ const HEAR = 0.9
 const BEAT = 0.8
 const CALL_GAP = 1.2
 const BRIEF = BENCH.length * BEAT + 1.0 + 3 * CALL_GAP + 0.8
-// Camera stiffness: a drift between shots, a whip on a speaker change (settles in about 0.3 s).
-const DRIFT = 3.4
-const WHIP = 16
-const WHIP_FOR = 0.35
-// Motion blur grows with camera speed during a whip, in px of blur per px/s, up to BLUR_MAX.
-const BLUR_PER = 1 / 900
-const BLUR_MAX = 2
 const SUB_HOLD = 4
 // Review: each flagged part gets a shot of the box, then a cut to the bench where its painter sees it.
 const MARK_AT = 2.0
@@ -232,20 +226,7 @@ const GATE_PACE = 7
 const THUMB: readonly [number, number, number] = [0.33, 0.5, 0.42]
 const CHECKS = 8
 
-const clamp = (x: number): number => Math.min(1, Math.max(0, x))
-const expo = (x: number): number => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x))
-const smooth = (x: number): number => x * x * (3 - 2 * x)
-const mix = (a: number, b: number, k: number): number => a + (b - a) * k
 const bez = (a: number, c: number, b: number, e: number): number => (1 - e) * (1 - e) * a + 2 * (1 - e) * e * c + e * e * b
-
-/** One frame of a critically damped spring, solved exactly (Drift's viewport.ts): it eases from rest and settles
- *  without overshoot at any frame rate, and a long step, as from a scrub, lands on the goal. */
-function spring(x: number, v: number, to: number, w: number, dt: number): [number, number] {
-  const d = x - to
-  const k = (v + w * d) * dt
-  const e = Math.exp(-w * dt)
-  return [to + (d + k) * e, (v - w * k) * e]
-}
 
 /** Drift's C2-continuous nod: zero velocity in and out; a double nod stays dipped between its beats. */
 function nodCurve(u: number, peaks: number): number {
@@ -278,12 +259,9 @@ function sample(geo: SVGGeometryElement, toUser: DOMMatrix | null): Pt[] {
   return pts
 }
 
-const escape = (s: string): string =>
-  s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c)
-
 /** Puts the run on the stage and plays it once when most of it is on screen. Returns a teardown. */
 export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaClasses): () => void {
-  const { frame, cam: camEl, rig, plan, planShapes, refs, layers: layerHost, cues, chapter: chapterEl, sub, log, play, range, out } =
+  const { frame, cam: camEl, rig, plan, planShapes, refs, layers: layerHost, cues, chapter: chapterEl, sub, log, play, range } =
     parts
   parts.defs.innerHTML = data.defs
   layerHost.innerHTML = data.layers.join("")
@@ -565,9 +543,6 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
 
   const camera = { x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: 0, tx: 0, ty: 0, tz: 1 }
   let t = 0
-  let playing = false
-  let last = 0
-  let raf = 0
   let subShown: LogLine | null = null
   let lastShot: Shot | null = null
   const inkOf = (h: number): string =>
@@ -681,8 +656,7 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     ;[camera.x, camera.vx] = spring(camera.x, camera.vx, camera.tx, cw, dt)
     ;[camera.y, camera.vy] = spring(camera.y, camera.vy, camera.ty, cw, dt)
     camEl.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.z})`
-    const blur = cw === WHIP ? Math.min(BLUR_MAX, Math.hypot(camera.vx, camera.vy, camera.vz * w * 0.5) * BLUR_PER) : 0
-    camEl.style.filter = blur > 0.2 ? `blur(${blur.toFixed(2)}px)` : ""
+    camEl.style.filter = cw === WHIP ? whipBlur(Math.hypot(camera.vx, camera.vy, camera.vz * w * 0.5)) : ""
 
 
     // Agent positions live in the unzoomed frame; the camera maps them to the screen.
@@ -949,79 +923,15 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
             .join(" ")
         : ""
     }
-
-    range.value = String(Math.round((t / END) * 1000))
-    out.textContent = `${t.toFixed(1)}s`
   }
 
-  const label = (): void => {
-    play.textContent = playing ? "Pause" : t >= END ? "Replay" : "Play"
-  }
-  function tick(ms: number): void {
-    if (!playing) return
-    const dt = Math.min(0.1, (ms - last) / 1000)
-    t = Math.min(END, t + dt)
-    last = ms
+  const stop = mountPlayer({ frame, play, range, chapter: chapterEl }, END, (now, dt) => {
+    t = now
     render(dt)
-    if (t >= END) {
-      setPlaying(false)
-      return
-    }
-    raf = requestAnimationFrame(tick)
-  }
-  function setPlaying(on: boolean): void {
-    if (on && t >= END) t = 0
-    playing = on
-    label()
-    cancelAnimationFrame(raf)
-    if (on) {
-      last = performance.now()
-      raf = requestAnimationFrame(tick)
-    }
-  }
-  // A scrub or resize lands everything, twice so the camera reads this frame's cast.
-  const land = (): void => {
-    render(9)
-    render(9)
-  }
-  const onPlay = (): void => setPlaying(!playing)
-  const onScrub = (): void => {
-    setPlaying(false)
-    t = (Number(range.value) / 1000) * END
-    land()
-    label()
-  }
-  play.addEventListener("click", onPlay)
-  range.addEventListener("input", onScrub)
-  const resize = new ResizeObserver(land)
-  resize.observe(frame)
-
-  let seen: IntersectionObserver | null = null
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    t = END
-    land()
-    label()
-  } else {
-    land()
-    // Plays once, the first time most of the frame is on screen; never loops.
-    seen = new IntersectionObserver(
-      ([e]) => {
-        if (e?.isIntersecting) {
-          setPlaying(true)
-          seen?.disconnect()
-        }
-      },
-      { threshold: 0.5 },
-    )
-    seen.observe(frame)
-  }
+  })
 
   return () => {
-    cancelAnimationFrame(raf)
-    seen?.disconnect()
-    resize.disconnect()
-    play.removeEventListener("click", onPlay)
-    range.removeEventListener("input", onScrub)
+    stop()
     for (const el of [parts.defs, layerHost, refs, parts.cursors, cues, sub, log, parts.marks, parts.gate]) el.innerHTML = ""
   }
 }

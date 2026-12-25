@@ -92,7 +92,7 @@ export const DEFAULT_LOOK: Look = {
   strong: false,
   font: "Inter",
   size: 14,
-  verbose: true,
+  verbose: false,
   dark: PRESETS.dark[0],
   light: PRESETS.light[0],
 }
