@@ -1,7 +1,7 @@
-import { CircleX, FileDiff, FlaskConical, SquareTerminal } from "lucide-react"
+import { ArrowLeft, CircleX, FileDiff, FlaskConical, SquareTerminal } from "lucide-react"
 import { type Edit, nameOf } from "./sessions"
 import { BUFFER_SHARE, type Step, type Usage } from "./timeline"
-import { Changes, DiffView } from "./TukangChat"
+import { Changes, DiffView, Total } from "./TukangChat"
 import { WorkGrid } from "./TukangMenu"
 import styles from "./tukang.module.css"
 
@@ -16,7 +16,6 @@ interface Props {
   steps: readonly Step[]
   t: number
   edits: readonly Edit[]
-  host?: string
   reviewing: boolean
   onReview: (on: boolean) => void
 }
@@ -28,7 +27,7 @@ function CommandGlyph({ name, live, failed }: { name: string; live: boolean; fai
   return <SquareTerminal size={13} role="img" aria-label="Done" />
 }
 
-export function TukangOverview({ usage, used, window, steps, t, edits, host, reviewing, onReview }: Props): React.JSX.Element {
+export function TukangOverview({ usage, used, window, steps, t, edits, reviewing, onReview }: Props): React.JSX.Element {
   const share = (n: number): number => (n / window) * 100
   const buffer = window * BUFFER_SHARE
   const parts = [
@@ -61,14 +60,19 @@ export function TukangOverview({ usage, used, window, steps, t, edits, host, rev
   return (
     <aside className={styles.overview} aria-label="Session overview">
       <div className={styles.card}>
-        <div className={styles.cardTabs} role="group" aria-label="Side panel">
-          <button type="button" aria-pressed={!reviewing} onClick={() => onReview(false)}>
-            Overview
-          </button>
-          <button type="button" aria-pressed={reviewing} onClick={() => onReview(true)}>
-            <FileDiff size={13} aria-hidden="true" />
-            Review
-          </button>
+        <div className={styles.cardHead}>
+          {reviewing ? (
+            <button type="button" onClick={() => onReview(false)}>
+              <ArrowLeft size={13} aria-hidden="true" />
+              Overview
+            </button>
+          ) : (
+            <button type="button" onClick={() => onReview(true)}>
+              <FileDiff size={13} aria-hidden="true" />
+              Review
+              {edits.length > 0 && <Total edits={edits} />}
+            </button>
+          )}
         </div>
 
         {reviewing ? (
@@ -113,7 +117,7 @@ export function TukangOverview({ usage, used, window, steps, t, edits, host, rev
 
             <section>
               <h4>
-                {host ? "Remote Runs" : "Commands"} <span>{commands.length}</span>
+                Background Tasks <span>{commands.length}</span>
               </h4>
               {commands.length === 0 && <p className={styles.muted}>Nothing has run yet.</p>}
               <ul>

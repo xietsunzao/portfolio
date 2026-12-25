@@ -305,7 +305,7 @@ function LookPanel({ look, onLook }: { look: Look; onLook: (look: Look) => void 
   return (
     <>
       <Group title="Chat">
-        <Row name="Conversation steps" detail="Verbose keeps command output and diffs open.">
+        <Row name="Conversation steps" detail="Verbose also lists the finished thoughts.">
           <Segmented
             label="Conversation steps"
             value={look.verbose}
@@ -396,7 +396,7 @@ interface Props extends ModelProps {
 export function TukangSettings({ look, mode, effort, onLook, onMode, onEffort, onClose, ...models }: Props): React.JSX.Element {
   const [tab, setTab] = useState<Tab>("Model & API Key")
   const [query, setQuery] = useState("")
-  const [search, setSearch] = useState({ on: true, provider: PROVIDERS[0] as string, results: 5 })
+  const [search, setSearch] = useState({ on: true, provider: PROVIDERS[0] as string, results: 8 })
   const dialogRef = useRef<HTMLDivElement>(null)
   const { detail } = TABS.find((x) => x.name === tab) ?? TABS[0]
   const found = TABS.filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase()))

@@ -20,7 +20,7 @@ const PARTS: readonly ArchPart<PartId>[] = [
     title: "Agent loop",
     where: "Rust, axum",
     detail:
-      "Sends the history to the model, runs the tools it asks for, adds the results and asks again. It stops when the model answers, or after 100 steps unless the setting says otherwise.",
+      "Sends the history to the model, runs the tools it asks for, adds the results and asks again. It stops when the model answers, or after 100 steps. An environment variable moves that limit between 25 and 250.",
     pad: [-58, -58, 58, 58],
   },
   {
@@ -28,7 +28,7 @@ const PARTS: readonly ArchPart<PartId>[] = [
     title: "Model provider",
     where: "OpenAI-compatible API",
     detail:
-      "Any chat completions API works, such as DeepSeek, GLM, OpenRouter or a local Ollama. A dropped connection is retried up to 9 times over about two minutes.",
+      "Any chat completions API works, such as DeepSeek, GLM, OpenRouter or a local Ollama. A dropped connection gets up to 9 attempts over about two minutes.",
     pad: [-54, -206, 54, -118],
   },
   {
@@ -36,7 +36,7 @@ const PARTS: readonly ArchPart<PartId>[] = [
     title: "Permission check",
     where: "Manual, Auto, Bypass",
     detail:
-      "Decides whether a tool call needs a yes first. A separate guard blocks commands that would stop Tukang itself, in every mode.",
+      "Decides whether a tool call needs a yes first. On the local machine, a separate guard also blocks commands that would stop Tukang itself, in every mode.",
     pad: [-26, 118, 76, 206],
   },
   {

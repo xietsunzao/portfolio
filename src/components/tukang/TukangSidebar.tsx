@@ -80,6 +80,10 @@ export function TukangSidebar({
           <PanelLeft size={14} aria-hidden="true" />
         </button>
       </div>
+      <button type="button" className={styles.newChat} onClick={() => onOpen(null)}>
+        <Plus size={14} aria-hidden="true" />
+        New Conversation
+      </button>
       {query !== null && (
         <input
           autoFocus
@@ -90,12 +94,9 @@ export function TukangSidebar({
           onChange={(e) => setQuery(e.target.value)}
         />
       )}
-      <button type="button" className={styles.newChat} onClick={() => onOpen(null)}>
-        <Plus size={14} aria-hidden="true" />
-        New Conversation
-      </button>
 
       <div className={styles.sessionList}>
+        <p className={styles.group}>Projects</p>
         {pinned.length > 0 && (
           <>
             <p className={styles.group}>
@@ -106,7 +107,6 @@ export function TukangSidebar({
             <ul>{pinned.map(row)}</ul>
           </>
         )}
-        <p className={styles.group}>Projects</p>
         {projects.map(({ name, host, sessions }) => (
           <div key={name}>
             <p className={styles.project}>
