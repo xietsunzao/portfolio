@@ -85,7 +85,7 @@ function buildKnowledgeDigest(): string {
     "IDENTITY: Jefri Maruli Harianja, Senior Backend & Full-Stack Software Engineer based in Bandung, Indonesia (UTC+7), 6+ years experience (Aug 2020 - Present).",
     "AVAILABILITY: Remote international roles via independent contractor (USD invoicing) or EOR (Deel, Remote.com, Oyster, Rippling). Overlap: APAC full day, EU 15:00-19:00 WIB, US Eastern 20:00-01:00 WIB.",
     `CONTACT & RESUMES: email=${emailAddress}, cv_hub=${cvHubUrl} (tracks: ${resumeUrl}, ${cvHubUrl}/ai, ${cvHubUrl}/go), github=${githubUrl}, linkedin=${linkedinUrl}.`,
-    "EDUCATION & CERTIFICATIONS: Computer Software Engineering, STMIK Mardira Indonesia Bandung (2019); AWS re/Start Graduate (2026); Meta Back-End Developer (Coursera); Back-End APIs (freeCodeCamp).",
+    "EDUCATION & CERTIFICATIONS: Bachelor's degree in Informatics Engineering, STMIK Mardira Indonesia Bandung (2019); AWS re/Start Graduate (2026); Meta Back-End Developer (Coursera); Back-End APIs (freeCodeCamp).",
     "",
     "EXPERIENCE:",
     rolesText,
