@@ -36,7 +36,7 @@ const PARTS: readonly ArchPart<PartId>[] = [
     title: "Permission check",
     where: "Manual, Auto, Bypass",
     detail:
-      "Decides whether a tool call needs a yes first. A separate guard blocks commands that would stop tukang itself, in every mode.",
+      "Decides whether a tool call needs a yes first. A separate guard blocks commands that would stop Tukang itself, in every mode.",
     pad: [-26, 118, 76, 206],
   },
   {
@@ -52,7 +52,7 @@ const PARTS: readonly ArchPart<PartId>[] = [
     title: "SSH worker",
     where: "Python 3, no packages",
     detail:
-      "For a folder on a server, tukang copies a small Python worker over SSH and talks to it with JSON-RPC through a single connection. File tools and commands then run on that server.",
+      "For a folder on a server, Tukang copies a small Python worker over SSH and talks to it with JSON-RPC through a single connection. File tools and commands then run on that server.",
     pad: [126, -76, 224, 6],
   },
   {
@@ -157,7 +157,7 @@ function drawPart({ part, prefix, palette, paused }: PartDrawing<PartId>): React
       )
     case "loop":
       return (
-        <IsoLayeredHub prefix={prefix} cx={0} cy={0} halfW={48} halfD={48} topText="tukang" coreText="AGENT LOOP" palette={palette} paused={paused} />
+        <IsoLayeredHub prefix={prefix} cx={0} cy={0} halfW={48} halfD={48} topText="Tukang" coreText="AGENT LOOP" palette={palette} paused={paused} />
       )
     case "window":
       return (
@@ -231,5 +231,5 @@ function drawPart({ part, prefix, palette, paused }: PartDrawing<PartId>): React
 }
 
 export function TukangArchitecture(): React.JSX.Element {
-  return <IsoArchitecture name="tukang" hub="loop" parts={PARTS} links={LINKS} renderPart={drawPart} />
+  return <IsoArchitecture name="Tukang" hub="loop" parts={PARTS} links={LINKS} renderPart={drawPart} />
 }

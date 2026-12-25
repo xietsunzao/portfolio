@@ -21,7 +21,7 @@ const CATEGORIES: readonly Category[] = [
 
 function getCategory(project: Project): Exclude<Category, "All"> {
   if (project.title.includes("ICU")) return "Healthcare & ICU"
-  if (project.title === "Drift" || project.title === "tukang" || project.title === "Muse Studio") return "Rust & AI Tools"
+  if (project.title === "Drift" || project.title === "Tukang" || project.title === "Muse Studio") return "Rust & AI Tools"
   if (
     project.title.startsWith("SIMBG") ||
     project.title.startsWith("DBSS") ||

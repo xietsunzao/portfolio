@@ -59,16 +59,16 @@ const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    project: pickProject("tukang"),
-    tab: "tukang",
-    heading: "tukang, a coding agent harness in Rust",
+    project: pickProject("Tukang"),
+    tab: "Tukang",
+    heading: "Tukang, a coding agent harness in Rust",
     line: "It runs tool-calling sessions in local workspaces or on SSH workers, and streams terminal output and file diffs live.",
     shots: [
       {
         src: "/projects/tukang-window.webp",
         width: 1676,
         height: 912,
-        alt: "tukang's window with a sample session: a diff, a passing test run and the context meter",
+        alt: "Tukang's window with a sample session: a diff, a passing test run and the context meter",
       },
     ],
   },
