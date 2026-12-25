@@ -51,8 +51,6 @@ export default function DriftCaseStudy(): React.JSX.Element {
           <h2 className="section-heading">Four agents, one picture</h2>
           <p className={introClass}>
             Design 2 of batch 313, a desert yard of retired neon signs, played back from its job log.
-            The lead looks up its subjects, plans the layout and lays the base. Then it calls three
-            painters, and all four draw the picture one shape at a time.
           </p>
           <DriftCinema />
         </section>

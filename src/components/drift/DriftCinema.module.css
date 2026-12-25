@@ -223,16 +223,22 @@
 .cursor[data-paint="true"] .swatch {
   display: block;
 }
-/* A painter on the bench shows its face alone until it speaks or the lead calls it, as in Drift Studio. */
-.cursor[data-bench="true"] .tag {
-  padding: 2px 4px;
+/* A painter on the bench shows its face alone until it speaks or the lead calls it, as in Drift Studio. The tag is
+   clipped down to the face rather than emptied, so a call opens it out into the full tag. */
+.tag {
+  clip-path: inset(0 round 3px);
+  transition: clip-path 320ms var(--ease-out-strong);
 }
-.cursor[data-bench="true"] .who,
-.cursor[data-bench="true"] .word {
+.cursor[data-bench="true"]:not([data-talk="true"]) .tag {
+  clip-path: inset(0 calc(100% - 26px) 0 0 round 3px);
+}
+.cursor[data-bench="true"][data-flip="true"]:not([data-talk="true"]) .tag {
+  clip-path: inset(0 0 0 calc(100% - 26px) round 3px);
+}
+.cursor[data-bench="true"][data-talk="true"] .who {
   display: none;
 }
 .cursor[data-bench="true"][data-talk="true"] .word {
-  display: inline;
   padding-left: 0;
   border-left: 0;
 }
@@ -243,6 +249,13 @@
 .cursor[data-flip="true"] .tag {
   left: auto;
   right: 2px;
+}
+/* A tag that hangs left of its cursor keeps the face at the cursor's end. */
+.cursor[data-flip="true"] .face {
+  order: 2;
+}
+.cursor[data-flip="true"] .swatch {
+  order: 1;
 }
 .face {
   width: 14px;
@@ -258,34 +271,50 @@
 .range {
   accent-color: oklch(var(--brand));
 }
-.chapter {
-  color: oklch(var(--muted-foreground));
+.track {
+  display: flex;
+  align-items: center;
 }
-.chapter[aria-current="step"] {
-  color: oklch(var(--foreground));
-}
-.chapter[aria-current="step"]::before {
-  content: "";
+/* Chapter starts sit under the scrubber's track, inset by half the thumb so they line up with it. */
+.tick {
   position: absolute;
-  left: -1px;
-  top: 4px;
-  width: 2px;
-  height: 22px;
-  background: oklch(var(--brand));
+  left: calc(8px + (100% - 16px) * var(--at, 0));
+  bottom: -3px;
+  width: 1px;
+  height: 6px;
+  background: oklch(var(--muted-foreground));
+  pointer-events: none;
 }
-.crew {
-  transition: color 150ms var(--ease-out-strong);
+
+/* One subtitle line under the picture; its words come in from a blur, one after another. */
+.sub :global(span[data-w]) {
+  display: inline-block;
+  animation: word-in 420ms var(--ease-out-strong) both;
+  animation-delay: calc(var(--k) * 32ms);
 }
-.crew[data-on="true"] {
+@keyframes word-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(0.2em);
+  }
+}
+
+.more summary {
+  width: fit-content;
+  cursor: pointer;
   color: oklch(var(--foreground));
+  font-weight: 600;
 }
-/* The run's own words, newest last: what the lead told each painter and what each painter said back. */
+.more summary:focus-visible {
+  outline: 2px solid oklch(var(--ring));
+  outline-offset: 2px;
+}
+
+/* The run's own words: what the lead told each painter and what each painter said back. */
 .log :global(li) {
   display: grid;
   gap: 2px;
-}
-.log :global(li:last-child) {
-  color: oklch(var(--foreground));
 }
 .logWho {
   font-weight: 600;
@@ -305,8 +334,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cursor,
-  .crew {
+  .tag {
     transition: none;
+  }
+  .sub :global(span[data-w]) {
+    animation: none;
   }
   .cues {
     display: none;

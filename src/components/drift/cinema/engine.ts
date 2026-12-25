@@ -3,6 +3,8 @@
 import {
   BENCH,
   BRIEFS,
+  CAPS,
+  CHAPTERS,
   FACES,
   HANDS,
   LINES,
@@ -46,8 +48,10 @@ export interface CinemaParts {
   readonly planes: readonly HTMLElement[]
   readonly cursors: HTMLElement
   readonly cues: SVGSVGElement
-  readonly chapters: readonly HTMLElement[]
-  readonly crew: readonly HTMLElement[]
+  /** Chapter marks on the scrubber, the current chapter's name, the subtitle line and the full transcript. */
+  readonly ticks: readonly HTMLElement[]
+  readonly chapter: HTMLElement
+  readonly sub: HTMLElement
   readonly log: HTMLElement
   readonly play: HTMLButtonElement
   readonly range: HTMLInputElement
@@ -120,7 +124,10 @@ interface Shot {
   readonly end: number
   readonly who: readonly number[]
   readonly max: number
-  readonly cut: boolean
+  /** A whip: the camera rushes to the shot instead of drifting there. */
+  readonly whip: boolean
+  /** A fixed frame instead of a cast: centre x and y as fractions of the view, and the zoom. */
+  readonly focus: readonly [number, number, number] | null
 }
 
 interface LogLine {
@@ -128,6 +135,8 @@ interface LogLine {
   readonly at: number
   readonly text: string
   readonly to: number | null
+  /** The shortened line the subtitle shows; lines without one stay in the transcript. */
+  readonly cap: string | null
 }
 
 interface Agent {
@@ -189,6 +198,14 @@ const REVIEW = 5.6
 const BEAT = 0.8
 const CALL_GAP = 1.2
 const BRIEF = BENCH.length * BEAT + 1.0 + 3 * CALL_GAP + 0.8
+// Camera stiffness: a drift between shots, a whip on a speaker change (settles in about 0.3 s).
+const DRIFT = 3.4
+const WHIP = 16
+const WHIP_FOR = 0.35
+// Motion blur grows with camera speed during a whip, in px of blur per px/s, up to BLUR_MAX.
+const BLUR_PER = 1 / 900
+const BLUR_MAX = 2
+const SUB_HOLD = 4
 
 const clamp = (x: number): number => Math.min(1, Math.max(0, x))
 const expo = (x: number): number => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x))
@@ -241,7 +258,8 @@ const escape = (s: string): string =>
 
 /** Puts the run on the stage and plays it once when most of it is on screen. Returns a teardown. */
 export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaClasses): () => void {
-  const { frame, cam: camEl, rig, plan, planShapes, refs, layers: layerHost, cues, chapters, crew, log, play, range, out } = parts
+  const { frame, cam: camEl, rig, plan, planShapes, refs, layers: layerHost, cues, chapter: chapterEl, sub, log, play, range, out } =
+    parts
   parts.defs.innerHTML = data.defs
   layerHost.innerHTML = data.layers.join("")
   refs.innerHTML = REFERENCES.map(
@@ -387,7 +405,8 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
   const PAINT_END = Math.max(...lane) + FADE
   const CLOSE_AT = PAINT_END + 0.3
   const CLOSE = 1.5
-  const END = CLOSE_AT + CLOSE + 2.4
+  const PUSH_AT = CLOSE_AT + CLOSE + 0.2
+  const END = PUSH_AT + 3
   const truck = data.meta.findIndex((l) => l.name === "Pickup truck")
   const byHand = [0, 1, 2, 3].map((h) => items.filter((it) => it.hand === h))
 
@@ -403,19 +422,22 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
   const nod = (h: number, at: number, kind: NodKind): void => {
     nods.push({ h, at, ...NOD[kind] })
   }
-  const shot = (at: number, end: number, who: readonly number[], max: number, cut = false): void => {
-    shots.push({ at, end, who, max, cut })
+  const shot = (at: number, end: number, who: readonly number[], max: number, whip = false): void => {
+    shots.push({ at, end, who, max, whip, focus: null })
   }
-  const note = (h: number, at: number, text: string, to: number | null = null): void => {
-    lines.push({ h, at, text, to })
+  const note = (h: number, at: number, key: keyof typeof LINES, to: number | null = null): void => {
+    lines.push({ h, at, text: LINES[key], to, cap: CAPS[key] })
+  }
+  const quote = (h: number, at: number, text: string, to: number | null, cap: string | null): void => {
+    lines.push({ h, at, text, to, cap })
   }
 
   REFERENCES.forEach((r, k) => say(0, k * REF_STEP, REF_STEP, `checking ${r.subject}`, "look"))
-  note(0, 0, LINES.subjects)
-  note(0, PLAN_AT, LINES.artboard)
-  note(0, PAINT_AT, LINES.palette)
+  note(0, 0, "subjects")
+  note(0, PLAN_AT, "artboard")
+  note(0, PAINT_AT, "palette")
 
-  // The bench talks first, a hard cut on each speaker; then a cut to the lead, who zooms out and calls them to work.
+  // The bench talks first, a whip to each speaker; then a whip to the lead, who zooms out and calls them to work.
   BENCH.forEach(([p, q, line, mood], k) => {
     const at = B0 + k * BEAT
     shot(at, at + BEAT, [p], 2.6, true)
@@ -427,7 +449,7 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
   const callsAt = leadCut + 1.0
   shot(leadCut, leadCut + 1.0, [0], 2.4, true)
   say(0, leadCut + 0.05, 1.0, "splitting the work", "think")
-  note(0, leadCut + 0.05, LINES.split)
+  note(0, leadCut + 0.05, "split")
   ;[1, 2, 3].forEach((p) => {
     const brief = BRIEFS[p] as NonNullable<(typeof BRIEFS)[number]>
     const at = callsAt + (p - 1) * CALL_GAP
@@ -437,13 +459,13 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     nod(0, at, "nod")
     nod(p, at + 0.18, "yes")
     arcs.push({ from: 0, to: p, at, dur: SUMMON, kind: "summon" })
-    note(0, at, brief.quote, p)
+    quote(0, at, brief.quote, p, null)
     say(p, at + 0.5, 1.2, brief.move, "look")
   })
 
   ;[1, 2, 3].forEach((p) => {
     const ag = agents[p] as Agent
-    const [remark, quote] = REPORTS[p] as readonly [string, string]
+    const [remark, said, cap] = REPORTS[p] as readonly [string, string, string]
     const at = p === 3 ? R0 : ag.lastEnd + 0.15
     ag.report = at
     ag.first = Math.min(...(byHand[p] ?? []).map((it) => it.begin))
@@ -453,15 +475,17 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     nod(0, at + 0.3, "yes")
     arcs.push({ from: p, to: 0, at, dur: TALK, kind: "talk" })
     shot(at - 0.4, at + 1.8, [p, 0], 1.9)
-    note(p, at, quote, 0)
+    quote(p, at, said, 0, cap)
   })
   say(0, R0 + 2.1, 1.7, "cab looks toy-like", "look")
-  note(0, R0 + 2.1, LINES.toy)
+  note(0, R0 + 2.1, "toy")
   say(0, R0 + 3.8, 1.7, "handling the fixes myself", "adjust")
   nod(0, R0 + 3.8, "nod")
-  note(0, R0 + 3.8, LINES.fixes)
+  note(0, R0 + 3.8, "fixes")
   shot(R0 + 2.0, R0 + REVIEW, [0], 2.1, true)
-  note(0, CLOSE_AT + CLOSE, LINES.round)
+  note(0, CLOSE_AT + CLOSE, "round")
+  // The close: a slow push into the boot sign, the lead's hero, and back out to the whole of round 3.
+  shots.push({ at: PUSH_AT, end: PUSH_AT + 1.4, who: [], max: 2.2, whip: false, focus: [0.2, 0.4, 2.2] })
   lines.sort((a, b) => a.at - b.at)
   lead.to = PAINT_END
 
@@ -474,8 +498,18 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
   let playing = false
   let last = 0
   let raf = 0
-  let logShown = -1
+  let subShown: LogLine | null = null
   let lastShot: Shot | null = null
+  const inkOf = (h: number): string => `--c:var(--i${h});--c-dark:var(--h${h})`
+  // Chapter starts: base, briefing, painting, polishing (concept starts at zero).
+  const marks = [CONCEPT, B0, B0 + BRIEF, PAINT_END]
+  marks.forEach((m, k) => parts.ticks[k]?.style.setProperty("--at", String(m / END)))
+  log.innerHTML = lines
+    .map((e) => {
+      const to = e.to !== null ? ` <span class="${cls.logTo}">to ${HANDS[e.to]?.who ?? ""}</span>` : ""
+      return `<li style="${inkOf(e.h)}"><span class="${cls.logWho}">${HANDS[e.h]?.who ?? ""}${to}</span><q>${escape(e.text)}</q></li>`
+    })
+    .join("")
 
   const remarkFor = (h: number): Remark | null => remarks.find((r) => r.h === h && t >= r.at && t < r.end) ?? null
   // What a hand's pen is doing now: tracing an outline, laying a colour, or nothing.
@@ -496,8 +530,10 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     const dolly = clamp((t - PAINT_AT) / (PAINT_END - PAINT_AT))
     rig.style.transform = `translateX(${-7 * open}%) rotateY(${(-44 - 12 * dolly) * open}deg) rotateX(${7 * open}deg) scale(${1 - 0.32 * open}) translateZ(${-(layers.length / 2) * gap * open}px)`
 
-    // A reference card is dealt in from the lower right on a curve out of depth, turning face up, and its photo
-    // develops from paper white while the lead looks; then it lifts and arcs onto the corner as the next one comes.
+    // A reference card grows out of the lead's tag, the way a thumbnail opens into a page, and its photo resolves
+    // from a blurred paper white while the lead looks; then it lifts and arcs onto the corner as the next one comes.
+    const tagX = w * 0.57 + 60
+    const tagY = h * 0.4 + w * 0.17 + 26
     refEls.forEach((card, k) => {
       const u = (t - k * REF_STEP) / REF
       if (u <= 0) {
@@ -512,17 +548,17 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       const py = h * 0.04 + cw * 0.6
       const fx = w * 0.42
       const fy = h * 0.4
-      const x = pin > 0 ? bez(fx, (fx + px) / 2, px, pe) : bez(w * 1.15, w * 0.85, fx, fly)
-      const y = pin > 0 ? bez(fy, Math.min(fy, py) - h * 0.12, py, pe) : bez(h * 1.1, h * 0.05, fy, fly)
-      const z = pin > 0 ? mix(120, 0, pe) : mix(-1100, 120, fly)
-      const ry = pin > 0 ? 0 : mix(72, 0, fly)
-      const rz = pin > 0 ? mix(-2, k % 2 ? 3 : -3, pe) : mix(14, -2, fly)
-      const sc = pin > 0 ? mix(3, 1, pe) : 3
-      card.style.transform = `translate3d(${x - px}px, ${y - py}px, ${z}px) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sc})`
+      const x = pin > 0 ? bez(fx, (fx + px) / 2, px, pe) : bez(tagX, tagX + (fx - tagX) * 0.2, fx, fly)
+      const y = pin > 0 ? bez(fy, Math.min(fy, py) - h * 0.12, py, pe) : bez(tagY, fy, fy, fly)
+      const z = pin > 0 ? mix(120, 0, pe) : mix(0, 120, fly)
+      const rz = pin > 0 ? mix(-2, k % 2 ? 3 : -3, pe) : mix(0, -2, fly)
+      const sc = pin > 0 ? mix(3, 1, pe) : mix(0.25, 3, fly)
+      card.style.transform = `translate3d(${x - px}px, ${y - py}px, ${z}px) rotateZ(${rz}deg) scale(${sc})`
       card.style.opacity = String(clamp(u / 0.06) * (1 - clamp((t - CONCEPT) / TILT)))
       const dev = clamp((u - 0.18) / 0.4)
       const img = card.firstElementChild as HTMLElement | null
-      if (img) img.style.filter = `grayscale(${1 - dev}) brightness(${mix(1.9, 1, dev)}) contrast(${mix(0.6, 1, dev)})`
+      if (img)
+        img.style.filter = `grayscale(${1 - dev}) brightness(${mix(1.9, 1, dev)}) contrast(${mix(0.6, 1, dev)}) blur(${mix(2, 0, dev)}px)`
     })
 
     const planT = (t - PLAN_AT) / PLAN
@@ -548,11 +584,15 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       if (it.real) it.real.style.opacity = String(fill)
     }
 
-    // The camera springs toward the shot chosen last frame, or cuts to it when the shot says so.
-    ;[camera.z, camera.vz] = spring(camera.z, camera.vz, camera.tz, 3.4, dt)
-    ;[camera.x, camera.vx] = spring(camera.x, camera.vx, camera.tx, 3.4, dt)
-    ;[camera.y, camera.vy] = spring(camera.y, camera.vy, camera.ty, 3.4, dt)
+    // The camera springs toward the shot chosen last frame: a slow drift, or a whip with motion blur.
+    const cw = lastShot?.whip && t < lastShot.at + WHIP_FOR ? WHIP : DRIFT
+    ;[camera.z, camera.vz] = spring(camera.z, camera.vz, camera.tz, cw, dt)
+    ;[camera.x, camera.vx] = spring(camera.x, camera.vx, camera.tx, cw, dt)
+    ;[camera.y, camera.vy] = spring(camera.y, camera.vy, camera.ty, cw, dt)
     camEl.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.z})`
+    const blur = cw === WHIP ? Math.min(BLUR_MAX, Math.hypot(camera.vx, camera.vy, camera.vz * w * 0.5) * BLUR_PER) : 0
+    camEl.style.filter = blur > 0.2 ? `blur(${blur.toFixed(2)}px)` : ""
+
 
     // Agent positions live in the unzoomed frame; the camera maps them to the screen.
     const f = frame.getBoundingClientRect()
@@ -566,8 +606,6 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       const i = ag.i
       const remark = remarkFor(i)
       const visible = t >= 0 && t < (i ? ag.to : PAINT_END)
-      const row = crew[i]
-      if (row) row.dataset.on = String(visible && (i === 0 || t >= ag.summon))
       ag.on = visible
       if (!visible) {
         ag.cursor.style.opacity = "0"
@@ -707,7 +745,12 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     // The camera frames whoever is talking, tag included, and eases back out between turns.
     const now = shots.filter((q) => t >= q.at && t < q.end).pop() ?? null
     const cast = now ? now.who.map((k) => agents[k] as Agent).filter((ag) => ag.on) : []
-    if (now && cast.length) {
+    if (now?.focus) {
+      const [fx, fy, zt] = now.focus
+      camera.tz = zt
+      camera.tx = Math.min(0, Math.max(w - w * zt, w / 2 - fx * w * zt))
+      camera.ty = Math.min(0, Math.max(h - h * zt, h / 2 - fy * h * zt))
+    } else if (now && cast.length) {
       const x0 = Math.min(...cast.map((ag) => ag.px)) - 50
       const x1 = Math.max(...cast.map((ag) => ag.px)) + 190
       const y0 = Math.min(...cast.map((ag) => ag.py)) - 50
@@ -717,10 +760,7 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       camera.tx = Math.min(0, Math.max(w - w * zt, w / 2 - ((x0 + x1) / 2) * zt))
       camera.ty = Math.min(0, Math.max(h - h * zt, h / 2 - ((y0 + y1) / 2) * zt))
     } else Object.assign(camera, { tx: 0, ty: 0, tz: 1 })
-    if (now !== lastShot) {
-      if (now?.cut) Object.assign(camera, { x: camera.tx, y: camera.ty, z: camera.tz, vx: 0, vy: 0, vz: 0 })
-      lastShot = now
-    }
+    lastShot = now
 
     // Summon and talk cues follow the cursors, with Drift's arc envelope and landing ring.
     const live = arcs.filter((c) => t >= c.at && t < c.at + c.dur)
@@ -756,21 +796,19 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       ring.style.opacity = String(0.85 * (1 - rp))
     })
 
-    const chapter = t < CONCEPT ? 0 : t < B0 ? 1 : t < B0 + BRIEF ? 2 : t < PAINT_END ? 3 : 4
-    chapters.forEach((li, i) => {
-      if (i === chapter) li.setAttribute("aria-current", "step")
-      else li.removeAttribute("aria-current")
-    })
-    const count = lines.filter((e) => e.at <= t).length
-    if (count !== logShown) {
-      logShown = count
-      log.innerHTML = lines
-        .slice(Math.max(0, count - 4), count)
-        .map((e) => {
-          const to = e.to !== null ? ` <span class="${cls.logTo}">to ${HANDS[e.to]?.who ?? ""}</span>` : ""
-          return `<li style="--c:var(--i${e.h});--c-dark:var(--h${e.h})"><span class="${cls.logWho}">${HANDS[e.h]?.who ?? ""}${to}</span><q>${escape(e.text)}</q></li>`
-        })
-        .join("")
+    const name = CHAPTERS[marks.filter((m) => t >= m).length] ?? ""
+    if (chapterEl.textContent !== name) chapterEl.textContent = name
+    // One subtitle at a time, the newest short line, held a few seconds; its words come in from a blur.
+    const cue = lines.findLast((e) => e.cap !== null && e.at <= t && t < e.at + SUB_HOLD) ?? null
+    if (cue !== subShown) {
+      subShown = cue
+      sub.innerHTML = cue
+        ? `<span class="${cls.logWho}" style="${inkOf(cue.h)}">${HANDS[cue.h]?.who ?? ""}</span> ` +
+          (cue.cap ?? "")
+            .split(" ")
+            .map((word, k) => `<span data-w style="--k:${k}">${escape(word)}</span>`)
+            .join(" ")
+        : ""
     }
 
     range.value = String(Math.round((t / END) * 1000))
@@ -845,6 +883,6 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     resize.disconnect()
     play.removeEventListener("click", onPlay)
     range.removeEventListener("input", onScrub)
-    for (const el of [parts.defs, layerHost, refs, parts.cursors, cues, log]) el.innerHTML = ""
+    for (const el of [parts.defs, layerHost, refs, parts.cursors, cues, sub, log]) el.innerHTML = ""
   }
 }

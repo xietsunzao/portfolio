@@ -141,16 +141,23 @@ export const BRIEFS: readonly (Brief | null)[] = [
   },
 ]
 
-/** Each painter's report back: the tag remark and the line quoted from its final message. */
-export const REPORTS: readonly (readonly [string, string] | null)[] = [
+/** Each painter's report back: the tag remark, the line quoted from its final message and its subtitle. */
+export const REPORTS: readonly (readonly [string, string, string] | null)[] = [
   null,
   [
     "done, 41 shapes",
     'It is roughly symmetric, but it fills only about x 440-810 and reads smaller and more modest than the "bold" motif you asked for.',
+    "It reads smaller than the bold motif you asked for.",
   ],
-  ["done, 44 shapes", "It reads as a real truck rather than a toy, but the bonnet is a little low."],
-  ["done, 88 shapes", "I checked it at 900 px and made no fixes after that look."],
+  [
+    "done, 44 shapes",
+    "It reads as a real truck rather than a toy, but the bonnet is a little low.",
+    "It reads as a real truck rather than a toy.",
+  ],
+  ["done, 88 shapes", "I checked it at 900 px and made no fixes after that look.", "I checked it at 900 px."],
 ]
+
+export const CHAPTERS = ["Concept", "Base", "Briefing", "Painting", "Polishing"] as const
 
 export const LINES = {
   subjects: "I'll check the real subjects first.",
@@ -162,3 +169,14 @@ export const LINES = {
   fixes: "I'm going to handle the fixes myself.",
   round: "Round 3 saved. Flat colour is 0.39, under the 0.45 floor; edges, colour count, specks and similarity all pass.",
 } as const
+
+/** The subtitle for each lead line: the same words, cut to what can be read in a couple of seconds. */
+export const CAPS: Readonly<Record<keyof typeof LINES, string>> = {
+  subjects: "I'll check the real subjects first.",
+  artboard: "Laying out the artboard at 4800 by 3200.",
+  palette: "A butter-to-apricot sky and warm sand shades for the ground.",
+  split: "One part for the boot, one for the truck, one for the sand.",
+  toy: "The cab is too tall and narrow and looks toy-like.",
+  fixes: "I'm going to handle the fixes myself.",
+  round: "Round 3 saved, and every check passes.",
+}
