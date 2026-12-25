@@ -1,0 +1,314 @@
+/* Short names for Drift's hand and board tokens (globals.css), used by the markup the engine writes. */
+.cinema {
+  --h0: var(--drift-tag-0);
+  --h1: var(--drift-tag-1);
+  --h2: var(--drift-tag-2);
+  --h3: var(--drift-tag-3);
+  --i0: var(--drift-ink-0);
+  --i1: var(--drift-ink-1);
+  --i2: var(--drift-ink-2);
+  --i3: var(--drift-ink-3);
+  --board: var(--drift-board);
+  --board-ink: var(--drift-board-ink);
+  --tag-ink: var(--drift-tag-text);
+}
+
+.frame {
+  isolation: isolate;
+}
+/* The camera is a 2D push-in over the 3D rig; the cursors stay screen-sized, as Drift's do when it zooms. */
+.view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.cam {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  perspective: 1900px;
+}
+.rig,
+.layers {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.plane {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.paper {
+  position: absolute;
+  inset: 0;
+  background: var(--board);
+}
+.plan {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.plan * {
+  fill: none;
+  stroke: var(--i0);
+  stroke-width: 0.35;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--d, 0));
+}
+.defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+}
+
+/* Reference cards: the Wikipedia lead photos Drift's reference tool fetched, dealt onto the board's corner. */
+.refs {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.ref {
+  position: absolute;
+  top: 4%;
+  width: 10%;
+  margin: 0;
+  padding: 4px 4px 0;
+  background: var(--board);
+  box-shadow: 0 1px 4px color-mix(in oklab, var(--tag-ink) 25%, transparent);
+  opacity: 0;
+}
+.ref img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.ref figcaption {
+  padding: 4px 0;
+  font-size: 4px;
+  line-height: 1.3;
+  color: var(--board-ink);
+}
+.ref figcaption b {
+  display: block;
+  font-weight: 600;
+  color: var(--tag-ink);
+}
+
+/* Each shape is traced in its hand's ink, then its own colour comes in over the outline. */
+.layers > * {
+  position: absolute;
+  inset: 0;
+}
+.layers svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.layers [data-real] > * {
+  opacity: 0;
+}
+.layers [data-ink] {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.layers [data-ink] > *,
+.layers [data-ink] > * * {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--d, 0));
+}
+.layers [data-ink] [data-h="0"] {
+  stroke: var(--i0);
+}
+.layers [data-ink] [data-h="1"] {
+  stroke: var(--i1);
+}
+.layers [data-ink] [data-h="2"] {
+  stroke: var(--i2);
+}
+.layers [data-ink] [data-h="3"] {
+  stroke: var(--i3);
+}
+
+/* Studio cues in screen space, as Drift draws them: a dashed summon arc with a landing ring, a dotted talk thread. */
+.cues {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.cues path {
+  fill: none;
+  stroke: var(--c);
+  stroke-linecap: round;
+  stroke-width: 1.3;
+  stroke-dasharray: 2.5 4;
+}
+.cues path[data-kind="summon"] {
+  stroke-width: 1.75;
+  stroke-dasharray: 5 4;
+}
+.cues circle {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.8;
+}
+
+/* Drift's own cursor, tag, faces, remarks and paint swatch; flat on screen while the picture turns. Tag paddings and
+   gaps are the app's own metrics (canvas.css), not the page's spacing scale. */
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  opacity: 0;
+  color: var(--tag-ink);
+  transition: opacity 200ms var(--ease-out-strong);
+}
+.arrow {
+  display: block;
+  width: 16px;
+  height: 20px;
+  transform-origin: 1.5px 1.5px;
+  fill: var(--hand);
+  stroke: var(--tag-ink);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.tag {
+  position: absolute;
+  left: 13px;
+  top: 17px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: var(--hand);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.word {
+  padding-left: 6px;
+  border-left: 1px solid color-mix(in oklab, var(--tag-ink) 30%, transparent);
+  font-weight: 500;
+}
+.word:empty {
+  display: none;
+}
+.swatch {
+  display: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1px solid color-mix(in oklab, var(--tag-ink) 45%, transparent);
+  background: var(--paint);
+}
+.cursor[data-paint="true"] .swatch {
+  display: block;
+}
+/* A painter on the bench shows its face alone until it speaks or the lead calls it, as in Drift Studio. */
+.cursor[data-bench="true"] .tag {
+  padding: 2px 4px;
+}
+.cursor[data-bench="true"] .who,
+.cursor[data-bench="true"] .word {
+  display: none;
+}
+.cursor[data-bench="true"][data-talk="true"] .word {
+  display: inline;
+  padding-left: 0;
+  border-left: 0;
+}
+.cursor[data-bench="true"][data-talk="true"] .tag {
+  top: auto;
+  bottom: 22px;
+}
+.cursor[data-flip="true"] .tag {
+  left: auto;
+  right: 2px;
+}
+.face {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.range {
+  accent-color: oklch(var(--brand));
+}
+.chapter {
+  color: oklch(var(--muted-foreground));
+}
+.chapter[aria-current="step"] {
+  color: oklch(var(--foreground));
+}
+.chapter[aria-current="step"]::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 4px;
+  width: 2px;
+  height: 22px;
+  background: oklch(var(--brand));
+}
+.crew {
+  transition: color 150ms var(--ease-out-strong);
+}
+.crew[data-on="true"] {
+  color: oklch(var(--foreground));
+}
+/* The run's own words, newest last: what the lead told each painter and what each painter said back. */
+.log :global(li) {
+  display: grid;
+  gap: 2px;
+}
+.log :global(li:last-child) {
+  color: oklch(var(--foreground));
+}
+.logWho {
+  font-weight: 600;
+  color: var(--c);
+}
+/* Names take the hand's ink on paper and its lighter tag colour on the dark ground, so both read as text. */
+:global(.dark) .logWho {
+  color: var(--c-dark);
+}
+.logTo {
+  font-weight: 400;
+  color: oklch(var(--muted-foreground));
+}
+.log :global(q) {
+  quotes: "\201C" "\201D";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor,
+  .crew {
+    transition: none;
+  }
+  .cues {
+    display: none;
+  }
+}

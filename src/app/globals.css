@@ -28,6 +28,19 @@
     --radius: 0.75rem;
     --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+    /* Drift Studio's own colours for its hands (hands.svelte.ts) and board, shown as the app shows them in both
+       themes: tag colours, the inks outlines are traced in, the board paper and the tag text. */
+    --drift-tag-0: #9ad0f5;
+    --drift-tag-1: #f5c26b;
+    --drift-tag-2: #c9a7f5;
+    --drift-tag-3: #8fdcc4;
+    --drift-ink-0: #2a78b0;
+    --drift-ink-1: #b07a12;
+    --drift-ink-2: #6f42b5;
+    --drift-ink-3: #23856a;
+    --drift-board: oklch(0.975 0.005 85);
+    --drift-board-ink: oklch(0.47 0.01 85);
+    --drift-tag-text: oklch(0.21 0.003 60);
   }
   .dark {
     --background: 0.195 0.005 85;
