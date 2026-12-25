@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import styles from "./DriftStages.module.css"
+import { SliceLegend, SliceStack, SLICES } from "./SlicedPicture"
 
 type StageId = "concept" | "sketch" | "colour" | "polish"
 
@@ -51,7 +53,7 @@ const STAGES: readonly Stage[] = [
   {
     id: "polish",
     name: "Polishing",
-    line: "The lead looks at the picture 6 more times and saves 2 more rounds, cutting the gradients and loose shapes.",
+    line: "The lead looks at the picture 6 more times and saves 2 more rounds, cutting the gradients and loose shapes. Point at the picture to take it apart.",
     facts: [
       ["Shapes", "559 to 533"],
       ["Gradients", "3 to 0"],
@@ -59,7 +61,7 @@ const STAGES: readonly Stage[] = [
       ["Fill colours", "41 to 38"],
       ["Outcome", "Flat colour stayed at 0.26, a warning, so it went into batch 313"],
     ],
-    source: "Round 1 left of the line, round 3 right of it. Round 3 is the file Drift uploaded to Adobe Stock",
+    source: `Round 3, the file Drift uploaded to Adobe Stock, cut into its ${SLICES.length} components`,
   },
 ]
 
@@ -88,23 +90,26 @@ function PlanSketch(): React.JSX.Element {
   )
 }
 
-/** Round 1 sits above round 3, so Polishing can clip it into a before and after. */
 const PICTURES = [
-  { src: "/projects/drift-stages/rooster-sketch.svg", on: ["sketch"] },
-  { src: "/projects/drift-stages/rooster-r3.svg", on: ["polish"] },
-  { src: "/projects/drift-stages/rooster-r1.svg", on: ["colour", "polish"] },
-] as const satisfies ReadonlyArray<{ src: string; on: readonly StageId[] }>
+  { src: "/projects/drift-stages/rooster-sketch.svg", on: "sketch" },
+  { src: "/projects/drift-stages/rooster-r1.svg", on: "colour" },
+] as const satisfies ReadonlyArray<{ src: string; on: StageId }>
 
 export function DriftStages(): React.JSX.Element {
   const [active, setActive] = useState<StageId>("concept")
-  const [split, setSplit] = useState(50)
+  const [open, setOpen] = useState(false)
+  const [lift, setLift] = useState<number | null>(null)
   const stage = STAGES.find((s) => s.id === active) ?? STAGES[0]
-  const comparing = active === "polish"
+  const polishing = active === "polish"
 
   return (
     <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
-      <figure className="min-w-0">
-        <div className="relative aspect-[3/2] overflow-hidden rounded-[12px] border border-border bg-secondary">
+      <figure className={`min-w-0 ${styles.figure}`} data-stage={active} data-open={polishing && open}>
+        <div
+          className={`relative aspect-[3/2] overflow-hidden rounded-[12px] border border-border bg-secondary ${styles.frame}`}
+          tabIndex={polishing ? 0 : undefined}
+          aria-label={polishing ? "Round 3 cut into its components, opens on focus" : undefined}
+        >
           <div
             className="absolute inset-0 p-[4%] transition-opacity duration-300 motion-reduce:transition-none"
             style={{ opacity: active === "concept" ? 1 : 0 }}
@@ -112,37 +117,34 @@ export function DriftStages(): React.JSX.Element {
           >
             <PlanSketch />
           </div>
-          {PICTURES.map(({ src, on }, i) => {
-            const shown = (on as readonly StageId[]).includes(active)
-            const clipped = comparing && i === PICTURES.length - 1
-            return (
-              // eslint-disable-next-line @next/next/no-img-element -- static vector rounds, nothing for the optimiser to do
-              <img
-                key={src}
-                src={src}
-                alt={shown && !clipped ? "Neon rooster reflected in a rain puddle on a cobbled lane" : ""}
-                aria-hidden={!shown || clipped}
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none"
-                style={{ opacity: shown ? 1 : 0, clipPath: clipped ? `inset(0 ${100 - split}% 0 0)` : undefined }}
-              />
-            )
-          })}
-          {comparing && (
-            <span aria-hidden="true" className="absolute inset-y-0 w-px bg-foreground" style={{ left: `${split}%` }} />
-          )}
+          {PICTURES.map(({ src, on }) => (
+            // eslint-disable-next-line @next/next/no-img-element -- static vector rounds, nothing for the optimiser to do
+            <img
+              key={src}
+              src={src}
+              alt={on === active ? "Neon rooster reflected in a rain puddle on a cobbled lane" : ""}
+              aria-hidden={on !== active}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none"
+              style={{ opacity: on === active ? 1 : 0 }}
+            />
+          ))}
+          <SliceStack shown={polishing} lift={lift} />
         </div>
-        {comparing && (
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={split}
-            onChange={(e) => setSplit(Number(e.target.value))}
-            aria-label="Round 1 on the left, round 3 on the right"
-            className="mt-3 block w-full accent-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          />
+        {polishing && (
+          <>
+            {/* Touch screens have no hover, so they open the stack with a tap. */}
+            <button
+              type="button"
+              aria-pressed={open}
+              onClick={() => setOpen((o) => !o)}
+              className="btn-press mt-3 min-h-10 rounded-full border border-border px-4 text-sm font-semibold text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [@media(hover:hover)]:hidden"
+            >
+              {open ? "Put it back together" : "Take it apart"}
+            </button>
+            <SliceLegend lift={lift} onLift={setLift} />
+          </>
         )}
         <figcaption className="mt-3 text-sm leading-[1.55] text-muted-foreground">{stage.source}</figcaption>
       </figure>
