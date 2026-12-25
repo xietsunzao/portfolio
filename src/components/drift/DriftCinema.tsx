@@ -91,7 +91,6 @@ export function DriftCinema(): React.JSX.Element {
         gate: q("[data-gate]"),
         play: q("[data-play]"),
         range: q("[data-range]"),
-        out: q("[data-out]"),
       },
       data,
       {

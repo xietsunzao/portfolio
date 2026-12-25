@@ -64,7 +64,6 @@ export interface CinemaParts {
   readonly gate: HTMLElement
   readonly play: HTMLButtonElement
   readonly range: HTMLInputElement
-  readonly out: HTMLOutputElement
 }
 
 /** Class names from the component's CSS module, for the markup the engine writes itself. */
@@ -262,7 +261,7 @@ function sample(geo: SVGGeometryElement, toUser: DOMMatrix | null): Pt[] {
 
 /** Puts the run on the stage and plays it once when most of it is on screen. Returns a teardown. */
 export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaClasses): () => void {
-  const { frame, cam: camEl, rig, plan, planShapes, refs, layers: layerHost, cues, chapter: chapterEl, sub, log, play, range, out } =
+  const { frame, cam: camEl, rig, plan, planShapes, refs, layers: layerHost, cues, chapter: chapterEl, sub, log, play, range } =
     parts
   parts.defs.innerHTML = data.defs
   layerHost.innerHTML = data.layers.join("")
@@ -926,7 +925,7 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     }
   }
 
-  const stop = mountPlayer({ frame, play, range, out }, END, (now, dt) => {
+  const stop = mountPlayer({ frame, play, range, chapter: chapterEl }, END, (now, dt) => {
     t = now
     render(dt)
   })

@@ -311,5 +311,5 @@ export function mountTukangFilm(root: HTMLElement, run: ContextRun): () => void 
     }
   }
 
-  return mountPlayer({ frame, play: q("[data-play]"), range: q("[data-range]"), out: q("[data-out]") }, END, render)
+  return mountPlayer({ frame, play: q("[data-play]"), range: q("[data-range]"), chapter }, END, render)
 }

@@ -1,3 +1,4 @@
+import { Pause, Play, RotateCcw } from "lucide-react"
 import styles from "./transport.module.css"
 
 /** The subtitle line and the controls under a scene. The scene's engine fills them through their data attributes. */
@@ -5,16 +6,19 @@ export function Transport({ chapters, ready }: { chapters: readonly string[]; re
   return (
     <>
       <p data-sub className={`mt-4 min-h-[3.2em] text-base leading-[1.6] sm:min-h-[1.6em] ${styles.sub}`} />
-      <div className="mt-3 flex items-center gap-3 text-sm text-muted-foreground">
-        <button
-          type="button"
-          data-play
-          disabled={!ready}
-          className="btn-press min-h-10 min-w-[88px] rounded-full border border-border px-4 font-semibold text-foreground transition-colors duration-150 hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
-        >
-          Play
+      <div className={styles.bar}>
+        <button type="button" data-play data-state="play" aria-label="Play" disabled={!ready} className={`btn-press ${styles.play}`}>
+          <Play size={18} fill="currentColor" aria-hidden="true" />
+          <Pause size={18} fill="currentColor" aria-hidden="true" />
+          <RotateCcw size={18} aria-hidden="true" />
         </button>
-        <div className={`relative min-w-0 flex-1 ${styles.track}`}>
+        <div className={styles.track}>
+          <div className={styles.line} aria-hidden="true">
+            <i className={styles.fill} />
+            {chapters.slice(1).map((c) => (
+              <i key={c} data-tick className={styles.tick} />
+            ))}
+          </div>
           <input
             type="range"
             min={0}
@@ -23,18 +27,12 @@ export function Transport({ chapters, ready }: { chapters: readonly string[]; re
             disabled={!ready}
             aria-label="Playback position"
             data-range
-            className={`w-full ${styles.range}`}
+            className={styles.range}
           />
-          {chapters.slice(1).map((c) => (
-            <i key={c} data-tick className={styles.tick} aria-hidden="true" />
-          ))}
         </div>
-        <span data-chapter aria-live="polite" className="min-w-[9ch] text-foreground">
+        <span data-chapter className={styles.chapter}>
           {chapters[0]}
         </span>
-        <output data-out className="min-w-[5ch] text-right font-mono text-xs tabular-nums">
-          0.0s
-        </output>
       </div>
     </>
   )
