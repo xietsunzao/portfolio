@@ -2,19 +2,11 @@
 
 import { useEffect, useRef, useState } from "react"
 import { mountCinema, type CinemaData } from "./cinema/engine"
-import { HANDS, REFERENCES } from "./cinema/script"
+import { CHAPTERS, HANDS, REFERENCES } from "./cinema/script"
 import styles from "./DriftCinema.module.css"
 
 const DATA_URL = "/projects/drift-stages/desert-cinema.json"
 const POSTER = "/projects/drift-stages/desert-r3.svg"
-
-const CHAPTERS = [
-  ["Concept", "Four references, then the plan's 7 layout boxes"],
-  ["Base", "The lead lays the flat sky, buttes, sand and signs"],
-  ["Briefing", "The painters talk on the bench, then the lead calls each one"],
-  ["Painting", "One shape at a time per agent, four agents side by side"],
-  ["Polishing", "The layers settle into round 3"],
-] as const
 
 // The batch plan's layout boxes for this design, in its 150 by 100 grid (brief.txt).
 const PLAN = (
@@ -90,9 +82,12 @@ export function DriftCinema(): React.JSX.Element {
         planes: qa("[data-cursor-plane]"),
         cursors: q("[data-cursors]"),
         cues: q("[data-cues]"),
-        chapters: qa("[data-chapter]"),
-        crew: qa("[data-crew]"),
+        ticks: qa("[data-tick]"),
+        chapter: q("[data-chapter]"),
+        sub: q("[data-sub]"),
         log: q("[data-log]"),
+        marks: q("[data-marks]"),
+        gate: q("[data-gate]"),
         play: q("[data-play]"),
         range: q("[data-range]"),
         out: q("[data-out]"),
@@ -118,17 +113,14 @@ export function DriftCinema(): React.JSX.Element {
     }
   }, [data])
 
-  const shapes = (i: number): number | null =>
-    data ? data.meta.reduce((n, l) => n + (l.hands[i] ?? 0), 0) : null
-
   return (
-    <div ref={root} className={`grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] ${styles.cinema}`}>
+    <div ref={root} className={`max-w-[60rem] ${styles.cinema}`}>
       <figure className="min-w-0">
         <div
           ref={frame}
           className={`relative aspect-[3/2] overflow-hidden rounded-[12px] border border-border bg-secondary ${styles.frame}`}
           role="img"
-          aria-label="The lead looks up four references, sketches the plan and lays the base; three painters talk on the bench, are called to work and paint the desert sign yard beside the lead, one shape at a time."
+          aria-label="The lead looks up four references, sketches the plan and lays the base; three painters talk on the bench, are called to work and paint the desert sign yard beside the lead, one shape at a time. The lead boxes three parts to redo and fixes them itself, then saves three rounds, each checked by the gate."
         >
           <div className={styles.view}>
             <div className={styles.cam} data-cam>
@@ -147,8 +139,10 @@ export function DriftCinema(): React.JSX.Element {
                   </div>
                 ))}
               </div>
+              <svg className={styles.marks} viewBox="0 0 4800 3200" aria-hidden="true" data-marks />
             </div>
             <svg className={styles.cues} aria-hidden="true" data-cues />
+            <div className={styles.gate} aria-hidden="true" data-gate />
             <div aria-hidden="true" data-cursors />
           </div>
           <svg className={styles.defs} aria-hidden="true" data-defs />
@@ -157,6 +151,7 @@ export function DriftCinema(): React.JSX.Element {
             <img src={POSTER} alt="" className="absolute inset-0 h-full w-full object-cover" decoding="async" />
           )}
         </div>
+        <p data-sub className={`mt-4 min-h-[3.2em] text-base leading-[1.6] sm:min-h-[1.6em] ${styles.sub}`} />
         <div className="mt-3 flex items-center gap-3 text-sm text-muted-foreground">
           <button
             type="button"
@@ -166,58 +161,51 @@ export function DriftCinema(): React.JSX.Element {
           >
             Play
           </button>
-          <input
-            type="range"
-            min={0}
-            max={1000}
-            defaultValue={0}
-            disabled={!ready}
-            aria-label="Playback position"
-            data-range
-            className={`min-w-0 flex-1 ${styles.range}`}
-          />
+          <div className={`relative min-w-0 flex-1 ${styles.track}`}>
+            <input
+              type="range"
+              min={0}
+              max={1000}
+              defaultValue={0}
+              disabled={!ready}
+              aria-label="Playback position"
+              data-range
+              className={`w-full ${styles.range}`}
+            />
+            {CHAPTERS.slice(1).map((c) => (
+              <i key={c} data-tick className={styles.tick} aria-hidden="true" />
+            ))}
+          </div>
+          <span data-chapter aria-live="polite" className="min-w-[9ch] text-foreground">
+            {CHAPTERS[0]}
+          </span>
           <output data-out className="min-w-[5ch] text-right font-mono text-xs tabular-nums">
             0.0s
           </output>
         </div>
-        <figcaption className="mt-3 text-sm leading-[1.55] text-muted-foreground">
-          The timing is compressed, the order is not. As in Drift Studio&apos;s replay, each agent traces one outline
-          at a time in its own ink, longer outlines taking longer, then colours them back to front. The painters&apos;
-          bench lines are Drift Studio&apos;s own banter; every other line is quoted from the run. Reference photos
-          from Wikimedia Commons:{" "}
-          {REFERENCES.map((r, k) => (
-            <span key={r.page}>
-              <a href={r.page} className="underline decoration-border underline-offset-2 hover:decoration-brand">
-                {r.title}
-              </a>{" "}
-              ({r.credit}){k < REFERENCES.length - 1 ? "; " : "."}
-            </span>
-          ))}
+        <figcaption className="mt-4 max-w-[62ch] text-sm leading-[1.55] text-muted-foreground">
+          The timing is compressed, the order is not. Bench chatter and the benched painters&apos; reactions are
+          staged; every other line, box and gate result comes from the run.
+          <details className={`mt-3 ${styles.more}`}>
+            <summary>Transcript</summary>
+            <ol data-log className={`mt-3 grid gap-3 ${styles.log}`} />
+          </details>
+          <details className={`mt-2 ${styles.more}`}>
+            <summary>Sources</summary>
+            <p className="mt-2">
+              Reference photos from Wikimedia Commons:{" "}
+              {REFERENCES.map((r, k) => (
+                <span key={r.page}>
+                  <a href={r.page} className="underline decoration-border underline-offset-2 hover:decoration-brand">
+                    {r.title}
+                  </a>{" "}
+                  ({r.credit}){k < REFERENCES.length - 1 ? "; " : "."}
+                </span>
+              ))}
+            </p>
+          </details>
         </figcaption>
       </figure>
-
-      <div className="grid content-start gap-6">
-        <ol className="border-l border-border">
-          {CHAPTERS.map(([name, line]) => (
-            <li key={name} data-chapter className={`relative pb-4 pl-5 last:pb-0 ${styles.chapter}`}>
-              <b className="block text-base font-bold">{name}</b>
-              <span className="text-sm leading-[1.55]">{line}</span>
-            </li>
-          ))}
-        </ol>
-        <ul className="grid gap-1.5 text-sm text-muted-foreground">
-          {HANDS.map((h, i) => (
-            <li key={h.who} data-crew className={`flex items-center gap-2 ${styles.crew}`} style={{ "--c": `var(--h${i})` } as React.CSSProperties}>
-              <i className="size-2 flex-none rounded-full bg-[var(--c)]" />
-              <span>
-                <b className="font-semibold text-foreground">{h.who}</b> {h.role}
-                {shapes(i) !== null && `, ${shapes(i)} shapes in round 3`}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <ol data-log aria-live="polite" className={`grid min-h-[15em] content-end gap-3 border-t border-border pt-4 text-sm text-muted-foreground ${styles.log}`} />
-      </div>
     </div>
   )
 }

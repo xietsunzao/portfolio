@@ -143,6 +143,117 @@
   stroke: var(--i3);
 }
 
+/* Review boxes over the flat picture, in the ink of the painter whose part the lead will redo. */
+.marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.marks rect {
+  fill: color-mix(in oklab, var(--c) 10%, transparent);
+  stroke: var(--c);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--d, 0));
+}
+:global(.dark) .marks rect {
+  fill: color-mix(in oklab, var(--c-dark) 12%, transparent);
+  stroke: var(--c-dark);
+}
+
+/* The gate's panel beside the thumbnail: passing checks as ticks, warnings with their numbers. */
+.gate {
+  position: absolute;
+  left: 62%;
+  right: 4%;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: oklch(var(--foreground));
+  opacity: 0;
+  pointer-events: none;
+}
+.gate p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+}
+.gate p:first-child {
+  font-size: 15px;
+  font-weight: 600;
+}
+.gate i {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--i3);
+}
+.gate [data-warn] i {
+  background: var(--i1);
+}
+.gate svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--board);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gate [data-ok] span {
+  margin-left: 4px;
+  color: oklch(var(--muted-foreground));
+}
+:global(.dark) .gate i {
+  background: var(--h3);
+}
+:global(.dark) .gate [data-warn] i {
+  background: var(--h1);
+}
+:global(.dark) .gate svg {
+  stroke: var(--tag-ink);
+}
+
+/* On a phone the frame is about 220 px tall, so the panel tightens and drops the passing checks' label. */
+@media (max-width: 640px) {
+  .gate {
+    left: 58%;
+    right: 3%;
+    gap: 4px;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .gate p:first-child {
+    font-size: 12px;
+  }
+  .gate p {
+    gap: 4px;
+  }
+  .gate i {
+    width: 14px;
+    height: 14px;
+  }
+  .gate svg {
+    width: 10px;
+    height: 10px;
+  }
+  .gate [data-ok] span {
+    display: none;
+  }
+}
+
 /* Studio cues in screen space, as Drift draws them: a dashed summon arc with a landing ring, a dotted talk thread. */
 .cues {
   position: absolute;
@@ -223,16 +334,22 @@
 .cursor[data-paint="true"] .swatch {
   display: block;
 }
-/* A painter on the bench shows its face alone until it speaks or the lead calls it, as in Drift Studio. */
-.cursor[data-bench="true"] .tag {
-  padding: 2px 4px;
+/* A painter on the bench shows its face alone until it speaks or the lead calls it, as in Drift Studio. The tag is
+   clipped down to the face rather than emptied, so a call opens it out into the full tag. */
+.tag {
+  clip-path: inset(0 round 3px);
+  transition: clip-path 320ms var(--ease-out-strong);
 }
-.cursor[data-bench="true"] .who,
-.cursor[data-bench="true"] .word {
+.cursor[data-bench="true"]:not([data-talk="true"]) .tag {
+  clip-path: inset(0 calc(100% - 26px) 0 0 round 3px);
+}
+.cursor[data-bench="true"][data-flip="true"]:not([data-talk="true"]) .tag {
+  clip-path: inset(0 0 0 calc(100% - 26px) round 3px);
+}
+.cursor[data-bench="true"][data-talk="true"] .who {
   display: none;
 }
 .cursor[data-bench="true"][data-talk="true"] .word {
-  display: inline;
   padding-left: 0;
   border-left: 0;
 }
@@ -243,6 +360,13 @@
 .cursor[data-flip="true"] .tag {
   left: auto;
   right: 2px;
+}
+/* A tag that hangs left of its cursor keeps the face at the cursor's end. */
+.cursor[data-flip="true"] .face {
+  order: 2;
+}
+.cursor[data-flip="true"] .swatch {
+  order: 1;
 }
 .face {
   width: 14px;
@@ -258,34 +382,50 @@
 .range {
   accent-color: oklch(var(--brand));
 }
-.chapter {
-  color: oklch(var(--muted-foreground));
+.track {
+  display: flex;
+  align-items: center;
 }
-.chapter[aria-current="step"] {
-  color: oklch(var(--foreground));
-}
-.chapter[aria-current="step"]::before {
-  content: "";
+/* Chapter starts sit under the scrubber's track, inset by half the thumb so they line up with it. */
+.tick {
   position: absolute;
-  left: -1px;
-  top: 4px;
-  width: 2px;
-  height: 22px;
-  background: oklch(var(--brand));
+  left: calc(8px + (100% - 16px) * var(--at, 0));
+  bottom: -3px;
+  width: 1px;
+  height: 6px;
+  background: oklch(var(--muted-foreground));
+  pointer-events: none;
 }
-.crew {
-  transition: color 150ms var(--ease-out-strong);
+
+/* One subtitle line under the picture; its words come in from a blur, one after another. */
+.sub :global(span[data-w]) {
+  display: inline-block;
+  animation: word-in 420ms var(--ease-out-strong) both;
+  animation-delay: calc(var(--k) * 32ms);
 }
-.crew[data-on="true"] {
+@keyframes word-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(0.2em);
+  }
+}
+
+.more summary {
+  width: fit-content;
+  cursor: pointer;
   color: oklch(var(--foreground));
+  font-weight: 600;
 }
-/* The run's own words, newest last: what the lead told each painter and what each painter said back. */
+.more summary:focus-visible {
+  outline: 2px solid oklch(var(--ring));
+  outline-offset: 2px;
+}
+
+/* The run's own words: what the lead told each painter and what each painter said back. */
 .log :global(li) {
   display: grid;
   gap: 2px;
-}
-.log :global(li:last-child) {
-  color: oklch(var(--foreground));
 }
 .logWho {
   font-weight: 600;
@@ -305,8 +445,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cursor,
-  .crew {
+  .tag {
     transition: none;
+  }
+  .sub :global(span[data-w]) {
+    animation: none;
   }
   .cues {
     display: none;

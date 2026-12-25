@@ -3,14 +3,20 @@
 import {
   BENCH,
   BRIEFS,
+  CAPS,
+  CHAPTERS,
   FACES,
+  GATES,
   HANDS,
   LINES,
+  MARKS,
   NOD,
   REFERENCES,
   REGIONS,
   REPORTS,
+  ROUND_2_CALL,
   WORDS,
+  type Box,
   type Mood,
   type NodKind,
 } from "./script"
@@ -46,9 +52,14 @@ export interface CinemaParts {
   readonly planes: readonly HTMLElement[]
   readonly cursors: HTMLElement
   readonly cues: SVGSVGElement
-  readonly chapters: readonly HTMLElement[]
-  readonly crew: readonly HTMLElement[]
+  /** Chapter marks on the scrubber, the current chapter's name, the subtitle line and the full transcript. */
+  readonly ticks: readonly HTMLElement[]
+  readonly chapter: HTMLElement
+  readonly sub: HTMLElement
   readonly log: HTMLElement
+  /** The review boxes, drawn over the picture in artboard units, and the gate's check panel in screen space. */
+  readonly marks: SVGSVGElement
+  readonly gate: HTMLElement
   readonly play: HTMLButtonElement
   readonly range: HTMLInputElement
   readonly out: HTMLOutputElement
@@ -120,14 +131,23 @@ interface Shot {
   readonly end: number
   readonly who: readonly number[]
   readonly max: number
-  readonly cut: boolean
+  /** The camera's spring stiffness on this shot. */
+  readonly pace: number
+  /** A whip: the camera rushes in at WHIP stiffness for WHIP_FOR, blurred by its speed. */
+  readonly blur: boolean
+  /** A fixed frame instead of a cast: centre x and y as fractions of the picture, and the zoom. Below zoom 1 the
+   *  x and y place the picture's centre in the view instead, as a thumbnail. */
+  readonly focus: readonly [number, number, number] | null
 }
 
 interface LogLine {
+  /** The speaker: a hand, or -1 for the gate. */
   readonly h: number
   readonly at: number
   readonly text: string
   readonly to: number | null
+  /** The shortened line the subtitle shows; lines without one stay in the transcript. */
+  readonly cap: string | null
 }
 
 interface Agent {
@@ -146,6 +166,8 @@ interface Agent {
   report: number
   first: number
   to: number
+  /** When a painter leaves the bench for good. */
+  bye: number
   lastEnd: number
   px: number
   py: number
@@ -185,10 +207,30 @@ const CALL_STEP = 0.12
 const SUMMON = 1.1
 const TALK = 1.0
 const HEAR = 0.9
-const REVIEW = 5.6
 const BEAT = 0.8
 const CALL_GAP = 1.2
 const BRIEF = BENCH.length * BEAT + 1.0 + 3 * CALL_GAP + 0.8
+// Camera stiffness: a drift between shots, a whip on a speaker change (settles in about 0.3 s).
+const DRIFT = 3.4
+const WHIP = 16
+const WHIP_FOR = 0.35
+// Motion blur grows with camera speed during a whip, in px of blur per px/s, up to BLUR_MAX.
+const BLUR_PER = 1 / 900
+const BLUR_MAX = 2
+const SUB_HOLD = 4
+// Review: each flagged part gets a shot of the box, then a cut to the bench where its painter sees it.
+const MARK_AT = 2.0
+const MARK_BOX = 1.1
+const MARK_BENCH = 0.7
+const MARK_STEP = MARK_BOX + MARK_BENCH
+const REVIEW_END = MARK_AT + MARKS.length * MARK_STEP + 1.6
+// Gate: the picture shrinks to the 360 px thumbnail the gate measures, the checks come in beside it, and the
+// thumbnail opens straight into the region the lead looked at next.
+const GATE = 2.6
+const LOOK = 1.3
+const GATE_PACE = 7
+const THUMB: readonly [number, number, number] = [0.33, 0.5, 0.42]
+const CHECKS = 8
 
 const clamp = (x: number): number => Math.min(1, Math.max(0, x))
 const expo = (x: number): number => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x))
@@ -241,7 +283,8 @@ const escape = (s: string): string =>
 
 /** Puts the run on the stage and plays it once when most of it is on screen. Returns a teardown. */
 export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaClasses): () => void {
-  const { frame, cam: camEl, rig, plan, planShapes, refs, layers: layerHost, cues, chapters, crew, log, play, range, out } = parts
+  const { frame, cam: camEl, rig, plan, planShapes, refs, layers: layerHost, cues, chapter: chapterEl, sub, log, play, range, out } =
+    parts
   parts.defs.innerHTML = data.defs
   layerHost.innerHTML = data.layers.join("")
   refs.innerHTML = REFERENCES.map(
@@ -273,6 +316,7 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       report: Infinity,
       first: Infinity,
       to: Infinity,
+      bye: Infinity,
       lastEnd: 0,
       px: 0,
       py: 0,
@@ -351,6 +395,7 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
   let prev = PAINT_AT - CALL_STEP
   let B0 = -1
   let R0 = -1
+  let G1 = -1
   for (const c of [...perCall.keys()].sort((a, b) => a - b)) {
     const list = perCall.get(c) ?? []
     const h = list[0]?.hand ?? 0
@@ -361,7 +406,13 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     }
     if (R0 < 0 && c >= reviewAt) {
       R0 = Math.max(prev, ...lane)
-      prev = R0 + REVIEW
+      prev = R0 + REVIEW_END
+      lane.fill(prev)
+    }
+    // Round 1 is saved and gated before the lead's round 2 additions start.
+    if (G1 < 0 && c >= ROUND_2_CALL) {
+      G1 = Math.max(prev, ...lane) + 0.2
+      prev = G1 + GATE + 0.15 - CALL_STEP
       lane.fill(prev)
     }
     let at = Math.max(prev + CALL_STEP, lane[h] ?? 0)
@@ -385,10 +436,18 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     ;(agents[h] as Agent).lastEnd = at
   }
   const PAINT_END = Math.max(...lane) + FADE
-  const CLOSE_AT = PAINT_END + 0.3
+  // The parts come together, flat, for the review.
+  const CLOSE_AT = R0
   const CLOSE = 1.5
-  const END = CLOSE_AT + CLOSE + 2.4
-  const truck = data.meta.findIndex((l) => l.name === "Pickup truck")
+  if (G1 < 0) G1 = PAINT_END + 0.2
+  const gateAt: number[] = []
+  GATES.forEach((g, k) => {
+    const prevGate = gateAt[k - 1]
+    const at = prevGate === undefined ? G1 : prevGate + GATE + (GATES[k - 1]?.looks.length ?? 0) * LOOK
+    gateAt.push(k === 1 ? Math.max(at, PAINT_END + 0.2) : at)
+  })
+  const lastGate = gateAt[gateAt.length - 1] ?? G1
+  const END = lastGate + GATE + 2.4
   const byHand = [0, 1, 2, 3].map((h) => items.filter((it) => it.hand === h))
 
   // Studio beats: tag remarks, nods, summon and talk arcs, camera shots and the log lines they quote.
@@ -403,19 +462,27 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
   const nod = (h: number, at: number, kind: NodKind): void => {
     nods.push({ h, at, ...NOD[kind] })
   }
-  const shot = (at: number, end: number, who: readonly number[], max: number, cut = false): void => {
-    shots.push({ at, end, who, max, cut })
+  const shot = (at: number, end: number, who: readonly number[], max: number, whip = false): void => {
+    shots.push({ at, end, who, max, pace: DRIFT, blur: whip, focus: null })
   }
-  const note = (h: number, at: number, text: string, to: number | null = null): void => {
-    lines.push({ h, at, text, to })
+  // A shot that frames a box of the artboard, filling most of the view.
+  const frameBox = (at: number, end: number, [x0, y0, x1, y1]: Box, max: number, pace: number, blur: boolean): void => {
+    const z = Math.min(max, 0.85 / ((x1 - x0) / 4800), 0.85 / ((y1 - y0) / 3200))
+    shots.push({ at, end, who: [], max, pace, blur, focus: [(x0 + x1) / 9600, (y0 + y1) / 6400, z] })
+  }
+  const note = (h: number, at: number, key: keyof typeof LINES, to: number | null = null): void => {
+    lines.push({ h, at, text: LINES[key], to, cap: CAPS[key] })
+  }
+  const quote = (h: number, at: number, text: string, to: number | null, cap: string | null): void => {
+    lines.push({ h, at, text, to, cap })
   }
 
   REFERENCES.forEach((r, k) => say(0, k * REF_STEP, REF_STEP, `checking ${r.subject}`, "look"))
-  note(0, 0, LINES.subjects)
-  note(0, PLAN_AT, LINES.artboard)
-  note(0, PAINT_AT, LINES.palette)
+  note(0, 0, "subjects")
+  note(0, PLAN_AT, "artboard")
+  note(0, PAINT_AT, "palette")
 
-  // The bench talks first, a hard cut on each speaker; then a cut to the lead, who zooms out and calls them to work.
+  // The bench talks first, a whip to each speaker; then a whip to the lead, who zooms out and calls them to work.
   BENCH.forEach(([p, q, line, mood], k) => {
     const at = B0 + k * BEAT
     shot(at, at + BEAT, [p], 2.6, true)
@@ -427,7 +494,7 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
   const callsAt = leadCut + 1.0
   shot(leadCut, leadCut + 1.0, [0], 2.4, true)
   say(0, leadCut + 0.05, 1.0, "splitting the work", "think")
-  note(0, leadCut + 0.05, LINES.split)
+  note(0, leadCut + 0.05, "split")
   ;[1, 2, 3].forEach((p) => {
     const brief = BRIEFS[p] as NonNullable<(typeof BRIEFS)[number]>
     const at = callsAt + (p - 1) * CALL_GAP
@@ -437,13 +504,13 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     nod(0, at, "nod")
     nod(p, at + 0.18, "yes")
     arcs.push({ from: 0, to: p, at, dur: SUMMON, kind: "summon" })
-    note(0, at, brief.quote, p)
+    quote(0, at, brief.quote, p, null)
     say(p, at + 0.5, 1.2, brief.move, "look")
   })
 
   ;[1, 2, 3].forEach((p) => {
     const ag = agents[p] as Agent
-    const [remark, quote] = REPORTS[p] as readonly [string, string]
+    const [remark, said, cap] = REPORTS[p] as readonly [string, string, string]
     const at = p === 3 ? R0 : ag.lastEnd + 0.15
     ag.report = at
     ag.first = Math.min(...(byHand[p] ?? []).map((it) => it.begin))
@@ -453,17 +520,44 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     nod(0, at + 0.3, "yes")
     arcs.push({ from: p, to: 0, at, dur: TALK, kind: "talk" })
     shot(at - 0.4, at + 1.8, [p, 0], 1.9)
-    note(p, at, quote, 0)
+    quote(p, at, said, 0, cap)
   })
-  say(0, R0 + 2.1, 1.7, "cab looks toy-like", "look")
-  note(0, R0 + 2.1, LINES.toy)
-  say(0, R0 + 3.8, 1.7, "handling the fixes myself", "adjust")
-  nod(0, R0 + 3.8, "nod")
-  note(0, R0 + 3.8, LINES.fixes)
-  shot(R0 + 2.0, R0 + REVIEW, [0], 2.1, true)
-  note(0, CLOSE_AT + CLOSE, LINES.round)
+  // Review: the lead boxes each painter's part it will redo, and a cut to the bench shows that painter seeing it.
+  const markAt = MARKS.map((_, k) => R0 + MARK_AT + k * MARK_STEP)
+  MARKS.forEach((m, k) => {
+    const at = markAt[k] as number
+    frameBox(at, at + MARK_BOX, m.box, 2.4, WHIP, true)
+    say(0, at + 0.1, MARK_BOX + MARK_BENCH - 0.1, m.remark, "look")
+    note(0, at + 0.1, m.line)
+    shot(at + MARK_BOX, at + MARK_STEP, [m.p], 2.6, true)
+    nod(m.p, at + MARK_BOX + 0.12, "bob")
+  })
+  const fixesAt = R0 + MARK_AT + MARKS.length * MARK_STEP
+  shot(fixesAt, R0 + REVIEW_END, [0], 2.1, true)
+  say(0, fixesAt + 0.05, 1.5, "handling the fixes myself", "adjust")
+  nod(0, fixesAt + 0.05, "nod")
+  note(0, fixesAt + 0.05, "fixes")
+
+  // Gate: shrink to the thumbnail with the checks beside it, then open into each region the lead looked at.
+  const looks: { at: number; box: Box }[] = []
+  GATES.forEach((g, k) => {
+    const at = gateAt[k] as number
+    shots.push({ at, end: at + GATE, who: [], max: 1, pace: GATE_PACE, blur: false, focus: THUMB })
+    quote(-1, at + 0.4, g.text, null, null)
+    g.looks.forEach(([x, y, lw, lh], j) => {
+      const box: Box = [x, y, x + lw, y + lh]
+      const la = at + GATE + j * LOOK
+      looks.push({ at: la, box })
+      frameBox(la, la + LOOK, box, 2.6, GATE_PACE, false)
+    })
+  })
+  note(0, G1, "save")
+  note(0, G1 + GATE, "edges")
+  note(0, (gateAt[1] ?? G1) + GATE, "dust")
+  note(0, lastGate, "round")
   lines.sort((a, b) => a.at - b.at)
-  lead.to = PAINT_END
+  lead.to = lastGate
+  for (const ag of agents.slice(1)) ag.bye = G1
 
   // Three cue slots cover the most arcs that overlap.
   cues.innerHTML = '<g><path/><circle r="12"/></g>'.repeat(3)
@@ -474,8 +568,39 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
   let playing = false
   let last = 0
   let raf = 0
-  let logShown = -1
+  let subShown: LogLine | null = null
   let lastShot: Shot | null = null
+  const inkOf = (h: number): string =>
+    h < 0 ? "--c:currentColor;--c-dark:currentColor" : `--c:var(--i${h});--c-dark:var(--h${h})`
+  const nameOf = (h: number): string => (h < 0 ? "Gate" : (HANDS[h]?.who ?? ""))
+  // Chapter starts after concept: base, briefing, painting, review, gate.
+  const chapterAt = [CONCEPT, B0, B0 + BRIEF, R0, G1]
+  chapterAt.forEach((m, k) => parts.ticks[k]?.style.setProperty("--at", String(m / END)))
+  log.innerHTML = lines
+    .map((e) => {
+      const to = e.to !== null ? ` <span class="${cls.logTo}">to ${nameOf(e.to)}</span>` : ""
+      return `<li style="${inkOf(e.h)}"><span class="${cls.logWho}">${nameOf(e.h)}${to}</span><q>${escape(e.text)}</q></li>`
+    })
+    .join("")
+
+  // Review boxes in the flagged painter's ink, drawn in like the plan's boxes.
+  parts.marks.innerHTML = MARKS.map(
+    ({ p, box: [x0, y0, x1, y1] }) =>
+      `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="48" pathLength="1" style="--c:var(--i${p});--c-dark:var(--h${p})"/>`,
+  ).join("")
+  const markEls = Array.from(parts.marks.children) as SVGRectElement[]
+  // The gate's panel: six passing checks as ticks, then the two warnings with their numbers.
+  const TICK = '<svg viewBox="0 0 12 12"><path d="M2.6 6.4l2.3 2.3 4.6-5"/></svg>'
+  const BANG = '<svg viewBox="0 0 12 12"><path d="M6 3v3.6M6 9h0"/></svg>'
+  parts.gate.innerHTML =
+    `<p>Round <b data-round>1</b> of 3</p>` +
+    `<p data-ok>${`<i data-j>${TICK}</i>`.repeat(CHECKS - 2)}<span data-j>6 checks pass</span></p>` +
+    `<p data-warn data-j><i>${BANG}</i><span>flat colour <b data-flat></b>, floor 0.45</span></p>` +
+    `<p data-warn data-j><i>${BANG}</i><span>4 line weights, guide says 3</span></p>`
+  const gateRound = parts.gate.querySelector("[data-round]") as HTMLElement
+  const gateFlat = parts.gate.querySelector("[data-flat]") as HTMLElement
+  const pops = Array.from(parts.gate.querySelectorAll<HTMLElement>("[data-j]"))
+  let gateShown = -1
 
   const remarkFor = (h: number): Remark | null => remarks.find((r) => r.h === h && t >= r.at && t < r.end) ?? null
   // What a hand's pen is doing now: tracing an outline, laying a colour, or nothing.
@@ -496,8 +621,10 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     const dolly = clamp((t - PAINT_AT) / (PAINT_END - PAINT_AT))
     rig.style.transform = `translateX(${-7 * open}%) rotateY(${(-44 - 12 * dolly) * open}deg) rotateX(${7 * open}deg) scale(${1 - 0.32 * open}) translateZ(${-(layers.length / 2) * gap * open}px)`
 
-    // A reference card is dealt in from the lower right on a curve out of depth, turning face up, and its photo
-    // develops from paper white while the lead looks; then it lifts and arcs onto the corner as the next one comes.
+    // A reference card grows out of the lead's tag, the way a thumbnail opens into a page, and its photo resolves
+    // from a blurred paper white while the lead looks; then it lifts and arcs onto the corner as the next one comes.
+    const tagX = w * 0.57 + 60
+    const tagY = h * 0.4 + w * 0.17 + 26
     refEls.forEach((card, k) => {
       const u = (t - k * REF_STEP) / REF
       if (u <= 0) {
@@ -512,17 +639,17 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       const py = h * 0.04 + cw * 0.6
       const fx = w * 0.42
       const fy = h * 0.4
-      const x = pin > 0 ? bez(fx, (fx + px) / 2, px, pe) : bez(w * 1.15, w * 0.85, fx, fly)
-      const y = pin > 0 ? bez(fy, Math.min(fy, py) - h * 0.12, py, pe) : bez(h * 1.1, h * 0.05, fy, fly)
-      const z = pin > 0 ? mix(120, 0, pe) : mix(-1100, 120, fly)
-      const ry = pin > 0 ? 0 : mix(72, 0, fly)
-      const rz = pin > 0 ? mix(-2, k % 2 ? 3 : -3, pe) : mix(14, -2, fly)
-      const sc = pin > 0 ? mix(3, 1, pe) : 3
-      card.style.transform = `translate3d(${x - px}px, ${y - py}px, ${z}px) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sc})`
+      const x = pin > 0 ? bez(fx, (fx + px) / 2, px, pe) : bez(tagX, tagX + (fx - tagX) * 0.2, fx, fly)
+      const y = pin > 0 ? bez(fy, Math.min(fy, py) - h * 0.12, py, pe) : bez(tagY, fy, fy, fly)
+      const z = pin > 0 ? mix(120, 0, pe) : mix(0, 120, fly)
+      const rz = pin > 0 ? mix(-2, k % 2 ? 3 : -3, pe) : mix(0, -2, fly)
+      const sc = pin > 0 ? mix(3, 1, pe) : mix(0.25, 3, fly)
+      card.style.transform = `translate3d(${x - px}px, ${y - py}px, ${z}px) rotateZ(${rz}deg) scale(${sc})`
       card.style.opacity = String(clamp(u / 0.06) * (1 - clamp((t - CONCEPT) / TILT)))
       const dev = clamp((u - 0.18) / 0.4)
       const img = card.firstElementChild as HTMLElement | null
-      if (img) img.style.filter = `grayscale(${1 - dev}) brightness(${mix(1.9, 1, dev)}) contrast(${mix(0.6, 1, dev)})`
+      if (img)
+        img.style.filter = `grayscale(${1 - dev}) brightness(${mix(1.9, 1, dev)}) contrast(${mix(0.6, 1, dev)}) blur(${mix(2, 0, dev)}px)`
     })
 
     const planT = (t - PLAN_AT) / PLAN
@@ -548,11 +675,15 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       if (it.real) it.real.style.opacity = String(fill)
     }
 
-    // The camera springs toward the shot chosen last frame, or cuts to it when the shot says so.
-    ;[camera.z, camera.vz] = spring(camera.z, camera.vz, camera.tz, 3.4, dt)
-    ;[camera.x, camera.vx] = spring(camera.x, camera.vx, camera.tx, 3.4, dt)
-    ;[camera.y, camera.vy] = spring(camera.y, camera.vy, camera.ty, 3.4, dt)
+    // The camera springs toward the shot chosen last frame: a slow drift, or a whip with motion blur.
+    const cw = !lastShot ? DRIFT : lastShot.blur ? (t < lastShot.at + WHIP_FOR ? WHIP : DRIFT) : lastShot.pace
+    ;[camera.z, camera.vz] = spring(camera.z, camera.vz, camera.tz, cw, dt)
+    ;[camera.x, camera.vx] = spring(camera.x, camera.vx, camera.tx, cw, dt)
+    ;[camera.y, camera.vy] = spring(camera.y, camera.vy, camera.ty, cw, dt)
     camEl.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.z})`
+    const blur = cw === WHIP ? Math.min(BLUR_MAX, Math.hypot(camera.vx, camera.vy, camera.vz * w * 0.5) * BLUR_PER) : 0
+    camEl.style.filter = blur > 0.2 ? `blur(${blur.toFixed(2)}px)` : ""
+
 
     // Agent positions live in the unzoomed frame; the camera maps them to the screen.
     const f = frame.getBoundingClientRect()
@@ -562,12 +693,13 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       const r = ag.mark.getBoundingClientRect()
       return [(r.left - f.left - camera.x) / camera.z, (r.top - f.top - camera.y) / camera.z]
     }
+    const markNow = markAt.findIndex((a) => t >= a - 0.3 && t < a + MARK_STEP)
+    const lookNow = looks.find((l) => t >= l.at && t < l.at + LOOK) ?? null
     for (const ag of agents) {
       const i = ag.i
       const remark = remarkFor(i)
-      const visible = t >= 0 && t < (i ? ag.to : PAINT_END)
-      const row = crew[i]
-      if (row) row.dataset.on = String(visible && (i === 0 || t >= ag.summon))
+      const gating = gateAt.some((a) => t >= a && t < a + GATE)
+      const visible = t >= 0 && (i ? t < ag.bye : t < ag.to && !gating)
       ag.on = visible
       if (!visible) {
         ag.cursor.style.opacity = "0"
@@ -616,22 +748,33 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
           pre = [w * 0.56, h * 0.66]
           mood = "think"
           w0 = 6
+        } else if (markNow >= 0) {
+          // The lead hovers at the corner of the part it is about to redo.
+          const box = (MARKS[markNow] as (typeof MARKS)[number]).box
+          ag.x = box[0] + 60
+          ag.y = box[1] + 60
+          mood = "look"
+          z = 2
+          w0 = 8
         } else if (heard !== undefined && !pen) {
           const a = agents[heard] as Agent
           pre = [a.px - 70, a.py - 48]
           mood = "look"
           w0 = 6
-        } else if (t >= R0 + 1.9 && t < R0 + REVIEW) {
-          const truckAt = REGIONS[2] as readonly [number, number]
-          ag.x = truckAt[0]
-          ag.y = truckAt[1] - 200
-          mood = "look"
-          z = truck * gap * open + 2
+        } else if (lookNow && !pen) {
+          const [x0, y0, x1, y1] = lookNow.box
+          const u = (t - lookNow.at) / LOOK
+          ag.x = mix(x0, x1, 0.4 + 0.2 * u)
+          ag.y = mix(y0, y1, 0.4)
+          mood = u < 0.5 ? "look" : "adjust"
+          z = 2
           w0 = 6
         }
-      } else if (t < ag.summon) {
+      } else if (t < ag.summon || t >= ag.to) {
+        // On the bench before its call and after its report; it winces when the lead boxes its part.
         bench = true
-        mood = remarkFor(0) ? "look" : "idle"
+        const flagged = MARKS.some((m, k) => m.p === i && t >= (markAt[k] ?? 0) + MARK_BOX && t < (markAt[k] ?? 0) + MARK_STEP + 0.4)
+        mood = flagged ? "adjust" : remarkFor(0) ? "look" : "idle"
       } else if (t < ag.first && region) {
         // Called off the bench, a painter walks to the part its brief points at.
         ag.x = region[0]
@@ -707,7 +850,17 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     // The camera frames whoever is talking, tag included, and eases back out between turns.
     const now = shots.filter((q) => t >= q.at && t < q.end).pop() ?? null
     const cast = now ? now.who.map((k) => agents[k] as Agent).filter((ag) => ag.on) : []
-    if (now && cast.length) {
+    if (now?.focus) {
+      const [fx, fy, zt] = now.focus
+      camera.tz = zt
+      if (zt < 1) {
+        camera.tx = fx * w - 0.5 * w * zt
+        camera.ty = fy * h - 0.5 * h * zt
+      } else {
+        camera.tx = Math.min(0, Math.max(w - w * zt, w / 2 - fx * w * zt))
+        camera.ty = Math.min(0, Math.max(h - h * zt, h / 2 - fy * h * zt))
+      }
+    } else if (now && cast.length) {
       const x0 = Math.min(...cast.map((ag) => ag.px)) - 50
       const x1 = Math.max(...cast.map((ag) => ag.px)) + 190
       const y0 = Math.min(...cast.map((ag) => ag.py)) - 50
@@ -717,10 +870,7 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       camera.tx = Math.min(0, Math.max(w - w * zt, w / 2 - ((x0 + x1) / 2) * zt))
       camera.ty = Math.min(0, Math.max(h - h * zt, h / 2 - ((y0 + y1) / 2) * zt))
     } else Object.assign(camera, { tx: 0, ty: 0, tz: 1 })
-    if (now !== lastShot) {
-      if (now?.cut) Object.assign(camera, { x: camera.tx, y: camera.ty, z: camera.tz, vx: 0, vy: 0, vz: 0 })
-      lastShot = now
-    }
+    lastShot = now
 
     // Summon and talk cues follow the cursors, with Drift's arc envelope and landing ring.
     const live = arcs.filter((c) => t >= c.at && t < c.at + c.dur)
@@ -756,21 +906,48 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       ring.style.opacity = String(0.85 * (1 - rp))
     })
 
-    const chapter = t < CONCEPT ? 0 : t < B0 ? 1 : t < B0 + BRIEF ? 2 : t < PAINT_END ? 3 : 4
-    chapters.forEach((li, i) => {
-      if (i === chapter) li.setAttribute("aria-current", "step")
-      else li.removeAttribute("aria-current")
+    const reviewOut = 1 - clamp((t - (R0 + REVIEW_END)) / 0.5)
+    markEls.forEach((el, k) => {
+      const a = markAt[k] ?? 0
+      const d = expo(clamp((t - a - 0.12) / 0.5))
+      el.style.setProperty("--d", String(d))
+      el.style.visibility = d > 0 && reviewOut > 0 ? "" : "hidden"
+      el.style.opacity = String(reviewOut)
     })
-    const count = lines.filter((e) => e.at <= t).length
-    if (count !== logShown) {
-      logShown = count
-      log.innerHTML = lines
-        .slice(Math.max(0, count - 4), count)
-        .map((e) => {
-          const to = e.to !== null ? ` <span class="${cls.logTo}">to ${HANDS[e.to]?.who ?? ""}</span>` : ""
-          return `<li style="--c:var(--i${e.h});--c-dark:var(--h${e.h})"><span class="${cls.logWho}">${HANDS[e.h]?.who ?? ""}${to}</span><q>${escape(e.text)}</q></li>`
-        })
-        .join("")
+
+    // The gate panel comes in once the picture has shrunk; its checks pop in one after another.
+    const round = gateAt.findIndex((a) => t >= a && t < a + GATE)
+    const g = round >= 0 ? GATES[round] : undefined
+    if (round !== gateShown) {
+      gateShown = round
+      if (g) {
+        gateRound.textContent = String(round + 1)
+        gateFlat.textContent = g.flat
+      }
+    }
+    const ga = round >= 0 ? (gateAt[round] as number) : 0
+    const panel = g ? clamp((t - ga - 0.35) / 0.3) * (1 - clamp((t - ga - GATE + 0.3) / 0.3)) : 0
+    parts.gate.style.opacity = String(panel)
+    parts.gate.style.transform = `translateX(${(1 - expo(clamp((t - ga - 0.35) / 0.4))) * 16}px)`
+    pops.forEach((el, j) => {
+      const u = g ? expo(clamp((t - ga - 0.55 - j * 0.09) / 0.3)) : 0
+      el.style.opacity = String(u)
+      el.style.transform = `scale(${mix(0.6, 1, u)})`
+    })
+
+    const name = CHAPTERS[chapterAt.filter((m) => t >= m).length] ?? ""
+    if (chapterEl.textContent !== name) chapterEl.textContent = name
+    // One subtitle at a time, the newest short line, held a few seconds; its words come in from a blur.
+    const cue = lines.findLast((e) => e.cap !== null && e.at <= t && t < e.at + SUB_HOLD) ?? null
+    if (cue !== subShown) {
+      subShown = cue
+      sub.innerHTML = cue
+        ? `<span class="${cls.logWho}" style="${inkOf(cue.h)}">${nameOf(cue.h)}</span> ` +
+          (cue.cap ?? "")
+            .split(" ")
+            .map((word, k) => `<span data-w style="--k:${k}">${escape(word)}</span>`)
+            .join(" ")
+        : ""
     }
 
     range.value = String(Math.round((t / END) * 1000))
@@ -845,6 +1022,6 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     resize.disconnect()
     play.removeEventListener("click", onPlay)
     range.removeEventListener("input", onScrub)
-    for (const el of [parts.defs, layerHost, refs, parts.cursors, cues, log]) el.innerHTML = ""
+    for (const el of [parts.defs, layerHost, refs, parts.cursors, cues, sub, log, parts.marks, parts.gate]) el.innerHTML = ""
   }
 }

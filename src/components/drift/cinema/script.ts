@@ -141,16 +141,84 @@ export const BRIEFS: readonly (Brief | null)[] = [
   },
 ]
 
-/** Each painter's report back: the tag remark and the line quoted from its final message. */
-export const REPORTS: readonly (readonly [string, string] | null)[] = [
+/** Each painter's report back: the tag remark, the line quoted from its final message and its subtitle. */
+export const REPORTS: readonly (readonly [string, string, string] | null)[] = [
   null,
   [
     "done, 41 shapes",
     'It is roughly symmetric, but it fills only about x 440-810 and reads smaller and more modest than the "bold" motif you asked for.',
+    "It reads smaller than the bold motif you asked for.",
   ],
-  ["done, 44 shapes", "It reads as a real truck rather than a toy, but the bonnet is a little low."],
-  ["done, 88 shapes", "I checked it at 900 px and made no fixes after that look."],
+  [
+    "done, 44 shapes",
+    "It reads as a real truck rather than a toy, but the bonnet is a little low.",
+    "It reads as a real truck rather than a toy.",
+  ],
+  ["done, 88 shapes", "I checked it at 900 px and made no fixes after that look.", "I checked it at 900 px."],
 ]
+
+export const CHAPTERS = ["Concept", "Base", "Briefing", "Painting", "Review", "Gate"] as const
+
+/** A box in artboard units: x0, y0, x1, y1. */
+export type Box = readonly [number, number, number, number]
+
+export interface Mark {
+  /** The painter whose part the lead flags. */
+  readonly p: number
+  readonly box: Box
+  readonly remark: string
+  readonly line: keyof typeof LINES
+}
+
+/** What the lead found in the painters' parts after its first look, in the order it noted them. It fixed all three
+ *  itself; no painter was called back. */
+export const MARKS: readonly Mark[] = [
+  { p: 1, box: [470, 560, 790, 1560], remark: "inlay needs replacing", line: "inlay" },
+  { p: 2, box: [2650, 2250, 4050, 3000], remark: "cab looks toy-like", line: "toy" },
+  { p: 3, box: [980, 2560, 2080, 3010], remark: "sagebrush needs mounds", line: "sage" },
+]
+
+export interface Gate {
+  readonly flat: string
+  readonly weights: string
+  /** The gate's own line from the log, for the transcript. */
+  readonly text: string
+  /** Where the lead looked after this round was saved: look() regions as x, y, width, height. */
+  readonly looks: readonly (readonly [number, number, number, number])[]
+}
+
+/** The three saved rounds. Each passed edges, colours, hues, anchors, specks and similarity, and warned on flat colour
+ *  and line weights. */
+export const GATES: readonly Gate[] = [
+  {
+    flat: "0.40",
+    weights: "56 px x8, 40 px x5, 16 px x45, 8 px x40",
+    text: "Round 1 of 3 saved. Gate WARN: flat colour 0.40 in the top 16 colours (best sellers 0.6, guess floor 0.45); 4 line weights (56 px x8, 40 px x5, 16 px x45, 8 px x40), darkest L* 12.",
+    looks: [
+      [3300, 1500, 1500, 1500],
+      [0, 1700, 2500, 1500],
+      [1800, 550, 1700, 1750],
+    ],
+  },
+  {
+    flat: "0.40",
+    weights: "56 px x3, 40 px x5, 16 px x45, 8 px x40",
+    text: "Round 2 of 3 saved. Gate WARN: flat colour 0.40 in the top 16 colours (best sellers 0.6, guess floor 0.45); 4 line weights (56 px x3, 40 px x5, 16 px x45, 8 px x40), darkest L* 12.",
+    looks: [
+      [2600, 2250, 1450, 750],
+      [250, 300, 1200, 1500],
+    ],
+  },
+  {
+    flat: "0.39",
+    weights: "56 px x3, 40 px x5, 16 px x45, 8 px x39",
+    text: "Round 3 of 3 saved. Gate WARN: flat colour 0.39 in the top 16 colours (best sellers 0.6, guess floor 0.45); 4 line weights (56 px x3, 40 px x5, 16 px x45, 8 px x39), darkest L* 12.",
+    looks: [],
+  },
+]
+
+/** The first call after round 1 was saved: the two sand mounds the lead added in round 2. */
+export const ROUND_2_CALL = 37
 
 export const LINES = {
   subjects: "I'll check the real subjects first.",
@@ -158,7 +226,29 @@ export const LINES = {
   palette: "A butter-to-apricot sky, a few layered tones for the buttes, and warm sand shades for the ground.",
   split:
     "Splitting the work: one part for the boot, one for the truck, and one for the sand setting, while I take the cup, the cactus, and the struts.",
+  inlay: "The boot inlay has an unfortunate shape and needs replacing.",
   toy: "On the truck, the cab is too tall and narrow and looks toy-like, and the bonnet sits low.",
+  sage: "The sagebrush clumps should become low mounds reaching the ground.",
   fixes: "I'm going to handle the fixes myself.",
-  round: "Round 3 saved. Flat colour is 0.39, under the 0.45 floor; edges, colour count, specks and similarity all pass.",
+  save: "Next I'll save this first round and then polish the strut-cactus feet, the arrow colour, and the dune-cup shadow.",
+  edges: "I'm considering tinted edge colours to replace the near-black outlines.",
+  dust: "The dust color reads as transparent, so I'll switch it to a sand shade.",
+  round:
+    "Design 2, the retired neon sign yard, is finished and saved as round 3 of 3, but the gate still gives two warnings. Nothing failed, and round 3 is the one to upload.",
 } as const
+
+/** The subtitle for each lead line: the same words, cut to what can be read in a couple of seconds. */
+export const CAPS: Readonly<Record<keyof typeof LINES, string>> = {
+  subjects: "I'll check the real subjects first.",
+  artboard: "Laying out the artboard at 4800 by 3200.",
+  palette: "A butter-to-apricot sky and warm sand shades for the ground.",
+  split: "One part for the boot, one for the truck, one for the sand.",
+  inlay: "The boot inlay has an unfortunate shape.",
+  toy: "The cab is too tall and narrow and looks toy-like.",
+  sage: "The sagebrush should be low mounds that reach the ground.",
+  fixes: "I'm going to handle the fixes myself.",
+  save: "I'll save this first round, then polish the struts and the shadow.",
+  edges: "Trying tinted edges in place of the near-black outlines.",
+  dust: "The dust reads as transparent, so it becomes a sand shade.",
+  round: "Two warnings, nothing failed. Round 3 is the one to upload.",
+}
