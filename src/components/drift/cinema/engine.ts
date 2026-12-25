@@ -155,6 +155,7 @@ interface Agent {
   readonly i: number
   readonly cursor: HTMLElement
   readonly arrow: SVGSVGElement
+  readonly tag: HTMLElement
   readonly word: HTMLElement
   readonly face: SVGPathElement
   readonly plane: HTMLElement
@@ -163,6 +164,8 @@ interface Agent {
   y: number
   layer: number
   shown: string
+  /** The tag's width in px, measured again when what it shows changes. */
+  tagW: number
   summon: number
   report: number
   first: number
@@ -282,6 +285,7 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       i,
       cursor,
       arrow: cursor.querySelector("svg") as SVGSVGElement,
+      tag: cursor.querySelector(`.${cls.tag}`) as HTMLElement,
       word: cursor.querySelector(`.${cls.word}`) as HTMLElement,
       face: cursor.querySelector(`.${cls.face} path`) as SVGPathElement,
       plane,
@@ -290,6 +294,7 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       y: 1100,
       layer: 0,
       shown: "",
+      tagW: 0,
       summon: Infinity,
       report: Infinity,
       first: Infinity,
@@ -809,16 +814,23 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       ag.cursor.style.opacity = inShot ? "1" : "0"
       ag.cursor.dataset.bench = String(ag.bench)
       ag.cursor.dataset.talk = String(Boolean(ag.remark))
-      ag.cursor.dataset.flip = String(ag.sx > w * 0.7)
+      const flip = ag.sx > w * 0.7
+      ag.cursor.dataset.flip = String(flip)
       ag.cursor.dataset.paint = String(Boolean(ag.paint))
       if (ag.paint) ag.cursor.style.setProperty("--paint", ag.paint)
       const word = ag.remark ? ag.remark.text : WORDS[ag.mood]
-      const key = `${ag.mood}|${word}`
+      const key = `${ag.mood}|${word}|${Boolean(ag.paint)}|${ag.bench}`
       if (key !== ag.shown) {
         ag.shown = key
         ag.word.textContent = word
         ag.face.setAttribute("d", FACES[ag.mood])
+        ag.tagW = ag.tag.offsetWidth
       }
+      // On a phone a tag can be wider than the room beside its cursor, so it slides back in. The offsets are the
+      // stylesheet's. A bench tag folded to its face has room as it is.
+      const at = ag.sx + (flip ? 14 - ag.tagW : 13)
+      const room = ag.bench && !ag.remark ? at : Math.max(4, Math.min(w - 4 - ag.tagW, at))
+      ag.tag.style.transform = room === at ? "" : `translateX(${room - at}px)`
     }
 
     // The camera frames whoever is talking, tag included, and eases back out between turns.
