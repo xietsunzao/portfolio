@@ -3,9 +3,9 @@
  * codes and reconnect waits follow the product's source.
  */
 
-export const CHAPTERS = ["Bedside", "Webhook", "Store", "Live", "Alarm", "Reconnect", "Catch up"] as const
-export const CHAPTER_AT = [0, 7, 18, 25, 33.2, 40, 50] as const
-export const END = 64
+export const CHAPTERS = ["Bedside", "Webhook", "Store", "Live", "Alarm", "Reconnect", "Catch up", "Chart"] as const
+export const CHAPTER_AT = [0, 7, 18, 25, 33.2, 40, 50, 64] as const
+export const END = 76
 
 export const ROOM = "ICU 2"
 export const KEY = "7f3a"
@@ -115,6 +115,34 @@ export const HISTORY: readonly (readonly [low: number, high: number])[] = [
   ...([[98, 101], [99, 101], [97, 100], [98, 100], [97, 99], [98, 100]] as const),
   [97, 98],
 ]
+/** The day on the ICU chart fills in hour by hour between these. */
+export const SWEEP = [66.6, 70.8] as const
+/** The sheet runs from 7 AM to 7 AM. */
+export const CHART_HOURS = Array.from({ length: 24 }, (_, k) => {
+  const hour = (k + 7) % 24
+  return `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`
+})
+export interface Series {
+  readonly name: string
+  readonly mark: "down" | "up" | "cross" | "bigCross" | "triangle" | "beat" | "square"
+  readonly colour: string
+  readonly range: readonly [low: number, high: number]
+  /** One value per hour from 7 AM. The film stops at half past two. */
+  readonly values: readonly number[]
+}
+const PER_MINUTE = [0, 250] as const
+/** The marks and colours are the dashboard's own. This patient has no CVP or PAP line. */
+export const CHART: readonly Series[] = [
+  { name: "Systolic", mark: "down", colour: "#1A75BB", range: PER_MINUTE, values: [122, 119, 121, 117, 118, 116, 118, 118] },
+  { name: "MAP", mark: "cross", colour: "#475467", range: PER_MINUTE, values: [90, 88, 89, 87, 88, 87, 89, 90] },
+  { name: "CVP", mark: "triangle", colour: "#1A75BB", range: PER_MINUTE, values: [] },
+  { name: "Diastolic", mark: "up", colour: "#1A75BB", range: PER_MINUTE, values: [74, 73, 73, 72, 73, 72, 74, 76] },
+  { name: "HR", mark: "beat", colour: "#F04438", range: PER_MINUTE, values: [84, 82, 80, 81, 84, 82, 85, 95] },
+  { name: "PAP", mark: "bigCross", colour: "#1A75BB", range: PER_MINUTE, values: [] },
+  { name: "RR", mark: "square", colour: "#17B26A", range: PER_MINUTE, values: [17, 18, 18, 17, 18, 19, 18, 18] },
+  { name: "Temp", mark: "cross", colour: "#F79009", range: [35, 40], values: [36.9, 37, 37.2, 37.3, 37.2, 37, 37.1, 37.1] },
+]
+
 /** The first minute the box could not send. */
 export const GAP_AT = 5
 
@@ -178,4 +206,7 @@ export const CAPTIONS: readonly (readonly [at: number, text: string])[] = [
   [55.2, "When the hub is back, the box sends all it kept."],
   [57.9, "Each one goes into the minute it was measured, and the gap closes."],
   [60.8, "Old readings stay in the history. Only fresh ones reach the dashboard."],
+  [64.3, "The saved rows also fill the ICU chart, the patient's sheet for the day."],
+  [67.8, "Each hour takes its first valid reading, from 7 AM to 7 AM."],
+  [71.6, "This is the sheet nurses used to write by hand, once an hour."],
 ]

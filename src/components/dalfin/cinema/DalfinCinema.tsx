@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { More, Transport } from "../../cinema/Transport"
 import styles from "./cinema.module.css"
 import { BEAT, mountDalfinFilm, WORLD } from "./engine"
+import { IcuChart } from "./IcuChart"
 import {
   ALARM_BED,
   ALARM_SCREEN,
@@ -273,7 +274,7 @@ export function DalfinCinema(): React.JSX.Element {
           className={styles.frame}
           data-ready={ready}
           role="img"
-          aria-label="A heart rate of 96 goes from a bedside monitor through a small box and a hub to the API. The first answer is lost, the hub sends the reading again and it is stored once. After the save it reaches Bed 4 on the dashboard. An alarm follows and turns the card red. Then the connection drops, and comes back on the third try. Last, the box loses the hub for 20 minutes, keeps 40 readings and sends them later, and the gap in the history closes."
+          aria-label="A heart rate of 96 goes from a bedside monitor through a small box and a hub to the API. The first answer is lost, the hub sends the reading again and it is stored once. After the save it reaches Bed 4 on the dashboard. An alarm follows and turns the card red. Then the connection drops, and comes back on the third try. Last, the box loses the hub for 20 minutes, keeps 40 readings and sends them later, and the gap in the history closes. The saved readings also fill the ICU chart, one value per hour."
         >
           <div className={styles.cam} data-cam aria-hidden="true" inert>
             <div className={styles.world} style={{ width: WORLD.w, height: WORLD.h }}>
@@ -299,7 +300,7 @@ export function DalfinCinema(): React.JSX.Element {
               <Monitor />
               <Pipeline />
 
-              <div className={styles.dashboard}>
+              <div className={`${styles.app} ${styles.dashboard}`}>
                 <header>
                   <h3>Sample Hospital</h3>
                   <p>
@@ -313,6 +314,8 @@ export function DalfinCinema(): React.JSX.Element {
                   ))}
                 </div>
               </div>
+
+              <IcuChart />
 
               <p className={styles.dropped}>
                 <X size={16} strokeWidth={3} />

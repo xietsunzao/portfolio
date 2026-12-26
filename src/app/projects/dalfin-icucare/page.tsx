@@ -179,7 +179,8 @@ export default function DalfinIcuCareCaseStudy(): React.JSX.Element {
                 <p>
                   At the bed, a small box reads the devices and passes each reading to a hub. The hub posts
                   it to the backend, which saves it and then sends it to the dashboard over WebSocket. If
-                  the box loses the hub, it keeps the readings and sends them later.
+                  the box loses the hub, it keeps the readings and sends them later. The saved readings
+                  also fill the ICU chart, the hourly sheet nurses used to write by hand.
                 </p>
                 <p>
                   The license is checked against a cloud API, and monitoring goes on for 30 days without it.

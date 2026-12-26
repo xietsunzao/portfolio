@@ -1,6 +1,7 @@
 // The film's engine: one scrubbable clock over markup that is rendered once. Every frame is a function of time.
 import { clamp, DRIFT, expo, mix, smooth, spring, WHIP, WHIP_FOR, whipBlur } from "../../cinema/motion"
 import { mountPlayer, mountSubtitle } from "../../cinema/player"
+import { HOUR_W } from "./IcuChart"
 import {
   ALARM_BED,
   ALARM_FLIGHT,
@@ -10,6 +11,7 @@ import {
   CAPTIONS,
   CHAPTER_AT,
   CHAPTERS,
+  CHART,
   CUT,
   DOT_GAP,
   DOWN,
@@ -22,13 +24,14 @@ import {
   MINUTE,
   neighbour,
   ON_SCREEN,
+  SWEEP,
   TRAINS,
   valueAt,
   WAITS,
 } from "./story"
 
 /** The scene's own size in px. The camera scales it into the frame. */
-export const WORLD = { w: 2930, h: 720 } as const
+export const WORLD = { w: 4500, h: 720 } as const
 /** One heartbeat of the monitor's trace, in px. */
 export const BEAT = 96
 
@@ -83,6 +86,8 @@ const SHOTS: readonly Shot[] = [
   { at: 57.4, on: [810, 20, 930, 670], narrow: [890, 380, 400, 400], pace: 5 },
   { at: 60.6, on: SOCKET, narrow: SOCKET_NARROW, pace: 5 },
   { at: 61.8, on: BED, narrow: BED_NARROW, pace: 7 },
+  { at: 64, on: [2980, 20, 1520, 680], narrow: [2990, 40, 440, 440], pace: 4 },
+  { at: 65.8, on: [3150, 152, 885, 590], narrow: [3260, 160, 490, 490], pace: 4 },
 ]
 /** How much of the scene shows around a packet the camera follows. */
 const FOLLOW = { wide: 760, narrow: 380 } as const
@@ -115,6 +120,8 @@ export function mountDalfinFilm(root: HTMLElement): () => void {
   const held = q("[data-held]")
   const heldCells = qa("[data-held-cell]")
   const minutes = qa("[data-history]")
+  const sweep = q("[data-sweep]")
+  const hours = Math.max(...CHART.map((s) => s.values.length))
   const trains = TRAINS.map((train) => {
     const el = q<SVGPathElement>(`[data-train="${train.on}"]`)
     return { el, train, length: el.getTotalLength() }
@@ -189,6 +196,9 @@ export function mountDalfinFilm(root: HTMLElement): () => void {
       const reading = Math.min(HELD, (k - GAP_AT + 1) * 2)
       el.dataset.full = String(landed >= reading)
     })
+
+    // The ICU chart fills in from the left.
+    sweep.setAttribute("width", String(smooth(clamp((t - SWEEP[0]) / (SWEEP[1] - SWEEP[0]))) * hours * HOUR_W))
 
     // The minute's row.
     const row = t >= MINUTE.at ? MINUTE.after : MINUTE.before
