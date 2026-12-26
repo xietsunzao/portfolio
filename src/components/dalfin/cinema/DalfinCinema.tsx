@@ -163,12 +163,7 @@ function Pipeline(): React.JSX.Element {
         </p>
       </div>
 
-      <div className={`${styles.card} ${styles.chart}`} data-in={TRAINS[1].to}>
-        <h3>
-          ICU chart <small>One point per hour</small>
-        </h3>
-        <IcuChart />
-      </div>
+      <IcuChart />
 
       <div className={`${styles.card} ${styles.inbox}`}>
         <h3>API inbox</h3>

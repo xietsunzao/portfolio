@@ -31,7 +31,7 @@ import {
 } from "./story"
 
 /** The scene's own size in px. The camera scales it into the frame. */
-export const WORLD = { w: 2930, h: 1000 } as const
+export const WORLD = { w: 2930, h: 1220 } as const
 /** The main strip ends here. The chart hangs below it. */
 const STRIP_H = 720
 /** One heartbeat of the monitor's trace, in px. */
@@ -78,14 +78,15 @@ const SHOTS: readonly Shot[] = [
   { at: 24, on: BED, narrow: BED_NARROW, pace: 5 },
   { at: 25.5, on: DASHBOARD, narrow: BED_NARROW },
   { at: 27.2, on: MONITOR, narrow: MONITOR, whip: true },
-  { at: 28.1, on: "packet", narrow: "packet", pace: 14 },
+  { at: 28.1, on: "packet", narrow: "packet", pace: 18 },
   { at: 30.8, on: BED, narrow: BED_NARROW, pace: 7 },
   { at: 32.8, on: SOCKET, narrow: SOCKET_NARROW, pace: 5 },
   { at: 39, on: BED, narrow: BED_NARROW, pace: 6 },
   { at: 41, on: [420, 90, 700, 466], narrow: [420, 225, 370, 370], whip: true },
   { at: 45.2, on: [430, 110, 870, 590], narrow: [620, 180, 370, 370], pace: 5 },
   { at: 46.9, on: [810, 22, 930, 678], narrow: [850, 380, 440, 440], pace: 5 },
-  { at: 48.8, on: [680, 478, 740, 508], narrow: [850, 478, 440, 508], pace: 5 },
+  { at: 48.8, on: [740, 470, 770, 513], narrow: [850, 478, 440, 440], pace: 5 },
+  { at: 50.5, on: [744, 708, 760, 508], narrow: [871, 716, 492, 492], pace: 6 },
 ]
 /** How much of the scene shows around a packet the camera follows. */
 const FOLLOW = { wide: 760, narrow: 380 } as const

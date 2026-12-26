@@ -21,7 +21,7 @@ export const PATHS = {
   socket: "M1690,580 C1820,580 1820,290 1950,290",
   alarm:
     "M380,330 H1090 C1200,330 1200,155 1310,155 H1510 Q1570,155 1570,215 V520 Q1570,580 1630,580 H1690 C1820,580 1820,290 1950,290",
-  hour: "M875,626 C875,750 1201,700 1201,830",
+  hour: "M875,626 C875,820 1328,780 1328,1057",
 } as const
 export type PathName = keyof typeof PATHS
 export const DRAWN: readonly PathName[] = ["monitor", "queue", "webhook", "store", "release", "socket"]
@@ -40,7 +40,7 @@ export interface Flight {
 
 const READING = "HR 96"
 export const ALARM_FLIGHT: Flight = { on: "alarm", from: 28.1, to: 31.1, text: "HR 131", tone: "alarm" }
-export const HOUR_FLIGHT: Flight = { on: "hour", from: 50.2, to: 51.8, text: "HR 95", tone: "reading" }
+export const HOUR_FLIGHT: Flight = { on: "hour", from: 50.4, to: 52, text: "HR 95", tone: "reading" }
 export const FLIGHTS: readonly Flight[] = [
   { on: "monitor", from: 2, to: 3.1, text: READING, tone: "reading" },
   { on: "queue", from: 4.1, to: 5.3, text: READING, tone: "reading" },
@@ -116,20 +116,29 @@ export const HISTORY: readonly (readonly [low: number, high: number])[] = [
   ...([[98, 101], [99, 101], [97, 100], [98, 100], [97, 99], [98, 100]] as const),
   [97, 98],
 ]
-/** The ICU chart gets the hour's point when its packet lands. */
-export const LANDED = [51.6, 52.1] as const
-export const CHART_HOURS = ["7 AM", "8 AM", "9 AM", "10 AM", "11 AM", "12 PM", "1 PM", "2 PM"] as const
+/** The ICU chart gets the 2 PM column when its packet lands. */
+export const LANDED = [51.9, 52.4] as const
+/** The part of the day the film shows. The sheet itself runs from 7 AM to 7 AM. */
+export const CHART_HOURS = Array.from({ length: 11 }, (_, k) => `${(k + 6) % 12 + 1} ${k < 5 ? "AM" : "PM"}`)
 export interface Series {
   readonly name: string
-  readonly vital: string
-  readonly mark: "down" | "beat" | "square"
-  /** The first valid value of each hour. */
+  readonly mark: "down" | "up" | "cross" | "bigCross" | "triangle" | "beat" | "square"
+  readonly colour: string
+  readonly range: readonly [low: number, high: number]
+  /** The first valid value of each hour from 7 AM. */
   readonly values: readonly number[]
 }
+const LEFT_SCALE = [0, 250] as const
+/** The marks, colours and scales are the dashboard's own. This patient has no CVP or PAP line. */
 export const CHART: readonly Series[] = [
-  { name: "Systolic", vital: "bp", mark: "down", values: [122, 119, 125, 128, 124, 120, 123, 121] },
-  { name: "HR", vital: "hr", mark: "beat", values: [84, 81, 78, 82, 88, 85, 90, 95] },
-  { name: "RR", vital: "rr", mark: "square", values: [17, 18, 18, 17, 19, 20, 18, 18] },
+  { name: "Systolic", mark: "down", colour: "#1A75BB", range: LEFT_SCALE, values: [122, 121, 122, 117, 118, 116, 118, 118] },
+  { name: "MAP", mark: "cross", colour: "#475467", range: LEFT_SCALE, values: [92, 91, 93, 90, 90, 89, 91, 90] },
+  { name: "CVP", mark: "triangle", colour: "#1A75BB", range: LEFT_SCALE, values: [] },
+  { name: "Diastolic", mark: "up", colour: "#1A75BB", range: LEFT_SCALE, values: [77, 76, 78, 76, 76, 75, 77, 76] },
+  { name: "HR", mark: "beat", colour: "#F04438", range: LEFT_SCALE, values: [66, 64, 62, 63, 65, 63, 67, 95] },
+  { name: "PAP", mark: "bigCross", colour: "#1A75BB", range: LEFT_SCALE, values: [] },
+  { name: "RR", mark: "square", colour: "#17B26A", range: LEFT_SCALE, values: [15, 18, 18, 18, 18, 18, 18, 18] },
+  { name: "Temp", mark: "cross", colour: "#F79009", range: [35, 40], values: [36.9, 37.3, 37.2, 37.1, 37.1, 37, 37, 37.1] },
 ]
 
 /** The first minute the box could not send. */
