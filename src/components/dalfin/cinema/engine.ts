@@ -1,7 +1,7 @@
 // The film's engine: one scrubbable clock over markup that is rendered once. Every frame is a function of time.
 import { clamp, DRIFT, expo, mix, smooth, spring, WHIP, WHIP_FOR, whipBlur } from "../../cinema/motion"
 import { mountPlayer, mountSubtitle } from "../../cinema/player"
-import { SWEEP_PX } from "./IcuChart"
+import { clock, hourX, LAST, valueY } from "./IcuChart"
 import {
   ALARM_BED,
   ALARM_FLIGHT,
@@ -11,6 +11,7 @@ import {
   CAPTIONS,
   CHAPTER_AT,
   CHAPTERS,
+  CHART,
   CUT,
   DOT_GAP,
   DOWN,
@@ -23,6 +24,7 @@ import {
   HOUR_FLIGHT,
   LANDED,
   MINUTE,
+  MORNING,
   neighbour,
   ON_SCREEN,
   TRAINS,
@@ -86,8 +88,14 @@ const SHOTS: readonly Shot[] = [
   { at: 45.2, on: [430, 110, 870, 590], narrow: [620, 180, 370, 370], pace: 5 },
   { at: 46.9, on: [810, 22, 930, 678], narrow: [850, 380, 440, 440], pace: 5 },
   { at: 48.8, on: [740, 470, 770, 513], narrow: [850, 478, 440, 440], pace: 5 },
-  { at: 50.5, on: [744, 708, 760, 508], narrow: [871, 716, 492, 492], pace: 6 },
+  { at: 49.6, on: [700, 600, 870, 580], narrow: [850, 600, 540, 540], pace: 5 },
+  { at: 51.8, on: [960, 812, 580, 387], narrow: [1075, 814, 385, 385], pace: 5 },
+  { at: 53, on: [744, 708, 760, 508], narrow: [871, 716, 492, 492], pace: 3 },
 ]
+/** The series with a line, which are the ones in the readout. */
+const MEASURED = CHART.filter(({ values }) => values.length > 0)
+/** How far a line passes its value before it settles, in px. */
+const SWING = 16
 /** How much of the scene shows around a packet the camera follows. */
 const FOLLOW = { wide: 760, narrow: 380 } as const
 const CAPTION_FOR = 6
@@ -119,7 +127,20 @@ export function mountDalfinFilm(root: HTMLElement): () => void {
   const held = q("[data-held]")
   const heldCells = qa("[data-held-cell]")
   const minutes = qa("[data-history]")
-  const sweep = q("[data-sweep]")
+  const bars = minutes[0]?.parentElement
+  const crosshair = q<SVGPathElement>("[data-crosshair]")
+  const readout = q("[data-readout]")
+  const readings = Array.from(readout.querySelectorAll("b"))
+  const readTime = readout.querySelector("i")
+  const ring = q<SVGCircleElement>("[data-ring]")
+  const lines = qa<SVGGElement>("[data-series]")
+  const series = CHART.map((chart, s) => ({
+    chart,
+    curve: lines[s]?.querySelector("polyline"),
+    marks: Array.from(lines[s]?.querySelectorAll<SVGGElement>("[data-mark]") ?? []),
+    /** The heart rate lands with its packet, and the others follow it. */
+    after: chart.mark === "beat" ? 0 : 0.15 + s * 0.05,
+  }))
   const trains = TRAINS.map((train) => {
     const el = q<SVGPathElement>(`[data-train="${train.on}"]`)
     return { el, train, length: el.getTotalLength() }
@@ -196,8 +217,42 @@ export function mountDalfinFilm(root: HTMLElement): () => void {
     })
 
     // The first minute of the hour is picked out, travels to the chart and becomes the hour's point.
-    sweep.setAttribute("width", String(mix(SWEEP_PX[0], SWEEP_PX[1], smooth(clamp((t - LANDED[0]) / (LANDED[1] - LANDED[0]))))))
-    if (minutes[0]) minutes[0].dataset.picked = String(t >= HOUR_FLIGHT.from - 0.7)
+    if (minutes[0]) minutes[0].dataset.picked = String(t >= HOUR_FLIGHT.from - 1)
+    bars?.style.setProperty("--dim", String(clamp((t - HOUR_FLIGHT.from + 1) / 0.3)))
+    const step = (MORNING[1] - MORNING[0]) / 6
+    for (const { curve, marks, chart, after } of series) {
+      let x = hourX(0)
+      let y = valueY(chart.values[0] ?? 0, chart.range)
+      const points: string[] = []
+      chart.values.forEach((value, k) => {
+        const age = t - (k < LAST ? MORNING[0] + Math.max(0, k - 1) * step : LANDED[0] + after)
+        const mark = marks[k]
+        if (mark) mark.style.visibility = age > 0 ? "" : "hidden"
+        if (age <= 0) return
+        // The line grows out of the hour before, overshoots its value and settles, up one hour and down the next.
+        const grown = k < LAST ? clamp(age / step) : smooth(clamp(age / (LANDED[1] - LANDED[0])))
+        const swing = k === LAST && chart.mark === "beat" ? 0 : (age / 0.18) * Math.exp(1 - age / 0.18) * (k % 2 ? -SWING : SWING)
+        x = mix(x, hourX(k), grown)
+        y = mix(y, valueY(value, chart.range), grown) + swing
+        points.push(`${x.toFixed(1)},${y.toFixed(1)}`)
+        mark?.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${expo(clamp(age / 0.5)).toFixed(3)})`)
+      })
+      curve?.setAttribute("points", points.join(" "))
+    }
+    // The dashboard's crosshair runs with the lines, and its readout counts the hours.
+    const hour =
+      6 * clamp((t - MORNING[0]) / (MORNING[1] - MORNING[0])) + smooth(clamp((t - LANDED[0]) / (LANDED[1] - LANDED[0])))
+    const pointed = clamp((t - MORNING[0]) / 0.25)
+    crosshair.setAttribute("transform", `translate(${hourX(hour).toFixed(1)} 0)`)
+    crosshair.style.opacity = String(pointed)
+    readout.style.opacity = String(pointed)
+    // It moves over to the left before the packet comes in on the right.
+    readout.style.transform = `translateX(${(hourX(hour) + mix(8, -154, smooth(clamp((hour - 2.6) / 1.4)))).toFixed(1)}px)`
+    readings.forEach((el, k) => text(el, String(MEASURED[k]?.values[Math.floor(hour)] ?? "")))
+    if (readTime) text(readTime, clock(Math.floor(hour)))
+    const wave = clamp((t - LANDED[1] + 0.15) / 0.9)
+    ring.setAttribute("r", String(mix(6, 34, expo(wave))))
+    ring.style.opacity = wave > 0 ? String(1 - wave) : "0"
 
     // The minute's row.
     const row = t >= MINUTE.at ? MINUTE.after : MINUTE.before

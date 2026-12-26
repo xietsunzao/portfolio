@@ -4,8 +4,8 @@
  */
 
 export const CHAPTERS = ["Bedside", "Webhook", "Store", "Live", "Alarm", "Reconnect", "Catch up", "Chart"] as const
-export const CHAPTER_AT = [0, 6, 14.8, 20.6, 27.2, 33, 41, 49] as const
-export const END = 55
+export const CHAPTER_AT = [0, 6, 14.8, 20.6, 27.2, 33, 41, 48.8] as const
+export const END = 57
 
 export const ROOM = "ICU 2"
 export const KEY = "7f3a"
@@ -21,7 +21,7 @@ export const PATHS = {
   socket: "M1690,580 C1820,580 1820,290 1950,290",
   alarm:
     "M380,330 H1090 C1200,330 1200,155 1310,155 H1510 Q1570,155 1570,215 V520 Q1570,580 1630,580 H1690 C1820,580 1820,290 1950,290",
-  hour: "M875,626 C875,820 1328,780 1328,1057",
+  hour: "M875,626 C875,720 1328,640 1328,1057",
 } as const
 export type PathName = keyof typeof PATHS
 export const DRAWN: readonly PathName[] = ["monitor", "queue", "webhook", "store", "release", "socket"]
@@ -40,7 +40,7 @@ export interface Flight {
 
 const READING = "HR 96"
 export const ALARM_FLIGHT: Flight = { on: "alarm", from: 28.1, to: 31.1, text: "HR 131", tone: "alarm" }
-export const HOUR_FLIGHT: Flight = { on: "hour", from: 50.4, to: 52, text: "HR 95", tone: "reading" }
+export const HOUR_FLIGHT: Flight = { on: "hour", from: 50.2, to: 52.5, text: "HR 95", tone: "reading" }
 export const FLIGHTS: readonly Flight[] = [
   { on: "monitor", from: 2, to: 3.1, text: READING, tone: "reading" },
   { on: "queue", from: 4.1, to: 5.3, text: READING, tone: "reading" },
@@ -116,8 +116,9 @@ export const HISTORY: readonly (readonly [low: number, high: number])[] = [
   ...([[98, 101], [99, 101], [97, 100], [98, 100], [97, 99], [98, 100]] as const),
   [97, 98],
 ]
-/** The ICU chart gets the 2 PM column when its packet lands. */
-export const LANDED = [51.9, 52.4] as const
+/** The chart draws its morning while the packet comes down, and gets the 2 PM column when it lands. */
+export const MORNING = [49.9, 52.3] as const
+export const LANDED = [52.4, 52.9] as const
 /** The part of the day the film shows. The sheet itself runs from 7 AM to 7 AM. */
 export const CHART_HOURS = Array.from({ length: 11 }, (_, k) => `${(k + 6) % 12 + 1} ${k < 5 ? "AM" : "PM"}`)
 export interface Series {
@@ -201,5 +202,6 @@ export const CAPTIONS: readonly (readonly [at: number, text: string])[] = [
   [37.4, "Back online, it asks for its room again and the numbers move."],
   [41.4, "Later, the box loses the hub. It keeps 40 readings in 20 minutes."],
   [45.3, "When the hub is back, each one goes into the minute it was measured."],
-  [49.4, "For the ICU chart, each hour takes its first valid reading."],
+  [49, "For the ICU chart, each hour takes its first valid reading."],
+  [53, "The 14:00 minute becomes the 2 PM column."],
 ]

@@ -373,6 +373,9 @@
   border-radius: 2px;
   background: var(--hr);
 }
+.bars i:not(:first-child) {
+  opacity: calc(1 - 0.65 * var(--dim, 0));
+}
 .bars i[data-picked="true"] {
   border-radius: 4px;
   outline: 2px solid var(--ink);
@@ -565,6 +568,46 @@
 }
 .grid {
   stroke: var(--hair);
+}
+.crosshair {
+  stroke: var(--soft);
+  stroke-width: 2;
+}
+.ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+/* The readout the dashboard shows at a point, dark in both themes. It rides beside the crosshair, at 2 PM here. */
+.tip {
+  position: absolute;
+  top: 32px;
+  left: 0;
+  width: 146px;
+  transform: translateX(191px);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: oklch(0.225 0.022 264);
+  box-shadow: 0 8px 20px -6px oklch(0.1 0.02 264 / 0.55);
+  color: var(--on-colour);
+  font-size: 14px;
+  line-height: 19px;
+}
+.tip h4 {
+  font-weight: 600;
+}
+.tip .glyph {
+  stroke: var(--on-colour);
+}
+.plot .tip p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: 0;
+  line-height: 19px;
+}
+.tip i {
+  font-size: 13px;
 }
 .curve {
   fill: none;
