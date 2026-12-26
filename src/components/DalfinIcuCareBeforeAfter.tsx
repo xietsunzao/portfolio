@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react"
 import {
   buildEcgPoints,
+  easeInOutCubic,
   easeOutCubic,
   getIsoPalette,
   iso,
@@ -14,15 +15,18 @@ import {
   IsoPipe,
   IsoPrism,
   IsoRoundedShadow,
+  measureIsoPath,
   type Pt3,
   ptsStr,
+  setPipeDrawProgress,
   updatePingRing,
 } from "@/components/isometric/isoPrimitives"
+import { isoAt } from "@/components/isometric/isoMotion"
 import { useIsoAnimation } from "@/components/isometric/useIsoAnimation"
 
 const BEFORE_PIPE: readonly Pt3[] = [
   [-120, -34, 10],
-  [-120, 44, 10],
+  [-120, 36, 10],
 ]
 
 const AFTER_PIPE_1: readonly Pt3[] = [
@@ -41,7 +45,7 @@ interface Hop {
 }
 
 /** The nurse carries one value from the monitor to the chart. */
-const ROUND: Hop = { from: [-120, -52, 44], to: [-120, 58, 38] }
+const ROUND: Hop = { from: [-120, -52, 44], to: [-120, 60, 38] }
 const TO_LAN: Hop = { from: [84, -66, 60], to: [84, -8, 74] }
 const TO_SCREEN: Hop = { from: [84, 16, 70], to: [84, 70, 68] }
 
@@ -50,6 +54,19 @@ const ROUND_TRAVEL = 2.4
 const LIVE_CYCLE = 2.2
 const LIVE_TRAVEL = LIVE_CYCLE / 2
 const PING_SEC = 0.7
+
+/** When each side starts to drop in, in ms, and when its first reading leaves, in seconds. */
+const BEFORE_AT = 0
+const AFTER_AT = 520
+const ROUND_FROM = 1.5
+const LIVE_FROM = 2.2
+/** Each wire is drawn once both of its ends are down, in seconds. */
+const WIRES = [
+  { path: measureIsoPath(BEFORE_PIPE), at: 0.95 },
+  { path: measureIsoPath(AFTER_PIPE_1), at: 1.55 },
+  { path: measureIsoPath(AFTER_PIPE_2), at: 1.75 },
+] as const
+const START = 0.85
 
 /** Moves a pill along its hop in a low arc. u runs from 0 to 1, and anything else hides it. */
 function placeHop(el: SVGGElement | null, { from, to }: Hop, u: number): void {
@@ -68,7 +85,7 @@ function placeHop(el: SVGGElement | null, { from, to }: Hop, u: number): void {
   el.setAttribute("opacity", edge.toFixed(3))
 }
 
-const CHART_CENTER = iso(-120, 62, 16)
+const CHART_CENTER = iso(-120, 64, 16)
 const LAN_CENTER = iso(84, 4, 68)
 
 export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
@@ -83,22 +100,26 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
   const chartPingRef = useRef<SVGPathElement>(null)
   const lanPingRef = useRef<SVGPathElement>(null)
   const traceRef = useRef<SVGPolylineElement>(null)
+  const wireRefs = useRef<(SVGGElement | null)[]>([])
 
-  const { hostRef, isDark } = useIsoAnimation((t) => {
+  const { hostRef, isDark, reducedMotion, entered } = useIsoAnimation((time) => {
+    // Time since the diagram was seen. Reduced motion gets one frame with everything in place.
+    const t = reducedMotion ? LIVE_FROM + START : entered ? time - START : 0
+    WIRES.forEach(({ path, at }, i) => setPipeDrawProgress(wireRefs.current[i], path, easeInOutCubic((t - at) / 0.4)))
     ecgRef.current?.setAttribute("points", buildEcgPoints(106.5, -80, 26, 36, t))
 
     // One reading an hour: a slow round, then a long wait.
-    const round = t % ROUND_CYCLE
+    const round = t < ROUND_FROM ? -1 : (t - ROUND_FROM) % ROUND_CYCLE
     placeHop(pktBeforeRef.current, ROUND, round / ROUND_TRAVEL)
     updatePingRing(chartPingRef.current, ...CHART_CENTER, (round - ROUND_TRAVEL) / PING_SEC)
 
     // The live side never waits: the next reading leaves as the last one lands.
-    const live = t % LIVE_CYCLE
+    const live = t < LIVE_FROM ? -1 : (t - LIVE_FROM) % LIVE_CYCLE
     placeHop(pktAfter1Ref.current, TO_LAN, live / LIVE_TRAVEL)
     placeHop(pktAfter2Ref.current, TO_SCREEN, (live - LIVE_TRAVEL) / LIVE_TRAVEL)
     updatePingRing(lanPingRef.current, ...LAN_CENTER, (live - LIVE_TRAVEL) / PING_SEC)
-    traceRef.current?.setAttribute("stroke-dashoffset", (1 - easeOutCubic(Math.min(1, live / 0.9))).toFixed(3))
-  }, paused)
+    traceRef.current?.setAttribute("stroke-dashoffset", (1 - easeOutCubic(Math.min(1, Math.max(0, live) / 0.9))).toFixed(3))
+  }, paused, START)
 
   const palette = getIsoPalette(isDark)
 
@@ -130,11 +151,12 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
           />
 
           {/* Floor shadows */}
-          <IsoRoundedShadow prefix={uid} palette={palette} x0={-166} y0={-94} x1={-74} y1={102} r={8} />
-          <IsoRoundedShadow prefix={uid} palette={palette} x0={32} y0={-98} x1={136} y1={110} r={8} />
+          <IsoRoundedShadow prefix={uid} palette={palette} x0={-166} y0={-94} x1={-74} y1={102} r={8} at={BEFORE_AT} />
+          <IsoRoundedShadow prefix={uid} palette={palette} x0={32} y0={-98} x1={136} y1={110} r={8} at={AFTER_AT} />
 
           {/* LEFT ISLAND: Before (Manual hourly paper rounds, gently muted) */}
           <g className="iso-ent iso-ent-dim">
+            <g className="iso-seq" {...isoAt(BEFORE_AT)}>
             <IsoPadTicks x0={-166} y0={-94} x1={-74} y1={102} z0={0} z1={16} stroke={palette.tickStroke} />
             <IsoPrism
               prefix={uid}
@@ -150,7 +172,7 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
               spec={palette.spec}
               highlight={0.5}
             />
-            <IsoPipe pts3D={BEFORE_PIPE} palette={palette} kind="gate" />
+            <IsoPipe pipeRef={(el) => { wireRefs.current[0] = el }} pts3D={BEFORE_PIPE} palette={palette} kind="gate" />
 
             {/* Unconnected Monitor */}
             <g className="iso-part-1">
@@ -186,9 +208,9 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
               <IsoPrism
                 prefix={uid}
                 x0={-148}
-                y0={40}
+                y0={34}
                 x1={-92}
-                y1={84}
+                y1={94}
                 z0={16}
                 z1={24}
                 r={4}
@@ -200,9 +222,9 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
               <IsoPrism
                 prefix={uid}
                 x0={-142}
-                y0={46}
+                y0={40}
                 x1={-98}
-                y1={78}
+                y1={88}
                 z0={24}
                 z1={29}
                 r={3}
@@ -211,13 +233,15 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
                 spec={palette.spec}
                 patina={false}
               />
-              <IsoFaceText x={-120} y={62} z={29.2} plane="top-y" text="Chart" fill={palette.wallText} fontSize={13} fontWeight={700} />
+              <IsoFaceText x={-120} y={64} z={29.2} plane="top-y" text="Chart" fill={palette.wallText} fontSize={12} fontWeight={700} />
             </g>
             <IsoFaceText x={-120} y={102} z={8} plane="left" text="Before" fill={palette.wallText} fontSize={14} fontWeight={650} />
+            </g>
           </g>
 
           {/* RIGHT ISLAND: After (Automated Continuous LAN Stream) */}
           <g className="iso-ent">
+            <g className="iso-seq" {...isoAt(AFTER_AT)}>
             <IsoPadTicks x0={32} y0={-98} x1={136} y1={110} z0={0} z1={18} stroke={palette.tickStroke} />
             <IsoPrism
               prefix={uid}
@@ -233,8 +257,8 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
               spec={palette.spec}
               highlight={0.55}
             />
-            <IsoPipe pts3D={AFTER_PIPE_1} palette={palette} kind="wire" />
-            <IsoPipe pts3D={AFTER_PIPE_2} palette={palette} kind="wire" />
+            <IsoPipe pipeRef={(el) => { wireRefs.current[1] = el }} pts3D={AFTER_PIPE_1} palette={palette} kind="wire" />
+            <IsoPipe pipeRef={(el) => { wireRefs.current[2] = el }} pts3D={AFTER_PIPE_2} palette={palette} kind="wire" />
 
             {/* Live Bedside ECG Monitor */}
             <g className="iso-part-1">
@@ -266,7 +290,7 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
             </g>
 
             {/* Mini 3-tier Telemetry Hub */}
-            <g transform="translate(0 -18)">
+            <g transform="translate(0 -18)" {...isoAt(AFTER_AT + 130)}>
               <IsoLayeredHub
                 prefix={uid}
                 cx={84}
@@ -281,6 +305,7 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
             </g>
 
             {/* Upright Nurses Console */}
+            <g className="iso-part-1" {...isoAt(AFTER_AT + 330)}>
             <IsoPrism
               prefix={uid}
               x0={54}
@@ -320,7 +345,9 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
               strokeWidth={2.2}
               strokeLinecap="round"
             />
+            </g>
             <IsoFaceText x={84} y={110} z={9} plane="left" text="After" fill={palette.wallText} fontSize={14} fontWeight={650} />
+            </g>
           </g>
 
         </svg>
@@ -331,9 +358,9 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
           className="pointer-events-none absolute inset-0 h-full w-full will-change-transform"
           aria-hidden="true"
         >
-          <IsoPingRing ringRef={chartPingRef} x0={-152} y0={36} x1={-88} y1={88} z={16} stroke={palette.legacyMid} />
+          <IsoPingRing ringRef={chartPingRef} x0={-152} y0={30} x1={-88} y1={98} z={16} stroke={palette.legacyMid} />
           <IsoPingRing ringRef={lanPingRef} x0={60} y0={-18} x1={108} y1={26} z={68} stroke={palette.accentPill} />
-          <g className="iso-part-1">
+          <g className="iso-shadow" {...isoAt(AFTER_AT + 600)}>
             <polyline
               ref={ecgRef}
               points={buildEcgPoints(106.5, -80, 26, 36, 0.85)}

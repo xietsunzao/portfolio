@@ -174,7 +174,7 @@ function drawPart({ part, prefix, palette, paused }: PartDrawing<PartId>): React
           <g className="iso-sub iso-sub-2">
             <g className="iso-part-1">
               <IsoPrism {...block} x0={-37} y0={-191} x1={37} y1={-133} z0={18} z1={28} tone={palette.chipLid} />
-              <IsoFaceText x={-1} y={-161} z={28.2} plane="top-y" text="MODELS" fill={palette.topText} fontSize={11} fontWeight={700} />
+              <IsoFaceText x={0} y={-162} z={28.2} plane="top-y" text="MODELS" fill={palette.topText} fontSize={10.5} fontWeight={700} />
             </g>
           </g>
         </>
@@ -185,7 +185,7 @@ function drawPart({ part, prefix, palette, paused }: PartDrawing<PartId>): React
           {CREW.map(({ name, color, box: [x0, y0, x1, y1], height }) => (
             <g key={name}>
               <IsoPrism {...block} x0={x0} y0={y0} x1={x1} y1={y1} z0={18} z1={height} r={4} tone={toneOf(color)} />
-              <IsoFaceText x={(x0 + x1) / 2} y={y1} z={(18 + height) / 2} plane="left" text={name} fill="#1d1c1b" fontSize={10} fontWeight={700} />
+              <IsoFaceText x={(x0 + x1) / 2} y={y1} z={(18 + height) / 2} plane="left" text={name} fill="#1d1c1b" fontSize={9} fontWeight={700} />
             </g>
           ))}
         </Island>
@@ -217,7 +217,7 @@ function drawPart({ part, prefix, palette, paused }: PartDrawing<PartId>): React
     case "forge":
       return (
         <Island prefix={prefix} palette={palette} part={part} label="forge">
-          <IsoPrism {...block} x0={-4} y0={134} x1={54} y1={184} z0={18} z1={44} tone={palette.hubCore} highlight={0.5} />
+          <IsoPrism {...block} x0={-4} y0={130} x1={54} y1={190} z0={18} z1={44} tone={palette.hubCore} highlight={0.5} />
           <IsoFaceText x={25} y={160} z={44.2} plane="top-y" text="GATE" fill={palette.coreText} fontSize={14} fontWeight={700} />
         </Island>
       )
@@ -229,23 +229,23 @@ function drawPart({ part, prefix, palette, paused }: PartDrawing<PartId>): React
               {...block}
               key={i}
               x0={146}
-              y0={90}
+              y0={86}
               x1={204}
-              y1={136}
+              y1={142}
               z0={18 + i * 8}
               z1={24 + i * 8}
               r={3}
               tone={i === 2 ? palette.lid : palette.cardSand}
             />
           ))}
-          <IsoFaceText x={174} y={114} z={40.2} plane="top-y" text="SVG EPS" fill={palette.topText} fontSize={10} fontWeight={700} />
+          <IsoFaceText x={175} y={114} z={40.2} plane="top-y" text="SVG EPS" fill={palette.topText} fontSize={10} fontWeight={700} />
         </Island>
       )
     case "adobe":
       return (
         <Island prefix={prefix} palette={palette} part={part} label="Adobe Stock">
-          <IsoPrism {...block} x0={146} y0={-60} x1={204} y1={-12} z0={18} z1={40} tone={palette.sage} />
-          <IsoFaceText x={174} y={-35} z={40.2} plane="top-y" text="UPLOAD" fill={palette.wallText} fontSize={10.5} fontWeight={700} />
+          <IsoPrism {...block} x0={146} y0={-65} x1={204} y1={-5} z0={18} z1={40} tone={palette.sage} />
+          <IsoFaceText x={175} y={-35} z={40.2} plane="top-y" text="UPLOAD" fill={palette.wallText} fontSize={10} fontWeight={700} />
         </Island>
       )
   }

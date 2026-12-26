@@ -26,6 +26,7 @@ import {
   setPipeDrawProgress,
   updatePingRing,
 } from "@/components/isometric/isoPrimitives"
+import { blockAt, DROP, isoAt } from "@/components/isometric/isoMotion"
 import { useIsoAnimation } from "@/components/isometric/useIsoAnimation"
 
 export type TelemetryNodeId = "device" | "webhook" | "inbox" | "tsdb" | "ws"
@@ -44,11 +45,11 @@ const STAGE_ORDER: readonly TelemetryNodeId[] = ["device", "webhook", "inbox", "
 
 // OS Visualized buoyant sequential build-up timings (viewport-triggered & on tab switch)
 const BUILD_SPEC: Record<TelemetryNodeId, { delay: number; dur: number; lift: number }> = {
-  device: { delay: 0, dur: 560, lift: 70 },
-  webhook: { delay: 105, dur: 560, lift: 70 },
-  inbox: { delay: 200, dur: 620, lift: 96 },
-  tsdb: { delay: 290, dur: 560, lift: 70 },
-  ws: { delay: 370, dur: 560, lift: 70 },
+  webhook: { delay: blockAt(0), dur: DROP, lift: 84 },
+  device: { delay: blockAt(1), dur: DROP, lift: 84 },
+  inbox: { delay: blockAt(2), dur: DROP, lift: 96 },
+  tsdb: { delay: blockAt(3), dur: DROP, lift: 84 },
+  ws: { delay: blockAt(4), dur: DROP, lift: 84 },
 }
 
 // 80% arrival timestamp (`h[id] = delay + dur * 0.8`) matching OS Visualized `JR.goTo`
@@ -629,7 +630,7 @@ export function IsometricTelemetryStage({
     if (!entered) return
     const now = performance.now()
     const bw = buildWaveRef.current
-    const inBuild = bw.active && now - bw.startMs < 950
+    const inBuild = bw.active && now - bw.startMs < 1200
     const anims = pipeAnimRef.current
     const stepDelays = [0, 80, 145, 195]
     let seq = 0
@@ -836,7 +837,7 @@ export function IsometricTelemetryStage({
             </g>
 
             {/* 4. Top Island: Webhook Chip (Pipeline) OR Legacy AMQP Chip (Cutover) */}
-            <g ref={(el) => { enterRefs.current.webhook = el }}>
+            <g ref={(el) => { enterRefs.current.webhook = el }} {...isoAt(BUILD_SPEC.webhook.delay)}>
               <g className={entClass("webhook")} {...hit("webhook", "Webhook receiver")}>
                 <g className="iso-ent-body">
                   <IsoChipPins x0={-48} y0={-206} x1={48} y1={-130} z={0} count={6} palette={palette} />
@@ -873,9 +874,9 @@ export function IsometricTelemetryStage({
                       <IsoPrism
                         prefix={uid}
                         x0={-37}
-                        y0={-196}
+                        y0={-201}
                         x1={37}
-                        y1={-140}
+                        y1={-135}
                         z0={18}
                         z1={28}
                         r={6}
@@ -886,15 +887,15 @@ export function IsometricTelemetryStage({
                         topPatina={false}
                       />
                       <IsoFaceText
-                        x={-1}
-                        y={-166}
+                        x={0}
+                        y={-168}
                         z={28.2}
                         plane="top-y"
                         text={variant === "cutover" ? "LEGACY" : "WEBHOOK"}
                         fill={palette.topText}
-                        fontSize={10.5}
+                        fontSize={9}
                         fontWeight={700}
-                        letterSpacing={0.35}
+                        letterSpacing={0.3}
                       />
                     </g>
                   </g>
@@ -903,7 +904,7 @@ export function IsometricTelemetryStage({
             </g>
 
             {/* 5. Left Island: Bed 4 Bedside Monitor + Live ECG + Alternating Vitals Cards */}
-            <g ref={(el) => { enterRefs.current.device = el }}>
+            <g ref={(el) => { enterRefs.current.device = el }} {...isoAt(BUILD_SPEC.device.delay)}>
               <g className={entClass("device")} {...hit("device", "Bedside medical device")}>
                 <g className="iso-ent-body">
                   <IsoPadTicks x0={-226} y0={-8} x1={-110} y1={92} z0={0} z1={18} stroke={palette.tickStroke} />
@@ -1007,7 +1008,7 @@ export function IsometricTelemetryStage({
             </g>
 
             {/* 6. Center Flagship Hub: 3-Tier Rounded INBOX / SKIP LOCKED */}
-            <g ref={(el) => { enterRefs.current.inbox = el }}>
+            <g ref={(el) => { enterRefs.current.inbox = el }} {...isoAt(BUILD_SPEC.inbox.delay)}>
               <g className={entClass("inbox")} {...hit("inbox", "Transactional inbox")}>
                 <g className="iso-ent-body">
                   <g ref={hubReactRef}>
@@ -1028,7 +1029,7 @@ export function IsometricTelemetryStage({
             </g>
 
             {/* 7. Right Island: TimescaleDB Cylinder + SIMRS 5m Sync */}
-            <g ref={(el) => { enterRefs.current.tsdb = el }}>
+            <g ref={(el) => { enterRefs.current.tsdb = el }} {...isoAt(BUILD_SPEC.tsdb.delay)}>
               <g className={entClass("tsdb")} {...hit("tsdb", "TimescaleDB and SIMRS sync")}>
                 <g className="iso-ent-body">
                   <IsoPadTicks x0={118} y0={-80} x1={234} y1={24} z0={0} z1={18} stroke={palette.tickStroke} />
@@ -1100,7 +1101,7 @@ export function IsometricTelemetryStage({
             </g>
 
             {/* 8. Bottom Island: WebSocket Gateway & Nurses Live Screen */}
-            <g ref={(el) => { enterRefs.current.ws = el }}>
+            <g ref={(el) => { enterRefs.current.ws = el }} {...isoAt(BUILD_SPEC.ws.delay)}>
               <g className={entClass("ws")} {...hit("ws", "WebSocket gateway and nurses dashboard")}>
                 <g className="iso-ent-body">
                   <IsoPadTicks x0={-48} y0={124} x1={80} y1={224} z0={0} z1={18} stroke={palette.tickStroke} />

@@ -2,6 +2,7 @@
 
 import { useTheme } from "next-themes"
 import { useEffect, useRef, useState } from "react"
+import { buildUp } from "./isoMotion"
 
 export interface IsoThemeState {
   hostRef: React.RefObject<HTMLDivElement | null>
@@ -9,6 +10,9 @@ export interface IsoThemeState {
   reducedMotion: boolean
   entered: boolean
 }
+
+/** How much of a diagram has to be on screen before it builds up. */
+const SEEN = 0.4
 
 /**
  * Pure 60fps direct-DOM requestAnimationFrame loop (ZERO React setState per frame!).
@@ -26,6 +30,8 @@ export function useIsoAnimation(
   const onFrameRef = useRef(onFrame)
   onFrameRef.current = onFrame
   const simTimeRef = useRef(initialTime)
+  /** Still to be built up, building, or done. A diagram on screen when the page opens is left as it is. */
+  const buildRef = useRef<{ startMs?: number; draw?: (ms: number) => boolean } | null>(null)
 
   const { resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
@@ -51,25 +57,38 @@ export function useIsoAnimation(
 
     // Paint initial frame immediately so first paint is never empty
     onFrameRef.current(simTimeRef.current, 0)
-    if (reducedMotion) return
+    // The state above still says false on the first run, so the page is asked directly.
+    if (reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      buildRef.current?.draw?.(Infinity)
+      buildRef.current = null
+      el.classList.remove("iso-wait")
+      return
+    }
+
+    if (!entered) {
+      const { top, bottom } = el.getBoundingClientRect()
+      const offScreen = top >= window.innerHeight || bottom <= 0
+      buildRef.current = offScreen ? {} : null
+      el.classList.toggle("iso-wait", offScreen)
+    }
 
     let inView = false
     const io = new IntersectionObserver(
       (entries) => {
-        const hit = entries[0]?.isIntersecting ?? false
-        inView = hit
-        el.classList.toggle("iso-still", !hit)
-        if (hit) {
-          setEntered((prev) => (prev ? prev : true))
+        const last = entries.at(-1)
+        inView = last?.isIntersecting ?? false
+        el.classList.toggle("iso-still", !inView)
+        if (last && last.intersectionRatio >= SEEN) {
+          setEntered(true)
         }
       },
-      { threshold: 0.14 },
+      { threshold: [0.14, SEEN] },
     )
     io.observe(el)
 
     let rafId = 0
     let lastNow = performance.now()
-    const burstEnd = paused ? lastNow + 1400 : Infinity
+    const burstEnd = paused ? lastNow + 2800 : Infinity
 
     const tick = (now: number) => {
       if (paused && now > burstEnd) {
@@ -83,8 +102,16 @@ export function useIsoAnimation(
       }
       const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000))
       lastNow = now
-      if (!paused) {
+      if (!paused && entered) {
         simTimeRef.current += dt
+      }
+      const build = buildRef.current
+      if (build && entered) {
+        build.draw ??= buildUp(el)
+        build.startMs ??= now
+        if (build.draw(now - build.startMs)) buildRef.current = null
+        // The attributes hide what has not dropped yet, so the class that hid everything can go.
+        el.classList.remove("iso-wait")
       }
       onFrameRef.current(simTimeRef.current, dt)
     }

@@ -1,6 +1,7 @@
 "use client"
 
 import type React from "react"
+import { isoAt } from "./isoMotion"
 
 export type Pt2 = readonly [number, number]
 export type Pt3 = readonly [number, number, number]
@@ -752,16 +753,16 @@ export function IsoPrism({
         />
       ))}
       {patina && deepPatinaD && (
-        <path d={deepPatinaD} fill={`url(#${prefix}-patina-deep)`} pointerEvents="none" />
+        <path d={deepPatinaD} fill={`url(#${prefix}-patina-deep)`} pointerEvents="none" className="iso-grain" />
       )}
       {patina && lightPatinaD && (
-        <path d={lightPatinaD} fill={`url(#${prefix}-patina-light)`} pointerEvents="none" />
+        <path d={lightPatinaD} fill={`url(#${prefix}-patina-light)`} pointerEvents="none" className="iso-grain" />
       )}
 
       {/* Top cap + airy ASCII ceramic grain */}
       <path d={pathClosed(topPts)} fill={tone.top} />
       {patina && topPatina && (
-        <path d={pathClosed(topPts)} fill={`url(#${prefix}-patina-top)`} pointerEvents="none" />
+        <path d={pathClosed(topPts)} fill={`url(#${prefix}-patina-top)`} pointerEvents="none" className="iso-grain" />
       )}
 
       {/* Specular recessed front bevel */}
@@ -811,6 +812,7 @@ export function IsoRoundedShadow({
   dy = 9,
   opacity,
   halftone = true,
+  at,
 }: {
   prefix: string
   palette: IsoPalette
@@ -825,6 +827,8 @@ export function IsoRoundedShadow({
   dy?: number
   opacity?: number
   halftone?: boolean
+  /** When its block starts to drop. The shadow fades in under it, and a ring marks the landing. */
+  at?: number
 }): React.JSX.Element {
   const outerPts = roundedRect2D(
     x0 - grow - 5,
@@ -840,11 +844,28 @@ export function IsoRoundedShadow({
   const outerD = pathClosed(outerPts)
   const innerD = pathClosed(innerPts)
   const baseOp = opacity ?? palette.shadowOpacity
-  return (
+  const shadow = (
     <g transform={`translate(${dx} ${dy})`} pointerEvents="none">
       <path d={outerD} fill={palette.shadowFill} opacity={r2(baseOp * 0.36)} />
       <path d={innerD} fill={palette.shadowFill} opacity={r2(baseOp * 0.85)} />
       {halftone && <path d={innerD} fill={`url(#${prefix}-patina-shadow)`} />}
+    </g>
+  )
+  if (at === undefined) return shadow
+  const [cx, cy] = iso((x0 + x1) / 2, (y0 + y1) / 2, z)
+  return (
+    <g {...isoAt(at)} pointerEvents="none">
+      <g className="iso-shadow">{shadow}</g>
+      <path
+        d={pathClosed(outerPts.map(([x, y]) => [r2(x - cx), r2(y - cy)]))}
+        fill="none"
+        stroke={palette.accent}
+        strokeWidth={2}
+        opacity={0}
+        className="iso-landing"
+        data-x={cx}
+        data-y={cy}
+      />
     </g>
   )
 }
@@ -887,6 +908,15 @@ export function IsoPadTicks({
       ))}
     </g>
   )
+}
+
+/** The widest a label may run across its face. */
+const LABEL_FILL = 0.72
+
+/** The size at which a label fits a face, going by the site font's average letter widths. */
+function fitLabel(text: string, face: number, size: number, letterSpacing = 0): number {
+  const ems = [...text].reduce((sum, c) => sum + (c === " " ? 0.25 : /[A-Z]/.test(c) ? 0.66 : 0.55), 0)
+  return Math.min(size, r2((face * LABEL_FILL - letterSpacing * text.length) / ems))
 }
 
 /**
@@ -977,8 +1007,8 @@ export function IsoCylinder({
           strokeWidth={1.1}
           strokeLinejoin="round"
         />
-        <path d={sidePath} fill={`url(#${prefix}-patina-light)`} pointerEvents="none" />
-        <path d={rightShadePath} fill={`url(#${prefix}-patina-deep)`} pointerEvents="none" />
+        <path d={sidePath} fill={`url(#${prefix}-patina-light)`} pointerEvents="none" className="iso-grain" />
+        <path d={rightShadePath} fill={`url(#${prefix}-patina-deep)`} pointerEvents="none" className="iso-grain" />
         {[0.67, 0.34].map((f, idx) => {
           const [, my] = iso(cx, cy, z0 + h * f)
           const arcD = `M${r2(bx - rx)} ${my}A${rx} ${ry} 0 0 0 ${r2(bx + rx)} ${my}`
@@ -1182,15 +1212,15 @@ export function IsoLayeredHub({
             topPatina={false}
           />
           <IsoFaceText
-            x={cx + 2}
+            x={cx}
             y={cy + halfD}
             z={23.5}
             plane="left"
             text={coreText}
             fill={palette.coreText}
-            fontSize={coreSize}
+            fontSize={fitLabel(coreText, halfW * 2, coreSize, coreSize > 10 ? 0 : 0.6)}
             fontWeight={700}
-            letterSpacing={coreSize > 10 ? undefined : 1.4}
+            letterSpacing={coreSize > 10 ? undefined : 0.6}
           />
           {/* 3 sequential lock-claim LED pips along right-facing core collar */}
           {pipCoords.map(([px, py], i) => (
@@ -1224,13 +1254,13 @@ export function IsoLayeredHub({
             highlight={0.85}
           />
           <IsoFaceText
-            x={cx - 1}
-            y={cy + 2}
+            x={cx}
+            y={cy}
             z={50.2}
             plane="top-y"
             text={topText}
             fill={palette.topText}
-            fontSize={22}
+            fontSize={fitLabel(topText, halfD * 2, 22, 0.6)}
             fontWeight={700}
             letterSpacing={0.6}
           />
@@ -1273,6 +1303,7 @@ export function IsoPipe({
       >
         {progressive && (
           <path
+            className="iso-track"
             d={d}
             fill="none"
             stroke={palette.gateUnder}
@@ -1320,6 +1351,7 @@ export function IsoPipe({
     >
       {progressive && (
         <path
+          className="iso-track"
           d={d}
           fill="none"
           stroke={c1}
