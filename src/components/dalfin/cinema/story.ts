@@ -3,9 +3,9 @@
  * codes and reconnect waits follow the product's source.
  */
 
-export const CHAPTERS = ["Bedside", "Webhook", "Store", "Live", "Alarm", "Reconnect"] as const
-export const CHAPTER_AT = [0, 7, 18, 25, 33.2, 40] as const
-export const END = 50
+export const CHAPTERS = ["Bedside", "Webhook", "Store", "Live", "Alarm", "Reconnect", "Catch up"] as const
+export const CHAPTER_AT = [0, 7, 18, 25, 33.2, 40, 50] as const
+export const END = 64
 
 export const ROOM = "ICU 2"
 export const KEY = "7f3a"
@@ -52,6 +52,7 @@ export const FLIGHTS: readonly Flight[] = [
   ALARM_FLIGHT,
   { on: "socket", from: 45.5, to: 46.4, text: ROOM, tone: "reply", back: true },
   { on: "socket", from: 46.7, to: 47.6, text: "HR 104", tone: "reading" },
+  { on: "socket", from: 60.9, to: 62.1, text: "HR 98", tone: "reading" },
 ]
 
 /** When the hub learns what became of each try. */
@@ -61,8 +62,8 @@ export const SAVED_AT = 21
 /** The minute's row before and after the reading. */
 export const MINUTE = {
   at: 19.8,
-  before: { newest: 97, lowest: 94, highest: 97, readings: 4 },
-  after: { newest: 96, lowest: 94, highest: 97, readings: 5 },
+  before: { newest: 97, lowest: 97, highest: 97, readings: 1 },
+  after: { newest: 96, lowest: 96, highest: 97, readings: 2 },
 } as const
 export const JOINED_AT = 27.3
 
@@ -72,12 +73,14 @@ export const AT_BED: Keys = [
   [0, 96],
   [33.4, 131],
   [44, 104],
+  [58, 98],
 ]
 export const ON_SCREEN: Keys = [
   [0, 93],
   [29.4, 96],
   [37.6, 131],
   [47.6, 104],
+  [62.1, 98],
 ]
 export const valueAt = (keys: Keys, t: number): number => keys.findLast(([at]) => t >= at)?.[1] ?? 0
 export const ALARM_TEXT = "HR High"
@@ -92,6 +95,28 @@ export const WAITS = [
   { at: 41.6, wait: 2, until: 43.3 },
   { at: 43.5, wait: 4, until: 45.4 },
 ] as const
+
+/** The box is cut off from the hub between these. It keeps a reading every 30 seconds for 20 minutes. */
+export const CUT = [50.6, 55.2] as const
+export const HOLD = [51, 54.4] as const
+export const HELD = 40
+/** The kept readings run down both lines as a train of dots, `DOT_GAP` px apart. */
+export const DOT_GAP = 14
+export const TRAINS = [
+  { on: "queue", from: 55.5, to: 58 },
+  { on: "webhook", from: 56.3, to: 58.9 },
+] as const
+
+/** Lowest and highest heart rate of each minute from 14:05 to 14:30. The box is cut off from 14:10 to 14:29. */
+export const HISTORY: readonly (readonly [low: number, high: number])[] = [
+  ...([[96, 97], [97, 100], [118, 131], [112, 126], [104, 109]] as const),
+  ...([[103, 106], [104, 107], [102, 105], [101, 105], [102, 104], [100, 103], [101, 104]] as const),
+  ...([[100, 102], [99, 102], [100, 103], [98, 101], [99, 102], [98, 100], [97, 100]] as const),
+  ...([[98, 101], [99, 101], [97, 100], [98, 100], [97, 99], [98, 100]] as const),
+  [97, 98],
+]
+/** The first minute the box could not send. */
+export const GAP_AT = 5
 
 export interface Bed {
   readonly name: string
@@ -137,7 +162,7 @@ export function neighbour(base: number, bed: number, t: number): number {
 }
 
 export const CAPTIONS: readonly (readonly [at: number, text: string])[] = [
-  [0.3, "A bedside monitor sends its numbers out as HL7 messages."],
+  [0.3, "Every 30 seconds, a bedside monitor sends 13 values as HL7."],
   [4, "A small box at the bed reads them and queues them for the hub."],
   [7.5, "The hub posts the reading to the API, but the answer gets lost."],
   [12, "It tries again with the same key, so the reading is stored once."],
@@ -145,7 +170,12 @@ export const CAPTIONS: readonly (readonly [at: number, text: string])[] = [
   [21.4, "Only after the save does the live frame go out."],
   [25.4, "The dashboard opens a WebSocket and asks for one room."],
   [28.8, "Only that room's frames come back, and Bed 4 changes."],
-  [33.5, "The monitor raises an alarm. The hub passes it on at once."],
+  [33.5, "An alarm does not wait for the next reading. It goes out at once."],
   [40.5, "The socket drops. The browser waits 1, 2, then 4 seconds."],
   [45.6, "Back online, it asks for its room again and the numbers move."],
+  [50.3, "Later, the box loses the hub, but the monitor keeps sending."],
+  [52.8, "The box keeps every reading: 40 of them in 20 minutes."],
+  [55.2, "When the hub is back, the box sends all it kept."],
+  [57.9, "Each one goes into the minute it was measured, and the gap closes."],
+  [60.8, "Old readings stay in the history. Only fresh ones reach the dashboard."],
 ]

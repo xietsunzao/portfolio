@@ -10,13 +10,19 @@ import {
   CAPTIONS,
   CHAPTER_AT,
   CHAPTERS,
+  CUT,
+  DOT_GAP,
   DOWN,
   END,
   type Flight,
   FLIGHTS,
+  GAP_AT,
+  HELD,
+  HOLD,
   MINUTE,
   neighbour,
   ON_SCREEN,
+  TRAINS,
   valueAt,
   WAITS,
 } from "./story"
@@ -37,7 +43,7 @@ interface Shot {
   readonly whip?: true
 }
 
-const MONITOR: View = [10, 170, 400, 340]
+const MONITOR: View = [10, 180, 400, 400]
 const DASHBOARD: View = [1935, 25, 990, 670]
 const BED: View = [1950, 90, 500, 330]
 const BED_NARROW: View = [1955, 90, 490, 330]
@@ -72,6 +78,11 @@ const SHOTS: readonly Shot[] = [
   { at: 39, on: SOCKET, narrow: SOCKET_NARROW, pace: 5 },
   { at: 47.1, on: BED, narrow: BED_NARROW, pace: 6 },
   { at: 48.4, on: DASHBOARD, narrow: BED_NARROW },
+  { at: 50, on: [420, 90, 700, 466], narrow: [420, 225, 370, 370], whip: true },
+  { at: 55.2, on: [430, 110, 870, 580], narrow: [620, 180, 370, 370], pace: 5 },
+  { at: 57.4, on: [810, 20, 930, 670], narrow: [890, 380, 400, 400], pace: 5 },
+  { at: 60.6, on: SOCKET, narrow: SOCKET_NARROW, pace: 5 },
+  { at: 61.8, on: BED, narrow: BED_NARROW, pace: 7 },
 ]
 /** How much of the scene shows around a packet the camera follows. */
 const FOLLOW = { wide: 760, narrow: 380 } as const
@@ -101,6 +112,16 @@ export function mountDalfinFilm(root: HTMLElement): () => void {
     return { el, flight, path, length: path.getTotalLength() }
   })
   const beds = qa("[data-bed]").map((el) => ({ el, hr: Array.from(el.querySelectorAll("[data-hr]")) }))
+  const held = q("[data-held]")
+  const heldCells = qa("[data-held-cell]")
+  const minutes = qa("[data-history]")
+  const trains = TRAINS.map((train) => {
+    const el = q<SVGPathElement>(`[data-train="${train.on}"]`)
+    return { el, train, length: el.getTotalLength() }
+  })
+  /** How far a train's first dot has run, in px, and how many dots have passed a point on its way. */
+  const TAIL = (HELD - 1) * DOT_GAP
+  const passed = (run: number, point: number): number => (run <= point ? 0 : Math.min(HELD, Math.floor((run - point) / DOT_GAP) + 1))
   qa("[data-tick]").forEach((el, k) => el.style.setProperty("--at", String((CHAPTER_AT[k + 1] ?? 0) / END)))
 
   const camera = { x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: 0, tx: 0, ty: 0, tz: 1 }
@@ -147,6 +168,27 @@ export function mountDalfinFilm(root: HTMLElement): () => void {
       el.style.opacity = String(seen)
       el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${mix(0.7, 1, expo(seen))})`
     }
+
+    // The outage: the box fills up, then the dots carry it into the history, two readings to a minute.
+    root.dataset.cut = String(within(t, CUT))
+    let left = 0
+    let landed = 0
+    for (const { el, train, length } of trains) {
+      const run = (TAIL + length) * clamp((t - train.from) / (train.to - train.from))
+      el.style.strokeDashoffset = String(TAIL - run)
+      el.style.visibility = run > 0 && run < TAIL + length ? "" : "hidden"
+      if (train.on === "queue") left = passed(run, 0)
+      else landed = run === TAIL + length ? HELD : passed(run, length)
+    }
+    const kept = Math.floor(HELD * clamp((t - HOLD[0]) / (HOLD[1] - HOLD[0]))) - left
+    text(held, String(kept))
+    heldCells.forEach((el, k) => {
+      el.dataset.full = String(k < kept)
+    })
+    minutes.forEach((el, k) => {
+      const reading = Math.min(HELD, (k - GAP_AT + 1) * 2)
+      el.dataset.full = String(landed >= reading)
+    })
 
     // The minute's row.
     const row = t >= MINUTE.at ? MINUTE.after : MINUTE.before

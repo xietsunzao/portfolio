@@ -1111,6 +1111,7 @@ export function IsoLayeredHub({
   halfD = 48,
   topText,
   coreText,
+  coreSize = 8.5,
   palette,
   paused = false,
 }: {
@@ -1121,6 +1122,7 @@ export function IsoLayeredHub({
   halfD?: number
   topText: string
   coreText: string
+  coreSize?: number
   palette: IsoPalette
   paused?: boolean
 }): React.JSX.Element {
@@ -1186,9 +1188,9 @@ export function IsoLayeredHub({
             plane="left"
             text={coreText}
             fill={palette.coreText}
-            fontSize={8.5}
+            fontSize={coreSize}
             fontWeight={700}
-            letterSpacing={1.4}
+            letterSpacing={coreSize > 10 ? undefined : 1.4}
           />
           {/* 3 sequential lock-claim LED pips along right-facing core collar */}
           {pipCoords.map(([px, py], i) => (

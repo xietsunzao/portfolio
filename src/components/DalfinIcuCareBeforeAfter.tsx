@@ -104,22 +104,14 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
 
   return (
     <div ref={hostRef} className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
-          <span>Before: manual hourly paper rounds</span>
-          <span aria-hidden="true">·</span>
-          <span className="text-brand-ink font-semibold">After: continuous hospital LAN stream</span>
-        </div>
+      <div className="relative overflow-hidden rounded-[14px] border border-border bg-background">
         <button
           type="button"
           onClick={() => setPaused((p) => !p)}
-          className="btn-press rounded-full border border-border bg-background px-3 py-1 font-mono text-xs text-muted-foreground hover:text-foreground"
+          className="btn-press absolute right-3 top-3 z-10 rounded-full border border-border bg-background px-3.5 py-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           {paused ? "Play" : "Pause"}
         </button>
-      </div>
-
-      <div className="relative overflow-hidden rounded-[14px] border border-border bg-background">
         <svg
           viewBox="-268 -168 536 316"
           className="iso-stage-mask iso-still block h-auto w-full select-none"
@@ -219,9 +211,9 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
                 spec={palette.spec}
                 patina={false}
               />
-              <IsoFaceText x={-120} y={62} z={29.2} plane="top-y" text="CHART" fill={palette.wallText} fontSize={9.5} fontWeight={700} />
+              <IsoFaceText x={-120} y={62} z={29.2} plane="top-y" text="Chart" fill={palette.wallText} fontSize={13} fontWeight={700} />
             </g>
-            <IsoFaceText x={-120} y={102} z={8} plane="left" text="Before · 1x/hr" fill={palette.wallText} fontSize={12.5} fontWeight={650} />
+            <IsoFaceText x={-120} y={102} z={8} plane="left" text="Before" fill={palette.wallText} fontSize={14} fontWeight={650} />
           </g>
 
           {/* RIGHT ISLAND: After (Automated Continuous LAN Stream) */}
@@ -282,7 +274,8 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
                 halfW={24}
                 halfD={22}
                 topText="LAN"
-                coreText="LIVE"
+                coreText="Live"
+                coreSize={12}
                 palette={palette}
               />
             </g>
@@ -327,7 +320,7 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
               strokeWidth={2.2}
               strokeLinecap="round"
             />
-            <IsoFaceText x={84} y={110} z={9} plane="left" text="After · Live Stream" fill={palette.wallText} fontSize={12.5} fontWeight={650} />
+            <IsoFaceText x={84} y={110} z={9} plane="left" text="After" fill={palette.wallText} fontSize={14} fontWeight={650} />
           </g>
 
         </svg>
@@ -363,29 +356,28 @@ export function DalfinIcuCareBeforeAfter(): React.JSX.Element {
           />
           <g>
             <g ref={pktBeforeRef} opacity={0}>
-              <rect x={-14} y={-8} width={28} height={16} rx={8} fill={palette.legacyMid} stroke="#fff" strokeWidth={1.3} />
-              <text x={0} y={0.5} fill="#fff" fontSize={8} fontWeight={700} textAnchor="middle" dominantBaseline="central" style={{ fontFamily: "var(--font-mono), ui-monospace, monospace" }}>1hr</text>
+              <rect x={-23} y={-10} width={46} height={20} rx={10} fill={palette.legacyMid} stroke="#fff" strokeWidth={1.3} />
+              <text x={0} y={0.5} fill="#fff" fontSize={12} fontWeight={700} textAnchor="middle" dominantBaseline="central" className="tabular-nums">1 hour</text>
             </g>
             <g ref={pktAfter1Ref} opacity={0}>
-              <rect x={-19} y={-8} width={38} height={16} rx={8} fill={palette.accentPill} stroke="#fff" strokeWidth={1.3} />
-              <text x={0} y={0.5} fill="#fff" fontSize={8} fontWeight={700} textAnchor="middle" dominantBaseline="central" style={{ fontFamily: "var(--font-mono), ui-monospace, monospace" }}>HR 96</text>
+              <rect x={-23} y={-10} width={46} height={20} rx={10} fill={palette.accentPill} stroke="#fff" strokeWidth={1.3} />
+              <text x={0} y={0.5} fill="#fff" fontSize={12} fontWeight={700} textAnchor="middle" dominantBaseline="central" className="tabular-nums">HR 96</text>
             </g>
             <g ref={pktAfter2Ref} opacity={0}>
-              <rect x={-14} y={-8} width={28} height={16} rx={8} fill={palette.okPill} stroke="#fff" strokeWidth={1.3} />
-              <text x={0} y={0.5} fill="#fff" fontSize={8} fontWeight={700} textAnchor="middle" dominantBaseline="central" style={{ fontFamily: "var(--font-mono), ui-monospace, monospace" }}>WS</text>
+              <rect x={-23} y={-10} width={46} height={20} rx={10} fill={palette.okPill} stroke="#fff" strokeWidth={1.3} />
+              <text x={0} y={0.5} fill="#fff" fontSize={12} fontWeight={700} textAnchor="middle" dominantBaseline="central" className="tabular-nums">HR 96</text>
             </g>
           </g>
         </svg>
       </div>
 
-      <div className="grid gap-3 text-xs leading-[1.55] text-muted-foreground sm:grid-cols-2">
-        <p className="rounded-[10px] border border-border bg-background px-3.5 py-2.5">
-          <strong className="text-foreground">Before:</strong> checked and handwritten roughly once
-          an hour per bedside, leaving gaps between nurse rounds.
+      <div className="grid gap-x-12 gap-y-4 leading-[1.6] text-muted-foreground sm:grid-cols-2">
+        <p>
+          <strong className="text-foreground">Before:</strong> one round an hour, and nothing in between.
         </p>
-        <p className="rounded-[10px] border border-border bg-background px-3.5 py-2.5">
-          <strong className="text-foreground">After:</strong> streamed automatically and
-          continuously over the hospital LAN to every bedside tile at once.
+        <p>
+          <strong className="text-foreground">After:</strong> each monitor sends its numbers by itself, over the
+          hospital&apos;s own network.
         </p>
       </div>
     </div>
