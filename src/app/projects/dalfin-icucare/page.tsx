@@ -6,21 +6,21 @@ import { ClosingBanner } from "@/components/ClosingBanner"
 import { DalfinIcuCareArchitecture } from "@/components/DalfinIcuCareArchitecture"
 import { DalfinIcuCareBeforeAfter } from "@/components/DalfinIcuCareBeforeAfter"
 import { DalfinIcuCareTechStack } from "@/components/DalfinIcuCareTechStack"
-import { ReadingPath } from "@/components/ReadingPath"
+import { DalfinCinema } from "@/components/dalfin/cinema/DalfinCinema"
 import { allProjects, resumeUrl } from "@/data/portfolio"
 
 export const metadata: Metadata = {
   title: "Dalfin Intelligent ICU Care case study",
   description:
-    "How Dalfin Intelligent ICU Care streams bedside vitals to a live ICU dashboard, runs on-premises in each hospital, and posts device results and HMAC-signed chart links to the hospital's SIMRS.",
+    "How Dalfin Intelligent ICU Care streams bedside vitals to a live ICU dashboard, runs on-premises in each hospital, and posts device results to the hospital's SIMRS.",
   alternates: { canonical: "/projects/dalfin-icucare" },
 }
 
 const TOC_ITEMS = [
   { id: "problem", num: "01", label: "The problem" },
   { id: "solution", num: "02", label: "The solution" },
-  { id: "architecture", num: "03", label: "Architecture" },
-  { id: "one-reading", num: "04", label: "One reading, end to end" },
+  { id: "one-reading", num: "03", label: "One reading, end to end" },
+  { id: "architecture", num: "04", label: "Architecture" },
   { id: "tech-stack", num: "05", label: "Tech stack" },
 ] as const
 
@@ -194,17 +194,29 @@ export default function DalfinIcuCareCaseStudy(): React.JSX.Element {
                 against a cloud API, with a 30-day offline grace period so a hospital keeps running
                 through a network outage instead of losing monitoring. Its own scope
                 stops at the ICU device dashboard: it posts device results every few minutes per ICU
-                patient, plus HMAC-signed chart links, to the hospital&apos;s own SIMRS (Sistem
+                patient to the hospital&apos;s own SIMRS (Sistem
                 Informasi Manajemen Rumah Sakit), rather than syncing directly with a national
                 health platform.
               </p>
             </section>
 
             <section
-              id="architecture"
+              id="one-reading"
               className="scroll-mt-24 border-t border-border pt-14 sm:pt-16"
             >
               <div className="text-brand-ink font-mono text-xs font-semibold tabular-nums">03</div>
+              <h2 className="section-heading mt-1.5">One reading, end to end</h2>
+              <p className="mb-7 mt-4 max-w-[62ch] leading-[1.68] text-muted-foreground">
+                A heart rate of 96 on its way from the monitor at Bed 4 to the nurses&apos; dashboard.
+              </p>
+              <DalfinCinema />
+            </section>
+
+            <section
+              id="architecture"
+              className="scroll-mt-24 border-t border-border pt-14 sm:pt-16"
+            >
+              <div className="text-brand-ink font-mono text-xs font-semibold tabular-nums">04</div>
               <h2 className="section-heading mt-1.5">Architecture</h2>
               <p className="mt-4 max-w-[62ch] leading-[1.68] text-muted-foreground">
                 Simplified view of the deployment: on-premises services at the hospital, talking to
@@ -217,21 +229,6 @@ export default function DalfinIcuCareCaseStudy(): React.JSX.Element {
                 className={diagramFrame}
               >
                 <DalfinIcuCareArchitecture />
-              </div>
-            </section>
-
-            <section
-              id="one-reading"
-              className="scroll-mt-24 border-t border-border pt-14 sm:pt-16"
-            >
-              <div className="text-brand-ink font-mono text-xs font-semibold tabular-nums">04</div>
-              <h2 className="section-heading mt-1.5">One reading, end to end</h2>
-              <p className="mt-4 max-w-[62ch] leading-[1.68] text-muted-foreground">
-                One heart-rate reading from the bedside monitor to the nurse screens, and on to the
-                hospital&apos;s SIMRS as device results and HMAC-signed chart links.
-              </p>
-              <div className="mt-7 rounded-[16px] border border-border bg-secondary/50 p-4 sm:p-7">
-                <ReadingPath />
               </div>
             </section>
 

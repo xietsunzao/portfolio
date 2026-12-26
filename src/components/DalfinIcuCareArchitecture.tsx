@@ -59,7 +59,7 @@ const C4_INFO: Record<C4NodeId, { title: string; zone: string; summary: string }
     title: "Backend API (NestJS)",
     zone: "Hospital on-premises",
     summary:
-      "Handles OAuth 2.0 / RBAC auth, hospital licensing validation, and HMAC-signed SIMRS uploads every few minutes.",
+      "Handles OAuth 2.0 / RBAC auth, hospital licensing validation, and SIMRS uploads every few minutes.",
   },
   dashboard: {
     title: "Clinician dashboard",
@@ -77,7 +77,7 @@ const C4_INFO: Record<C4NodeId, { title: string; zone: string; summary: string }
     title: "Hospital SIMRS",
     zone: "Hospital-owned external",
     summary:
-      "Receives device results and HMAC-signed chart links every few minutes per ICU patient (more than 1,000 uploads in the first pilot).",
+      "Receives device results every few minutes per ICU patient (more than 1,000 uploads in the first pilot).",
   },
   installer: {
     title: "Rust desktop installer",
@@ -196,7 +196,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
       { id: "c3", pipeIdx: 2, pingIdx: 2, path: measuredList[2], speedPx: 178, cycleSec: 2.6, delaySec: 0.85, label: "WS", kind: "ok" as const },
       { id: "c4", pipeIdx: 3, pingIdx: 3, path: measuredList[3], speedPx: 172, cycleSec: 2.5, delaySec: 0.4, label: "", kind: "accent" as const },
       { id: "c5", pipeIdx: 4, pingIdx: 4, path: measuredList[4], speedPx: 165, cycleSec: 3.1, delaySec: 0.7, label: "30d", kind: "accent" as const },
-      { id: "c6", pipeIdx: 5, pingIdx: 5, path: measuredList[5], speedPx: 168, cycleSec: 3.0, delaySec: 1.1, label: "HMAC", kind: "ok" as const },
+      { id: "c6", pipeIdx: 5, pingIdx: 5, path: measuredList[5], speedPx: 168, cycleSec: 3.0, delaySec: 1.1, label: "POST", kind: "ok" as const },
     ],
     [measuredList],
   )

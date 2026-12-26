@@ -14,7 +14,7 @@ export const projects: readonly Project[] = [
   {
     title: "Dalfin Intelligent ICU Care",
     description:
-      "Real-time ICU patient monitoring, installed on-premises in each hospital. Bedside devices stream vitals to a live dashboard for ICU staff, and device results and chart links go to the hospital's own SIMRS.",
+      "Real-time ICU patient monitoring, installed on-premises in each hospital. Bedside devices stream vitals to a live dashboard for ICU staff, and device results go to the hospital's own SIMRS.",
     caseStudy: "/projects/dalfin-icucare",
     stack: ["NestJS", "TypeScript", "PostgreSQL", "TimescaleDB", "Prisma", "RabbitMQ", "FastAPI", "Docker"],
     facts: [

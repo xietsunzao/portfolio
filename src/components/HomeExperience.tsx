@@ -236,7 +236,7 @@ function resolveQuery(input: string, focus: FocusMode): ComposerPromptAnswer {
       summary:
         "Deploying and integrating on-premises ICU monitoring directly inside hospital LANs where patient data cannot leave the building.",
       bullets: [
-        "More than 1,000 SIMRS uploads in the first public hospital pilot (vitals + HMAC-signed chart links every few minutes).",
+        "More than 1,000 SIMRS uploads in the first public hospital pilot (device results every few minutes).",
         "First ICU pilot logged over 1 million device readings using the Rust desktop installer.",
         "Cloud licensing with a 30-day offline grace period so network outages never interrupt patient monitoring.",
       ],
@@ -1228,7 +1228,7 @@ export function HomeExperience(): React.JSX.Element {
               },
               {
                 num: "03",
-                pill: "HMAC-signed SIMRS sync",
+                pill: "SIMRS sync",
                 metric: "1,000+",
                 unit: "uploads, first pilot",
                 title: "Live dashboard & SIMRS",
