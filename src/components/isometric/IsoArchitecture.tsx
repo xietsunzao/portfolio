@@ -2,7 +2,6 @@
 
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react"
 import {
-  easeInOutCubic,
   getIsoPalette,
   iso,
   IsoDefs,
@@ -13,13 +12,13 @@ import {
   IsoPipe,
   IsoPrism,
   IsoRoundedShadow,
-  lerp,
   measureIsoPath,
   type Pt3,
   sampleBurstPath,
   setPipeDrawProgress,
   updatePingRing,
 } from "./isoPrimitives"
+import { aimPipes, blockAt, isoAt, landsAt, newPipes, packetAlpha, stepPipe } from "./isoMotion"
 import { useIsoAnimation } from "./useIsoAnimation"
 
 export interface ArchPart<Id extends string> {
@@ -116,27 +115,26 @@ export function IsoArchitecture<Id extends string>({ name, hub, parts, links, re
   const packetRefs = useRef<(SVGGElement | null)[]>([])
   const pipeRefs = useRef<(SVGGElement | null)[]>([])
   const pingRefs = useRef<(SVGPathElement | null)[]>([])
-  const pipes = useRef(links.map(() => ({ current: 0, from: 0, to: 0, startMs: 0 })))
+  const pipes = useRef(newPipes(links.length))
+  const order = (id: Id): number => backToFront.findIndex((part) => part.id === id)
 
   const { hostRef, isDark, reducedMotion, entered } = useIsoAnimation(
     (time) => {
       const now = performance.now()
       links.forEach((link, i) => {
         const pipe = pipes.current[i]
-        pipe.current = reducedMotion
-          ? pipe.to
-          : lerp(pipe.from, pipe.to, easeInOutCubic((now - pipe.startMs) / 380))
+        stepPipe(pipe, now, time, reducedMotion)
         setPipeDrawProgress(pipeRefs.current[i], measured[i], pipe.current)
 
         const packet = packetRefs.current[i]
-        const moving = entered && !reducedMotion && pipe.current > 0.96
-        const s = sampleBurstPath(measured[i], time, 172, link.cycleSec, link.delaySec, 14, 0.58)
-        packet?.setAttribute("opacity", moving && s.traveling ? s.alpha.toFixed(3) : "0")
+        const seen = reducedMotion ? 0 : packetAlpha(pipe)
+        const s = sampleBurstPath(measured[i], time - (pipe.openedAt ?? time), 172, link.cycleSec, link.delaySec, 14, 0.58)
+        packet?.setAttribute("opacity", s.traveling ? (s.alpha * seen).toFixed(3) : "0")
         packet?.setAttribute("transform", `translate(${s.x.toFixed(2)} ${s.y.toFixed(2)})`)
 
         const [x0, y0, x1, y1] = parts.find((p) => p.id === link.to)!.pad
         const [cx, cy] = iso((x0 + x1) / 2, (y0 + y1) / 2, 2)
-        updatePingRing(pingRefs.current[i], cx, cy, moving ? s.arriveT : -1)
+        updatePingRing(pingRefs.current[i], cx, cy, seen > 0 ? s.arriveT : -1)
       })
     },
     paused,
@@ -144,17 +142,22 @@ export function IsoArchitecture<Id extends string>({ name, hub, parts, links, re
     selected,
   )
 
+  useEffect(() => {
+    if (!entered) return
+    const now = performance.now()
+    links.forEach((link, i) => {
+      pipes.current[i].readyMs = now + Math.max(landsAt(order(link.from)), landsAt(order(link.to)))
+    })
+    // The blocks keep their places, so their order never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entered, links])
+
   // The server is the hub, so picking it shows every link. Any other part shows only its own.
   useEffect(() => {
     if (!entered) return
-    links.forEach((link, i) => {
-      const pipe = pipes.current[i]
-      const to = selected === hub || touches(link, selected) ? 1 : 0
-      if (pipe.to === to) return
-      Object.assign(pipe, { from: pipe.current, to, startMs: performance.now() + (to ? i * 70 : 0) })
-      // No frame follows this one under reduced motion.
-      if (reducedMotion) setPipeDrawProgress(pipeRefs.current[i], measured[i], to)
-    })
+    aimPipes(pipes.current, links.map((link) => selected === hub || touches(link, selected)))
+    // No frame follows this one under reduced motion.
+    if (reducedMotion) pipes.current.forEach((pipe, i) => setPipeDrawProgress(pipeRefs.current[i], measured[i], pipe.to))
   }, [selected, entered, reducedMotion, hub, links, measured])
 
   const palette = getIsoPalette(isDark)
@@ -184,7 +187,7 @@ export function IsoArchitecture<Id extends string>({ name, hub, parts, links, re
           <IsoDefs prefix={uid} palette={palette} />
           <rect x="-1200" y="-700" width="2400" height="1400" fill={`url(#${uid}-grid)`} mask={`url(#${uid}-grid-mask)`} />
           {parts.map(({ id, pad: [x0, y0, x1, y1] }) => (
-            <IsoRoundedShadow key={id} prefix={uid} palette={palette} x0={x0} y0={y0} x1={x1} y1={y1} />
+            <IsoRoundedShadow key={id} prefix={uid} palette={palette} x0={x0} y0={y0} x1={x1} y1={y1} at={blockAt(order(id))} />
           ))}
           {links.map((link, i) => {
             const [x0, y0, x1, y1] = parts.find((p) => p.id === link.to)!.pad
@@ -205,7 +208,7 @@ export function IsoArchitecture<Id extends string>({ name, hub, parts, links, re
           {backToFront.map((part) => (
             <g key={part.id} className={`iso-ent ${stateOf(part.id)}`} onClick={() => setSelected(part.id)}>
               <g className="iso-ent-body">
-                <g className={`iso-seq-${parts.indexOf(part)}`}>
+                <g className="iso-seq" {...isoAt(blockAt(order(part.id)))}>
                   {renderPart({ part, prefix: uid, palette, paused })}
                 </g>
               </g>

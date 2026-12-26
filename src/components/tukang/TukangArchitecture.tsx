@@ -150,7 +150,7 @@ function drawPart({ part, prefix, palette, paused }: PartDrawing<PartId>): React
           <g className="iso-sub iso-sub-2">
             <g className="iso-part-1">
               <IsoPrism {...block} x0={-37} y0={-191} x1={37} y1={-133} z0={18} z1={28} tone={palette.chipLid} />
-              <IsoFaceText x={-1} y={-161} z={28.2} plane="top-y" text="MODEL" fill={palette.topText} fontSize={11} fontWeight={700} />
+              <IsoFaceText x={0} y={-162} z={28.2} plane="top-y" text="MODEL" fill={palette.topText} fontSize={11} fontWeight={700} />
             </g>
           </g>
         </>
@@ -193,14 +193,14 @@ function drawPart({ part, prefix, palette, paused }: PartDrawing<PartId>): React
               tone={i === 2 ? palette.lid : palette.cardSand}
             />
           ))}
-          <IsoFaceText x={-112} y={171} z={40.2} plane="top-y" text="HISTORY" fill={palette.topText} fontSize={10} fontWeight={700} />
+          <IsoFaceText x={-111} y={170} z={40.2} plane="top-y" text="HISTORY" fill={palette.topText} fontSize={9.3} fontWeight={700} />
         </Island>
       )
     case "gate":
       return (
         <Island {...pad} label="Permission">
-          <IsoPrism {...block} x0={-4} y0={134} x1={54} y1={184} z0={18} z1={44} tone={palette.hubCore} highlight={0.5} />
-          <IsoFaceText x={25} y={160} z={44.2} plane="top-y" text="CHECK" fill={palette.coreText} fontSize={13} fontWeight={700} />
+          <IsoPrism {...block} x0={-4} y0={130} x1={54} y1={190} z0={18} z1={44} tone={palette.hubCore} highlight={0.5} />
+          <IsoFaceText x={25} y={160} z={44.2} plane="top-y" text="CHECK" fill={palette.coreText} fontSize={12.5} fontWeight={700} />
         </Island>
       )
     case "tools":
@@ -208,14 +208,14 @@ function drawPart({ part, prefix, palette, paused }: PartDrawing<PartId>): React
         <Island {...pad} label="Tools">
           {(
             [
-              ["FILES", 138, 28],
-              ["SHELL", 168, 38],
-              ["WEB", 198, 24],
+              ["FILES", 130, 28],
+              ["SHELL", 161, 38],
+              ["WEB", 192, 24],
             ] as const
           ).map(([text, x, height]) => (
             <g key={text}>
-              <IsoPrism {...block} x0={x - 2} y0={92} x1={x + 20} y1={134} z0={18} z1={18 + height} r={3} tone={palette.cardSand} />
-              <IsoFaceText x={x + 9} y={134} z={18 + height / 2} plane="left" text={text} fill={palette.wallText} fontSize={6} fontWeight={700} />
+              <IsoPrism {...block} x0={x} y0={92} x1={x + 28} y1={134} z0={18} z1={18 + height} r={3} tone={palette.cardSand} />
+              <IsoFaceText x={x + 14} y={134} z={18 + height / 2} plane="left" text={text} fill={palette.wallText} fontSize={6} fontWeight={700} />
             </g>
           ))}
         </Island>
@@ -223,8 +223,8 @@ function drawPart({ part, prefix, palette, paused }: PartDrawing<PartId>): React
     case "ssh":
       return (
         <Island {...pad} label="Server">
-          <IsoPrism {...block} x0={146} y0={-60} x1={204} y1={-12} z0={18} z1={40} tone={palette.sage} />
-          <IsoFaceText x={174} y={-35} z={40.2} plane="top-y" text="WORKER" fill={palette.wallText} fontSize={10.5} fontWeight={700} />
+          <IsoPrism {...block} x0={146} y0={-65} x1={204} y1={-5} z0={18} z1={40} tone={palette.sage} />
+          <IsoFaceText x={175} y={-35} z={40.2} plane="top-y" text="WORKER" fill={palette.wallText} fontSize={10} fontWeight={700} />
         </Island>
       )
   }

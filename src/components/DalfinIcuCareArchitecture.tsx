@@ -3,7 +3,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import {
   buildEcgPoints,
-  easeInOutCubic,
   getIsoPalette,
   iso,
   IsoChipPins,
@@ -16,7 +15,6 @@ import {
   IsoPipe,
   IsoPrism,
   IsoRoundedShadow,
-  lerp,
   measureIsoPath,
   type Pt3,
   ptsStr,
@@ -24,6 +22,7 @@ import {
   setPipeDrawProgress,
   updatePingRing,
 } from "@/components/isometric/isoPrimitives"
+import { aimPipes, blockAt, isoAt, landsAt, newPipes, packetAlpha, stepPipe } from "@/components/isometric/isoMotion"
 import { useIsoAnimation } from "@/components/isometric/useIsoAnimation"
 
 type C4NodeId =
@@ -143,6 +142,18 @@ const C4_PIPE_ENDPOINTS: readonly [C4NodeId, C4NodeId][] = [
   ["installer", "tsdb"],
 ]
 
+/** The blocks drop in from the back to the front. */
+const ORDER: Record<C4NodeId, number> = {
+  api: 0,
+  devices: 1,
+  broker: 2,
+  license: 3,
+  dashboard: 4,
+  simrs: 5,
+  tsdb: 6,
+  installer: 7,
+}
+
 export function DalfinIcuCareArchitecture(): React.JSX.Element {
   const uid = useId().replace(/:/g, "")
   const [selected, setSelected] = useState<C4NodeId>("broker")
@@ -178,16 +189,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
     [],
   )
 
-  const pipeAnimsRef = useRef(
-    Array.from({ length: 7 }, () => ({
-      current: 0,
-      from: 0,
-      to: 1,
-      startMs: 0,
-      delayMs: 0,
-      durMs: 360,
-    })),
-  )
+  const pipesRef = useRef(newPipes(C4_PIPE_ENDPOINTS.length))
 
   const packets = useMemo(
     () => [
@@ -204,25 +206,11 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
   const { hostRef, isDark, reducedMotion, entered } = useIsoAnimation(
     (t) => {
       const now = performance.now()
-      const anims = pipeAnimsRef.current
-      for (let i = 0; i < measuredList.length; i++) {
-        const tw = anims[i]
-        if (!entered && !reducedMotion) {
-          tw.current = 0
-        } else if (reducedMotion) {
-          tw.current = tw.to
-        } else if (Math.abs(tw.current - tw.to) > 0.001) {
-          const elapsed = now - tw.startMs - tw.delayMs
-          if (elapsed <= 0) {
-            tw.current = tw.from
-          } else {
-            tw.current = lerp(tw.from, tw.to, easeInOutCubic(Math.min(1, elapsed / tw.durMs)))
-          }
-        } else {
-          tw.current = tw.to
-        }
-        setPipeDrawProgress(pipeRefs.current[i], measuredList[i], tw.current)
-      }
+      const pipes = pipesRef.current
+      pipes.forEach((pipe, i) => {
+        stepPipe(pipe, now, t, reducedMotion)
+        setPipeDrawProgress(pipeRefs.current[i], measuredList[i], pipe.current)
+      })
 
       if (ecgRef.current) {
         ecgRef.current.setAttribute("points", buildEcgPoints(-151.4, -14, 34, 36, t))
@@ -232,18 +220,20 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
         const node = pktRefs.current[i]
         if (!node) continue
         const sp = packets[i]
-        if (!entered || anims[sp.pipeIdx].current < 0.96) {
+        const pipe = pipes[sp.pipeIdx]
+        const seen = reducedMotion ? 0 : packetAlpha(pipe)
+        if (seen === 0) {
           node.setAttribute("opacity", "0")
           continue
         }
-        const s = sampleBurstPath(sp.path, t, sp.speedPx, sp.cycleSec, sp.delaySec, 14, 0.58)
+        const s = sampleBurstPath(sp.path, t - (pipe.openedAt ?? t), sp.speedPx, sp.cycleSec, sp.delaySec, 14, 0.58)
         if (s.traveling && s.alpha > 0.002) {
           node.setAttribute("transform", `translate(${s.x.toFixed(2)} ${s.y.toFixed(2)})`)
-          node.setAttribute("opacity", s.alpha.toFixed(3))
+          node.setAttribute("opacity", (s.alpha * seen).toFixed(3))
         } else {
           node.setAttribute("opacity", "0")
         }
-        if (s.arriveT >= 0 && !reducedMotion) arrivals[sp.pingIdx] = s.arriveT
+        if (s.arriveT >= 0) arrivals[sp.pingIdx] = s.arriveT
       }
       for (let i = 0; i < 6; i++) {
         const [cx, cy] = pingCenters[i]
@@ -258,29 +248,18 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
   useEffect(() => {
     if (!entered) return
     const now = performance.now()
-    const anims = pipeAnimsRef.current
-    const delays = [0, 70, 130, 180, 220]
-    let seq = 0
-    for (let i = 0; i < C4_PIPE_ENDPOINTS.length; i++) {
-      const [a, b] = C4_PIPE_ENDPOINTS[i]
-      const connected = selected === "broker" || a === selected || b === selected
-      const tw = anims[i]
-      const target = connected ? 1 : 0
-      if (Math.abs(tw.to - target) > 0.001 || tw.startMs === 0) {
-        tw.from = tw.current
-        tw.to = target
-        tw.startMs = now
-        if (target > tw.from) {
-          tw.delayMs = delays[Math.min(seq, delays.length - 1)]
-          tw.durMs = 380
-          seq++
-        } else {
-          tw.delayMs = 0
-          tw.durMs = 220
-        }
-      }
-    }
-  }, [selected, entered])
+    C4_PIPE_ENDPOINTS.forEach(([from, to], i) => {
+      pipesRef.current[i].readyMs = now + Math.max(landsAt(ORDER[from]), landsAt(ORDER[to]))
+    })
+  }, [entered])
+
+  useEffect(() => {
+    if (!entered) return
+    const pipes = pipesRef.current
+    aimPipes(pipes, C4_PIPE_ENDPOINTS.map(([from, to]) => selected === "broker" || from === selected || to === selected))
+    // No frame follows this one under reduced motion.
+    if (reducedMotion) pipes.forEach((pipe, i) => setPipeDrawProgress(pipeRefs.current[i], measuredList[i], pipe.to))
+  }, [selected, entered, reducedMotion, measuredList])
 
   const palette = getIsoPalette(isDark)
   const activeInfo = C4_INFO[selected]
@@ -345,14 +324,14 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
 
           {/* Floor Shadows */}
           <g>
-            <IsoRoundedShadow prefix={uid} palette={palette} x0={-54} y0={-206} x1={54} y1={-118} r={8} />
-            <IsoRoundedShadow prefix={uid} palette={palette} x0={-222} y0={-28} x1={-116} y1={66} r={8} />
-            <IsoRoundedShadow prefix={uid} palette={palette} x0={-58} y0={-58} x1={58} y1={58} r={9} />
-            <IsoRoundedShadow prefix={uid} palette={palette} x0={-166} y0={126} x1={-56} y1={216} r={8} />
-            <IsoRoundedShadow prefix={uid} palette={palette} x0={-26} y0={118} x1={76} y1={206} r={8} />
-            <IsoRoundedShadow prefix={uid} palette={palette} x0={126} y0={-206} x1={224} y1={-132} r={8} />
-            <IsoRoundedShadow prefix={uid} palette={palette} x0={126} y0={-76} x1={224} y1={6} r={8} />
-            <IsoRoundedShadow prefix={uid} palette={palette} x0={126} y0={74} x1={224} y1={154} r={8} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={-54} y0={-206} x1={54} y1={-118} r={8} at={blockAt(ORDER.api)} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={-222} y0={-28} x1={-116} y1={66} r={8} at={blockAt(ORDER.devices)} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={-58} y0={-58} x1={58} y1={58} r={9} at={blockAt(ORDER.broker)} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={-166} y0={126} x1={-56} y1={216} r={8} at={blockAt(ORDER.dashboard)} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={-26} y0={118} x1={76} y1={206} r={8} at={blockAt(ORDER.tsdb)} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={126} y0={-206} x1={224} y1={-132} r={8} at={blockAt(ORDER.license)} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={126} y0={-76} x1={224} y1={6} r={8} at={blockAt(ORDER.simrs)} />
+            <IsoRoundedShadow prefix={uid} palette={palette} x0={126} y0={74} x1={224} y1={154} r={8} at={blockAt(ORDER.installer)} />
             <IsoPingRing ringRef={(el) => { pingRefs.current[0] = el }} x0={-58} y0={-58} x1={58} y1={58} r={9} stroke={palette.accent} />
             <IsoPingRing ringRef={(el) => { pingRefs.current[1] = el }} x0={-26} y0={118} x1={76} y1={206} r={8} stroke={palette.dataPill} />
             <IsoPingRing ringRef={(el) => { pingRefs.current[2] = el }} x0={-166} y0={126} x1={-56} y1={216} r={8} stroke={palette.okPill} />
@@ -375,13 +354,13 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
           {/* 1. Top: NestJS Backend API Chip */}
           <g className={entClass("api")} {...hit("api")}>
             <g className="iso-ent-body">
-              <g className="iso-seq-2">
+              <g className="iso-seq" {...isoAt(blockAt(ORDER.api))}>
                 <IsoChipPins x0={-48} y0={-200} x1={48} y1={-124} z={0} count={6} palette={palette} />
                 <IsoPrism prefix={uid} x0={-48} y0={-200} x1={48} y1={-124} z0={4} z1={18} r={6} tone={palette.chipBase} stroke={palette.ink} spec={palette.spec} highlight={0.28} topPatina={false} />
                 <g className="iso-sub iso-sub-2">
                   <g className="iso-part-1">
-                    <IsoPrism prefix={uid} x0={-36} y0={-190} x1={36} y1={-134} z0={18} z1={28} r={6} tone={palette.chipLid} stroke={palette.ink} spec={palette.spec} highlight={0.78} topPatina={false} />
-                    <IsoFaceText x={-1} y={-161} z={28.2} plane="top-y" text="NestJS" fill={palette.topText} fontSize={15} fontWeight={700} />
+                    <IsoPrism prefix={uid} x0={-36} y0={-194} x1={36} y1={-130} z0={18} z1={28} r={6} tone={palette.chipLid} stroke={palette.ink} spec={palette.spec} highlight={0.78} topPatina={false} />
+                    <IsoFaceText x={0} y={-162} z={28.2} plane="top-y" text="NestJS" fill={palette.topText} fontSize={14} fontWeight={700} />
                   </g>
                 </g>
               </g>
@@ -391,7 +370,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
           {/* 2. Left: Bedside Medical Devices */}
           <g className={entClass("devices")} {...hit("devices")}>
             <g className="iso-ent-body">
-              <g className="iso-seq-0">
+              <g className="iso-seq" {...isoAt(blockAt(ORDER.devices))}>
                 <IsoPadTicks x0={-222} y0={-28} x1={-116} y1={66} z0={0} z1={18} stroke={palette.tickStroke} />
                 <IsoPrism prefix={uid} x0={-222} y0={-28} x1={-116} y1={66} z0={0} z1={18} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
                 <g className="iso-sub iso-sub-2">
@@ -419,7 +398,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
           {/* 3. Center: 3-Tier Broker / Transactional Inbox Hub */}
           <g className={entClass("broker")} {...hit("broker")}>
             <g className="iso-ent-body">
-              <g className="iso-seq-1">
+              <g className="iso-seq" {...isoAt(blockAt(ORDER.broker))}>
                 <IsoLayeredHub prefix={uid} cx={0} cy={0} halfW={46} halfD={46} topText="Inbox" coreText="Telemetry" coreSize={13} palette={palette} paused={paused} />
               </g>
             </g>
@@ -428,7 +407,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
           {/* 4. Bottom-Left: Clinician Dashboard */}
           <g className={entClass("dashboard")} {...hit("dashboard")}>
             <g className="iso-ent-body">
-              <g className="iso-seq-3">
+              <g className="iso-seq" {...isoAt(blockAt(ORDER.dashboard))}>
                 <IsoPadTicks x0={-166} y0={126} x1={-56} y1={216} z0={0} z1={18} stroke={palette.tickStroke} />
                 <IsoPrism prefix={uid} x0={-166} y0={126} x1={-56} y1={216} z0={0} z1={18} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
                 <g className="iso-sub iso-sub-1">
@@ -452,11 +431,11 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
           {/* 5. Bottom-Center: TimescaleDB Cylinder */}
           <g className={entClass("tsdb")} {...hit("tsdb")}>
             <g className="iso-ent-body">
-              <g className="iso-seq-4">
+              <g className="iso-seq" {...isoAt(blockAt(ORDER.tsdb))}>
                 <IsoPadTicks x0={-26} y0={118} x1={76} y1={206} z0={0} z1={18} stroke={palette.tickStroke} />
                 <IsoPrism prefix={uid} x0={-26} y0={118} x1={76} y1={206} z0={0} z1={18} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
                 <IsoCylinder prefix={uid} cx={25} cy={156} z0={18} h={42} radius={22} palette={palette} paused={paused} />
-                <IsoFaceText x={25} y={206} z={9} plane="left" text="TimescaleDB" fill={palette.wallText} fontSize={15} fontWeight={650} />
+                <IsoFaceText x={25} y={206} z={9} plane="left" text="TimescaleDB" fill={palette.wallText} fontSize={13} fontWeight={650} />
               </g>
             </g>
           </g>
@@ -464,12 +443,12 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
           {/* 6. Satellite Top-Right: Cloud License API */}
           <g className={entClass("license")} {...hit("license")}>
             <g className="iso-ent-body">
-              <g className="iso-seq-5">
+              <g className="iso-seq" {...isoAt(blockAt(ORDER.license))}>
                 <IsoPrism prefix={uid} x0={126} y0={-206} x1={224} y1={-132} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
                 <g className="iso-sub iso-sub-2">
                   <g className="iso-part-1">
-                    <IsoPrism prefix={uid} x0={144} y0={-192} x1={206} y1={-146} z0={16} z1={36} r={6} tone={palette.hubCore} stroke={palette.ink} spec={palette.spec} highlight={0.5} topPatina={false} />
-                    <IsoFaceText x={174} y={-168} z={36.2} plane="top-y" text="30 days" fill={palette.coreText} fontSize={13} fontWeight={700} />
+                    <IsoPrism prefix={uid} x0={144} y0={-198} x1={206} y1={-140} z0={16} z1={36} r={6} tone={palette.hubCore} stroke={palette.ink} spec={palette.spec} highlight={0.5} topPatina={false} />
+                    <IsoFaceText x={175} y={-169} z={36.2} plane="top-y" text="30 days" fill={palette.coreText} fontSize={11.5} fontWeight={700} />
                   </g>
                 </g>
                 <IsoFaceText x={175} y={-132} z={8} plane="left" text="License" fill={palette.wallText} fontSize={15} fontWeight={650} />
@@ -480,7 +459,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
           {/* 7. Satellite Mid-Right: Hospital SIMRS */}
           <g className={entClass("simrs")} {...hit("simrs")}>
             <g className="iso-ent-body">
-              <g className="iso-seq-5">
+              <g className="iso-seq" {...isoAt(blockAt(ORDER.simrs))}>
                 <IsoPrism prefix={uid} x0={126} y0={-76} x1={224} y1={6} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
                 <g className="iso-sub iso-sub-2">
                   <g className="iso-part-1">
@@ -495,7 +474,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
           {/* 8. Satellite Bottom-Right: Rust Desktop Installer */}
           <g className={entClass("installer")} {...hit("installer")}>
             <g className="iso-ent-body">
-              <g className="iso-seq-6">
+              <g className="iso-seq" {...isoAt(blockAt(ORDER.installer))}>
                 <IsoPrism prefix={uid} x0={126} y0={74} x1={224} y1={154} z0={0} z1={16} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
                 <g className="iso-sub iso-sub-2">
                   <g className="iso-part-1">
