@@ -1,7 +1,7 @@
 // The film's engine. The component renders every line, card and block once; this runs one scrubbable clock over them
 // and writes transforms straight to the DOM, so a frame costs no React render.
-import { clamp, DRIFT, escapeHtml, expo, mix, smooth, spring, WHIP, WHIP_FOR, whipBlur } from "../../cinema/motion"
-import { mountPlayer } from "../../cinema/player"
+import { clamp, DRIFT, expo, mix, smooth, spring, WHIP, WHIP_FOR, whipBlur } from "../../cinema/motion"
+import { mountPlayer, mountSubtitle } from "../../cinema/player"
 import {
   ASK,
   CAPTIONS,
@@ -91,7 +91,7 @@ export function mountTukangFilm(root: HTMLElement, run: ContextRun): () => void 
   const ring = q("[data-ring]")
   const full = q("[data-full]")
   const sum = q("[data-sum]")
-  const sub = q("[data-sub]")
+  const say = mountSubtitle(q("[data-sub]"))
   const chapter = q("[data-chapter]")
   const lines = qa("[data-line]")
   qa("[data-tick]").forEach((el, k) => el.style.setProperty("--at", String((CHAPTER_AT[k + 1] ?? 0) / END)))
@@ -127,7 +127,6 @@ export function mountTukangFilm(root: HTMLElement, run: ContextRun): () => void 
   const camera = { x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: 0, tx: 0, ty: 0, tz: 1 }
   let scroll = 0
   let vScroll = 0
-  let caption = ""
   let shotShown: Shot | undefined
 
   const text = (el: Element, value: string): void => {
@@ -302,13 +301,7 @@ export function mountTukangFilm(root: HTMLElement, run: ContextRun): () => void 
     const last = run.compacted
     const captions = [...CAPTIONS, [41.2, `${Math.round(last.before / 1000)}K tokens became ${Math.round(last.after / 1000)}K, and the session goes on.`] as const]
     const said = captions.findLast(([at]) => t >= at && t < at + CAPTION_FOR)?.[1] ?? ""
-    if (said !== caption) {
-      caption = said
-      sub.innerHTML = said
-        .split(" ")
-        .map((word, k) => `<span data-w style="--k:${k}">${escapeHtml(word)}</span>`)
-        .join(" ")
-    }
+    say(said)
   }
 
   return mountPlayer({ frame, play: q("[data-play]"), range: q("[data-range]"), chapter }, END, render)

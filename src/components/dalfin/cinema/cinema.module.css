@@ -1,0 +1,750 @@
+/* The film's stage: a strip from the monitor at the bed to the dashboard, at a fixed size that the camera scales.
+   Each vital keeps one colour from the monitor to the dashboard, so the heart rate is green all the way. */
+.root {
+  --stage: oklch(0.945 0.009 88);
+  --panel: oklch(0.985 0.005 90);
+  --cell: oklch(0.952 0.007 88);
+  --hair: oklch(0.83 0.01 88);
+  --ink: oklch(0.235 0.008 85);
+  --soft: oklch(0.45 0.01 85);
+  --hr: oklch(0.5 0.13 155);
+  --bp: oklch(0.5 0.14 262);
+  --warm: oklch(0.54 0.18 22);
+  --spo2: oklch(0.5 0.09 220);
+  --rr: oklch(0.5 0.13 135);
+  --alarm: oklch(0.54 0.2 27);
+  --alarm-wash: oklch(0.89 0.055 22);
+  --on-colour: oklch(0.985 0.005 90);
+}
+:global(.dark) .root {
+  --stage: oklch(0.225 0.005 85);
+  --panel: oklch(0.18 0.005 85);
+  --cell: oklch(0.24 0.006 85);
+  --hair: oklch(0.36 0.007 85);
+  --ink: oklch(0.935 0.008 90);
+  --soft: oklch(0.72 0.01 85);
+  --hr: oklch(0.79 0.16 155);
+  --bp: oklch(0.75 0.11 262);
+  --warm: oklch(0.73 0.15 22);
+  --spo2: oklch(0.79 0.1 215);
+  --rr: oklch(0.82 0.16 130);
+  --alarm: oklch(0.55 0.2 27);
+  --alarm-wash: oklch(0.32 0.09 25);
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--stage);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.5;
+}
+@media (max-width: 640px) {
+  .frame {
+    aspect-ratio: 1 / 1;
+  }
+}
+.cam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.frame[data-ready="false"] .cam {
+  visibility: hidden;
+}
+.world {
+  position: relative;
+}
+.world dd,
+.packet,
+.dropped {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lines and what travels them */
+.lines {
+  position: absolute;
+  inset: 0;
+}
+.lines path {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 2;
+}
+.lines .route {
+  stroke: none;
+}
+.lines .train {
+  stroke: var(--hr);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.root[data-cut="true"] .lines path[data-path="queue"],
+.root[data-down="true"] .lines path[data-path="socket"] {
+  stroke-dasharray: 5 9;
+  opacity: 0.55;
+}
+.lineName {
+  position: absolute;
+  color: var(--soft);
+  font-size: 15px;
+  transform: translateX(-50%);
+}
+.packet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--hr);
+  color: var(--panel);
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.packet[data-tone="reply"] {
+  background: var(--ink);
+}
+.packet[data-tone="alarm"] {
+  background: var(--alarm);
+  color: var(--on-colour);
+}
+.packet[data-lost="true"] {
+  background: var(--soft);
+  text-decoration: line-through;
+}
+.dropped,
+.cut {
+  position: absolute;
+  top: 435px;
+  left: 1820px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--panel);
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  visibility: hidden;
+}
+.cut {
+  top: 292px;
+  left: 720px;
+}
+.dropped svg,
+.cut svg {
+  color: var(--alarm);
+}
+:global(.dark) .dropped svg,
+:global(.dark) .cut svg {
+  color: var(--warm);
+}
+.root[data-cut="true"] .cut,
+.root[data-down="true"] .dropped {
+  visibility: visible;
+}
+
+/* The monitor is dark in both themes, like the device. */
+.monitor {
+  --case: oklch(0.42 0.008 85);
+  --glass: oklch(0.16 0.005 85);
+  --hr: oklch(0.79 0.16 155);
+  --bp: oklch(0.75 0.11 262);
+  --spo2: oklch(0.79 0.1 215);
+  position: absolute;
+  top: 202px;
+  left: 40px;
+  width: 340px;
+  height: 256px;
+  padding: 16px 20px;
+  border: 8px solid var(--case);
+  border-radius: 16px;
+  background: var(--glass);
+  color: var(--on-colour);
+}
+.monitorBed {
+  font-weight: 600;
+}
+.monitorAlarm {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  padding: 2px 12px;
+  border-radius: 6px;
+  background: var(--alarm);
+  color: var(--on-colour);
+  font-weight: 700;
+}
+.screen {
+  height: 64px;
+  margin: 12px -20px 8px;
+  overflow: hidden;
+}
+.screen path {
+  fill: none;
+  stroke: var(--hr);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 0 16px;
+}
+.numbers dt {
+  font-size: 14px;
+  line-height: 18px;
+}
+.numbers dd {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 30px;
+}
+.numbers [data-vital="hr"] {
+  grid-row: span 2;
+}
+.numbers [data-vital="hr"] dd {
+  font-size: 76px;
+  letter-spacing: -0.03em;
+  line-height: 76px;
+}
+.world [data-vital="hr"] {
+  color: var(--hr);
+}
+.world [data-vital="spo2"] {
+  color: var(--spo2);
+}
+.world [data-vital="bp"] {
+  color: var(--bp);
+}
+.world [data-vital="rr"] {
+  color: var(--rr);
+}
+.world [data-vital="temp"],
+.world [data-vital="pr"] {
+  color: var(--warm);
+}
+.message {
+  position: absolute;
+  top: 472px;
+  left: 40px;
+  width: 340px;
+  color: var(--soft);
+  font-size: 16px;
+}
+.message code {
+  display: block;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  white-space: pre;
+}
+.message b {
+  color: var(--hr);
+}
+
+/* The stops on the way */
+.card {
+  position: absolute;
+  padding: 16px 20px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.card h3 {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+}
+.card h3 small {
+  float: right;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 400;
+}
+.card ul {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.card li,
+.pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.card li > span:last-child,
+.pair > span:last-child,
+.note {
+  color: var(--soft);
+}
+.card li[data-now] {
+  color: var(--hr);
+  font-weight: 700;
+}
+.box {
+  top: 275px;
+  left: 500px;
+  width: 150px;
+  height: 110px;
+  padding: 12px 16px;
+}
+.box p {
+  color: var(--hr);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.box small {
+  display: block;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 400;
+}
+.card .state {
+  position: absolute;
+  top: 48px;
+  color: var(--soft);
+  font-weight: 400;
+}
+/* What the box kept while it was cut off: one cell per reading. */
+.held {
+  top: 408px;
+  left: 435px;
+  width: 280px;
+  height: 116px;
+}
+.held h3 {
+  display: flex;
+  justify-content: space-between;
+}
+.held b {
+  color: var(--hr);
+  font-variant-numeric: tabular-nums;
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(20, 8px);
+  justify-content: space-between;
+  gap: 8px 0;
+  margin-top: 12px;
+}
+.cells i {
+  height: 16px;
+  border-radius: 2px;
+  background: var(--hair);
+}
+.cells i[data-full="true"] {
+  background: var(--hr);
+}
+.history {
+  top: 484px;
+  left: 850px;
+  width: 440px;
+  height: 208px;
+}
+.bars {
+  display: grid;
+  grid-template-columns: repeat(31, 8px);
+  justify-content: space-between;
+  height: 104px;
+  margin-top: 12px;
+}
+/* A minute's bar spans its lowest and highest heart rate. An empty minute is a mark on the floor. */
+.bars i {
+  position: relative;
+}
+.bars i::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--hair);
+}
+.bars i[data-full="true"]::before {
+  bottom: calc(var(--low) * 100%);
+  height: max(8px, (var(--high) - var(--low)) * 100%);
+  border-radius: 2px;
+  background: var(--hr);
+}
+.bars i:not(:first-child) {
+  opacity: calc(1 - 0.65 * var(--dim, 0));
+}
+.bars i[data-picked="true"] {
+  border-radius: 4px;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.history > p {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.hub {
+  top: 232px;
+  left: 790px;
+  width: 300px;
+  height: 196px;
+}
+.hub .pair {
+  margin-top: 8px;
+}
+.hub .pair > span:first-child {
+  color: var(--hr);
+  font-weight: 700;
+}
+.hub b[data-tone="bad"] {
+  color: var(--warm);
+}
+.hub b[data-tone="good"] {
+  color: var(--hr);
+}
+.note {
+  margin-top: 8px;
+}
+.inbox {
+  top: 72px;
+  left: 1310px;
+  width: 380px;
+  height: 166px;
+}
+.minute {
+  top: 288px;
+  left: 1310px;
+  width: 380px;
+  height: 188px;
+}
+.minute dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+.minute dt {
+  color: var(--soft);
+  font-size: 15px;
+}
+.minute dt::first-letter {
+  text-transform: uppercase;
+}
+.minute dd {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 36px;
+}
+.minute div:first-child dd {
+  color: var(--hr);
+}
+.saved {
+  position: absolute;
+  bottom: 14px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--hr);
+  font-weight: 700;
+}
+.live {
+  top: 530px;
+  left: 1450px;
+  width: 240px;
+  height: 100px;
+}
+.live p {
+  margin-top: 8px;
+  color: var(--soft);
+}
+
+/* The dashboard's own screens keep the product's cool greys. */
+.app {
+  --panel: oklch(0.995 0.002 250);
+  --cell: oklch(0.967 0.004 250);
+  --hair: oklch(0.925 0.007 250);
+  --ink: oklch(0.21 0.03 262);
+  --soft: oklch(0.45 0.03 258);
+  --brand: oklch(0.54 0.13 247);
+}
+:global(.dark) .app {
+  --panel: oklch(0.18 0.025 264);
+  --cell: oklch(0.225 0.022 264);
+  --hair: oklch(0.29 0.02 264);
+  --ink: oklch(0.97 0.002 264);
+  --soft: oklch(0.74 0.01 264);
+  --brand: oklch(0.48 0.12 250);
+}
+
+/* The dashboard's ICU chart, from the legend down */
+.chart {
+  position: absolute;
+  top: 716px;
+  left: 760px;
+  display: grid;
+  grid-template: 48px 26px 26px 390px / 110px 56px 56px 506px;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 20px;
+}
+.legend {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 16px;
+}
+.legend > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.day {
+  grid-column: 4;
+  border: solid var(--hair);
+  border-width: 1px 0 0 1px;
+  font-weight: 600;
+  line-height: 25px;
+  text-align: center;
+}
+.view,
+.scale,
+.plot {
+  position: relative;
+  grid-row: 3 / 5;
+  border-top: 1px solid var(--hair);
+}
+.view {
+  display: grid;
+  grid-template-rows: 25px repeat(8, 40px);
+  align-items: center;
+}
+.view p,
+.scale p {
+  line-height: 25px;
+  text-align: center;
+}
+.view span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 14px;
+}
+.view circle {
+  fill: var(--brand);
+}
+.scale {
+  background: var(--cell);
+}
+.scale span {
+  position: absolute;
+  inset: 0;
+  margin-top: 23px;
+  height: 20px;
+  font-size: 16px;
+  text-align: center;
+}
+.plot {
+  border-left: 1px solid var(--hair);
+}
+.plot p {
+  display: grid;
+  grid-template-columns: repeat(11, 46px);
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  line-height: 25px;
+  text-align: center;
+  white-space: nowrap;
+}
+.grid {
+  stroke: var(--hair);
+}
+.crosshair {
+  stroke: var(--soft);
+  stroke-width: 2;
+}
+.ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+/* The readout the dashboard shows at a point, dark in both themes. It rides beside the crosshair, at 2 PM here. */
+.tip {
+  position: absolute;
+  top: 32px;
+  left: 0;
+  width: 146px;
+  transform: translateX(191px);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: oklch(0.225 0.022 264);
+  box-shadow: 0 8px 20px -6px oklch(0.1 0.02 264 / 0.55);
+  color: var(--on-colour);
+  font-size: 14px;
+  line-height: 19px;
+}
+.tip h4 {
+  font-weight: 600;
+}
+.tip .glyph {
+  stroke: var(--on-colour);
+}
+.plot .tip p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: 0;
+  line-height: 19px;
+}
+.tip i {
+  font-size: 13px;
+}
+.curve {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.glyph {
+  fill: none;
+  stroke: var(--on-colour);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.3;
+}
+
+/* The dashboard's census page */
+.dashboard {
+  position: absolute;
+  top: 40px;
+  left: 1950px;
+  width: 960px;
+  height: 640px;
+  padding: 0 20px 20px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.dashboard header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+}
+.dashboard h3 {
+  font-size: 20px;
+  font-weight: 700;
+}
+.dashboard header p {
+  display: flex;
+  gap: 4px;
+}
+.dashboard header span {
+  padding: 4px 12px;
+  border-radius: 8px;
+  color: var(--soft);
+}
+.dashboard header span[data-on] {
+  background: var(--cell);
+  color: var(--ink);
+  font-weight: 700;
+}
+.beds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 269px;
+  gap: 16px;
+}
+.bed {
+  position: relative;
+  isolation: isolate;
+  padding: 12px;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+}
+/* The alarm wash breathes over the card, under its text. */
+.bed::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border: 1px solid var(--alarm);
+  border-radius: 8px;
+  background: var(--alarm-wash);
+  opacity: var(--breath, 0);
+}
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  line-height: 24px;
+}
+.who small {
+  width: 100%;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 18px;
+}
+.bed[data-alarm="true"] small,
+.bed[data-alarm="true"] dt {
+  color: var(--ink);
+}
+.banner {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: var(--alarm);
+  color: var(--on-colour);
+}
+.vitals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  margin-top: 12px;
+}
+.vitals > div {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 4px;
+  background: var(--cell);
+}
+.vitals dt {
+  color: var(--soft);
+  font-size: 15px;
+}
+.vitals dd {
+  font-size: 21px;
+  font-weight: 700;
+}
+/* A value that has just arrived is outlined for a moment. */
+.vitals > div[data-live]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  opacity: var(--fresh, 0);
+}
+.empty {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 12px;
+  height: 180px;
+  color: var(--soft);
+}

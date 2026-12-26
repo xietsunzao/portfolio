@@ -39,51 +39,51 @@ type C4NodeId =
 const C4_INFO: Record<C4NodeId, { title: string; zone: string; summary: string }> = {
   devices: {
     title: "Medical devices",
-    zone: "Hospital on-premises",
+    zone: "Inside the hospital",
     summary:
-      "Patient monitors, infusion pumps, and ventilators emit continuous bedside vitals and clinical alarms on the hospital LAN.",
+      "Patient monitors, infusion pumps and ventilators. A small box at the bed reads them and passes vitals and alarms to the hub.",
   },
   broker: {
-    title: "Broker & transactional inbox",
-    zone: "Hospital on-premises",
+    title: "Inbox",
+    zone: "Inside the hospital",
     summary:
-      "Stores each reading before processing and claims rows with FOR UPDATE SKIP LOCKED. Failed rows are retried, and a repeated alarm is stored once.",
+      "Stores each reading before anything is done with it. Workers claim rows with FOR UPDATE SKIP LOCKED, failed rows are tried again, and a repeated reading is stored once.",
   },
   tsdb: {
     title: "TimescaleDB",
-    zone: "Hospital on-premises",
+    zone: "Inside the hospital",
     summary:
-      "Stores per-minute patient vitals locally on site for continuous trend charts and ICU flowsheet PDF exports.",
+      "Keeps one row of vitals per minute, for trend charts and the ICU flowsheet PDF.",
   },
   api: {
     title: "Backend API (NestJS)",
-    zone: "Hospital on-premises",
+    zone: "Inside the hospital",
     summary:
-      "Handles OAuth 2.0 / RBAC auth, hospital licensing validation, and HMAC-signed SIMRS uploads every few minutes.",
+      "Signs people in, checks the hospital's license and uploads results to SIMRS every few minutes.",
   },
   dashboard: {
     title: "Clinician dashboard",
-    zone: "Hospital on-premises",
+    zone: "Inside the hospital",
     summary:
-      "Real-time React ICU display giving nursing staff live WebSocket vitals and alarms for every monitored bed.",
+      "A React screen that shows nurses live vitals and alarms for each monitored bed, over WebSocket.",
   },
   license: {
     title: "Cloud license API",
-    zone: "External cloud",
+    zone: "Cloud",
     summary:
-      "Validates per-hospital contract status with a 30-day offline grace period so internet outages never halt monitoring.",
+      "Checks each hospital's contract. Monitoring goes on for 30 days without it.",
   },
   simrs: {
     title: "Hospital SIMRS",
-    zone: "Hospital-owned external",
+    zone: "The hospital's own system",
     summary:
-      "Receives device results and HMAC-signed chart links every few minutes per ICU patient (more than 1,000 uploads in the first pilot).",
+      "Receives each ICU patient's device results every few minutes.",
   },
   installer: {
     title: "Rust desktop installer",
-    zone: "On-site deployment",
+    zone: "Run on site",
     summary:
-      "Cross-platform installer & Linux CLI enabling hospital IT staff to deploy and update the Docker Compose stack without an engineer on site.",
+      "A desktop app and a Linux command line tool. Hospital IT uses them to install and update the stack without an engineer on site.",
   },
 }
 
@@ -193,10 +193,10 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
     () => [
       { id: "c1", pipeIdx: 0, pingIdx: 0, path: measuredList[0], speedPx: 174, cycleSec: 2.3, delaySec: 0.1, label: "HR 96", kind: "accent" as const },
       { id: "c2", pipeIdx: 1, pingIdx: 1, path: measuredList[1], speedPx: 170, cycleSec: 2.5, delaySec: 0.55, label: "", kind: "data" as const },
-      { id: "c3", pipeIdx: 2, pingIdx: 2, path: measuredList[2], speedPx: 178, cycleSec: 2.6, delaySec: 0.85, label: "WS", kind: "ok" as const },
+      { id: "c3", pipeIdx: 2, pingIdx: 2, path: measuredList[2], speedPx: 178, cycleSec: 2.6, delaySec: 0.85, label: "Live", kind: "ok" as const },
       { id: "c4", pipeIdx: 3, pingIdx: 3, path: measuredList[3], speedPx: 172, cycleSec: 2.5, delaySec: 0.4, label: "", kind: "accent" as const },
-      { id: "c5", pipeIdx: 4, pingIdx: 4, path: measuredList[4], speedPx: 165, cycleSec: 3.1, delaySec: 0.7, label: "30d", kind: "accent" as const },
-      { id: "c6", pipeIdx: 5, pingIdx: 5, path: measuredList[5], speedPx: 168, cycleSec: 3.0, delaySec: 1.1, label: "HMAC", kind: "ok" as const },
+      { id: "c5", pipeIdx: 4, pingIdx: 4, path: measuredList[4], speedPx: 165, cycleSec: 3.1, delaySec: 0.7, label: "License", kind: "accent" as const },
+      { id: "c6", pipeIdx: 5, pingIdx: 5, path: measuredList[5], speedPx: 168, cycleSec: 3.0, delaySec: 1.1, label: "POST", kind: "ok" as const },
     ],
     [measuredList],
   )
@@ -306,20 +306,14 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
 
   return (
     <div ref={hostRef} className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="font-mono text-xs text-muted-foreground">
-          Dalfin ICU Care container deployment (C4 level 2) · click any 3D island
-        </div>
+      <div className="relative overflow-hidden rounded-[14px] border border-border bg-background">
         <button
           type="button"
           onClick={() => setPaused((p) => !p)}
-          className="btn-press rounded-full border border-border bg-background px-3 py-1 font-mono text-xs text-muted-foreground hover:text-foreground"
+          className="btn-press absolute right-3 top-3 z-10 rounded-full border border-border bg-background px-3.5 py-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           {paused ? "Play" : "Pause"}
         </button>
-      </div>
-
-      <div className="overflow-hidden rounded-[14px] border border-border bg-background">
         <svg
           viewBox="-356 -232 764 452"
           className="iso-stage-mask iso-still block h-auto w-full select-none"
@@ -346,8 +340,8 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
             strokeDasharray="6 6"
             opacity={0.7}
           />
-          <IsoFaceText x={-112} y={-210} z={2} plane="top-y" text="HOSPITAL ON-PREMISES" fill={palette.inkMuted} fontSize={10} fontWeight={700} letterSpacing={1.2} />
-          <IsoFaceText x={258} y={-20} z={2} plane="top-y" text="EXTERNAL & DEPLOY" fill={palette.accent} fontSize={9.5} fontWeight={700} letterSpacing={1.1} />
+          <IsoFaceText x={-112} y={-210} z={2} plane="top-y" text="Inside the hospital" fill={palette.inkMuted} fontSize={15} fontWeight={650} />
+          <IsoFaceText x={258} y={-20} z={2} plane="top-y" text="Outside" fill={palette.inkMuted} fontSize={15} fontWeight={650} />
 
           {/* Floor Shadows */}
           <g>
@@ -387,7 +381,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
                 <g className="iso-sub iso-sub-2">
                   <g className="iso-part-1">
                     <IsoPrism prefix={uid} x0={-36} y0={-190} x1={36} y1={-134} z0={18} z1={28} r={6} tone={palette.chipLid} stroke={palette.ink} spec={palette.spec} highlight={0.78} topPatina={false} />
-                    <IsoFaceText x={-1} y={-161} z={28.2} plane="top-y" text="NESTJS" fill={palette.topText} fontSize={10.5} fontWeight={700} letterSpacing={0.4} />
+                    <IsoFaceText x={-1} y={-161} z={28.2} plane="top-y" text="NestJS" fill={palette.topText} fontSize={15} fontWeight={700} />
                   </g>
                 </g>
               </g>
@@ -417,7 +411,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
                     <polyline ref={ecgRef} points={buildEcgPoints(-151.4, -14, 34, 36, 0.85)} fill="none" stroke={palette.screenGlow} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
                   </g>
                 </g>
-                <IsoFaceText x={-169} y={66} z={9} plane="left" text="Devices" fill={palette.wallText} fontSize={13} fontWeight={650} />
+                <IsoFaceText x={-169} y={66} z={9} plane="left" text="Devices" fill={palette.wallText} fontSize={15} fontWeight={650} />
               </g>
             </g>
           </g>
@@ -426,7 +420,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
           <g className={entClass("broker")} {...hit("broker")}>
             <g className="iso-ent-body">
               <g className="iso-seq-1">
-                <IsoLayeredHub prefix={uid} cx={0} cy={0} halfW={46} halfD={46} topText="INBOX" coreText="TELEMETRY" palette={palette} paused={paused} />
+                <IsoLayeredHub prefix={uid} cx={0} cy={0} halfW={46} halfD={46} topText="Inbox" coreText="Telemetry" coreSize={13} palette={palette} paused={paused} />
               </g>
             </g>
           </g>
@@ -450,7 +444,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
                     <polyline points={ptsStr([iso(-128, 160.8, 39), iso(-104, 160.8, 39)])} fill="none" stroke={palette.screenGlow} strokeWidth={2.2} strokeLinecap="round" />
                   </g>
                 </g>
-                <IsoFaceText x={-111} y={216} z={9} plane="left" text="Dashboard" fill={palette.wallText} fontSize={13} fontWeight={650} />
+                <IsoFaceText x={-111} y={216} z={9} plane="left" text="Dashboard" fill={palette.wallText} fontSize={15} fontWeight={650} />
               </g>
             </g>
           </g>
@@ -462,7 +456,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
                 <IsoPadTicks x0={-26} y0={118} x1={76} y1={206} z0={0} z1={18} stroke={palette.tickStroke} />
                 <IsoPrism prefix={uid} x0={-26} y0={118} x1={76} y1={206} z0={0} z1={18} r={6} tone={palette.pad} stroke={palette.ink} spec={palette.spec} />
                 <IsoCylinder prefix={uid} cx={25} cy={156} z0={18} h={42} radius={22} palette={palette} paused={paused} />
-                <IsoFaceText x={25} y={206} z={9} plane="left" text="TimescaleDB" fill={palette.wallText} fontSize={13} fontWeight={650} />
+                <IsoFaceText x={25} y={206} z={9} plane="left" text="TimescaleDB" fill={palette.wallText} fontSize={15} fontWeight={650} />
               </g>
             </g>
           </g>
@@ -475,10 +469,10 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
                 <g className="iso-sub iso-sub-2">
                   <g className="iso-part-1">
                     <IsoPrism prefix={uid} x0={144} y0={-192} x1={206} y1={-146} z0={16} z1={36} r={6} tone={palette.hubCore} stroke={palette.ink} spec={palette.spec} highlight={0.5} topPatina={false} />
-                    <IsoFaceText x={174} y={-168} z={36.2} plane="top-y" text="30d GRACE" fill={palette.coreText} fontSize={8} fontWeight={700} />
+                    <IsoFaceText x={174} y={-168} z={36.2} plane="top-y" text="30 days" fill={palette.coreText} fontSize={13} fontWeight={700} />
                   </g>
                 </g>
-                <IsoFaceText x={175} y={-132} z={8} plane="left" text="Cloud License" fill={palette.wallText} fontSize={12} fontWeight={650} />
+                <IsoFaceText x={175} y={-132} z={8} plane="left" text="License" fill={palette.wallText} fontSize={15} fontWeight={650} />
               </g>
             </g>
           </g>
@@ -491,10 +485,9 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
                 <g className="iso-sub iso-sub-2">
                   <g className="iso-part-1">
                     <IsoPrism prefix={uid} x0={146} y0={-60} x1={204} y1={-12} z0={16} z1={38} r={6} tone={palette.lid} stroke={palette.ink} spec={palette.spec} topPatina={false} />
-                    <IsoFaceText x={175} y={-36} z={38.2} plane="top-y" text="SIMRS" fill={palette.topText} fontSize={11} fontWeight={700} />
                   </g>
                 </g>
-                <IsoFaceText x={175} y={6} z={8} plane="left" text="Hospital SIMRS" fill={palette.wallText} fontSize={12} fontWeight={650} />
+                <IsoFaceText x={175} y={6} z={8} plane="left" text="SIMRS" fill={palette.wallText} fontSize={15} fontWeight={650} />
               </g>
             </g>
           </g>
@@ -507,10 +500,10 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
                 <g className="iso-sub iso-sub-2">
                   <g className="iso-part-1">
                     <IsoPrism prefix={uid} x0={146} y0={90} x1={204} y1={134} z0={16} z1={36} r={5} tone={palette.sage} stroke={palette.ink} spec={palette.spec} topPatina={false} />
-                    <IsoFaceText x={174} y={113} z={36.2} plane="top-y" text="RUST CLI" fill={palette.wallText} fontSize={8.2} fontWeight={700} />
+                    <IsoFaceText x={174} y={113} z={36.2} plane="top-y" text="Rust" fill={palette.wallText} fontSize={14} fontWeight={700} />
                   </g>
                 </g>
-                <IsoFaceText x={175} y={154} z={8} plane="left" text="Installer" fill={palette.wallText} fontSize={12} fontWeight={650} />
+                <IsoFaceText x={175} y={154} z={8} plane="left" text="Installer" fill={palette.wallText} fontSize={15} fontWeight={650} />
               </g>
             </g>
           </g>
@@ -524,7 +517,7 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
                   : sp.kind === "data"
                     ? palette.dataPill
                     : palette.accentPill
-              const pillW = sp.label ? sp.label.length * 5.6 + 12 : 0
+              const pillW = sp.label ? sp.label.length * 7 + 16 : 0
               return (
                 <g
                   key={sp.id}
@@ -535,8 +528,8 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
                 >
                   {sp.label ? (
                     <>
-                      <rect x={-pillW / 2} y={-8.5} width={pillW} height={17} rx={8.5} fill={fill} stroke="#fff" strokeWidth={1.35} />
-                      <text x={0} y={0.5} fill="#fff" fontSize={8.2} fontWeight={700} textAnchor="middle" dominantBaseline="central" style={{ fontFamily: "var(--font-mono), ui-monospace, monospace" }}>
+                      <rect x={-pillW / 2} y={-11} width={pillW} height={22} rx={11} fill={fill} stroke="#fff" strokeWidth={1.35} />
+                      <text x={0} y={0.5} fill="#fff" fontSize={13} fontWeight={700} textAnchor="middle" dominantBaseline="central" className="tabular-nums">
                         {sp.label}
                       </text>
                     </>
@@ -553,26 +546,40 @@ export function DalfinIcuCareArchitecture(): React.JSX.Element {
         </svg>
       </div>
 
-      {/* Synced Module Readout & Clean Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-border bg-background px-4 py-3.5">
+      {/* The labels in the drawing are too small to read or tap on a phone. */}
+      <div className="flex flex-wrap gap-2 sm:hidden">
+        {(Object.keys(C4_INFO) as C4NodeId[]).map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={selected === id}
+            onClick={() => setSelected(id)}
+            className="btn-press min-h-11 rounded-[10px] border border-border px-3.5 text-sm text-muted-foreground aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-background"
+          >
+            {C4_INFO[id].title}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4" aria-live="polite">
         <div className="min-w-0 grow basis-60">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-bold text-foreground">{activeInfo.title}</span>
-            <span className="font-mono text-[11px] text-brand-ink">{activeInfo.zone}</span>
+            <span className="font-bold text-foreground">{activeInfo.title}</span>
+            <span className="text-sm text-muted-foreground">{activeInfo.zone}</span>
           </div>
-          <p className="mt-1 text-xs leading-[1.58] text-muted-foreground">{activeInfo.summary}</p>
+          <p className="mt-1 max-w-[62ch] leading-[1.6] text-muted-foreground">{activeInfo.summary}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-1.5 w-4 rounded-full bg-brand" aria-hidden="true" />
-            Live LAN vitals
+            Live vitals
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
               className="inline-block h-0.5 w-4 border-t-2 border-dashed border-brand"
               aria-hidden="true"
             />
-            Periodic sync
+            Every few minutes
           </span>
         </div>
       </div>

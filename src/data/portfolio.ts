@@ -64,7 +64,7 @@ export const contractRole = experience.find((r) => r.company === "Not Boring Com
 
 export const icuFacts: readonly string[] = [
   "Built ICU flowsheet PDF exports with a server-drawn vitals graph, intake/output totals, labs and nurse signatures, with the template chosen per hospital license.",
-  "Integrated a public hospital's SIMRS on-site: device results and HMAC-signed chart links posted every few minutes per ICU patient, with more than 1,000 uploads in the first pilot.",
+  "Integrated a public hospital's SIMRS on-site: device results posted every few minutes per ICU patient, with more than 1,000 uploads in the first pilot.",
   "Built and maintain the Rust desktop installer and Linux CLI that deploy the platform on hospital servers. The first ICU pilot logged over 1 million device readings.",
 ]
 

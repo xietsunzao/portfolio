@@ -1,3 +1,5 @@
+import { escapeHtml } from "./motion"
+
 export interface PlayerParts {
   readonly frame: HTMLElement
   readonly play: HTMLButtonElement
@@ -128,5 +130,18 @@ export function mountPlayer(
     range.removeEventListener("input", onScrub)
     range.removeEventListener("change", onRelease)
     range.removeEventListener("keydown", onKey)
+  }
+}
+
+/** Writes the subtitle line, word by word, only when it changes. */
+export function mountSubtitle(sub: HTMLElement): (said: string) => void {
+  let now = ""
+  return (said) => {
+    if (said === now) return
+    now = said
+    sub.innerHTML = said
+      .split(" ")
+      .map((word, k) => `<span data-w style="--k:${k}">${escapeHtml(word)}</span>`)
+      .join(" ")
   }
 }
