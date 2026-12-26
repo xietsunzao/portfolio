@@ -344,14 +344,14 @@
   background: var(--hr);
 }
 .history {
-  top: 472px;
-  left: 890px;
-  width: 400px;
+  top: 484px;
+  left: 850px;
+  width: 440px;
   height: 208px;
 }
 .bars {
   display: grid;
-  grid-template-columns: repeat(26, 8px);
+  grid-template-columns: repeat(31, 8px);
   justify-content: space-between;
   height: 104px;
   margin-top: 12px;
@@ -372,6 +372,11 @@
   height: max(8px, (var(--high) - var(--low)) * 100%);
   border-radius: 2px;
   background: var(--hr);
+}
+.bars i[data-picked="true"] {
+  border-radius: 4px;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 .history > p {
   display: flex;
@@ -463,7 +468,6 @@
   --hair: oklch(0.925 0.007 250);
   --ink: oklch(0.21 0.03 262);
   --soft: oklch(0.45 0.03 258);
-  --brand: oklch(0.54 0.13 247);
 }
 :global(.dark) .app {
   --panel: oklch(0.18 0.025 264);
@@ -471,217 +475,45 @@
   --hair: oklch(0.29 0.02 264);
   --ink: oklch(0.97 0.002 264);
   --soft: oklch(0.74 0.01 264);
-  --brand: oklch(0.7 0.12 247);
 }
 
-/* The dashboard's ICU chart */
+/* The day so far, one point per hour */
 .chart {
-  position: absolute;
-  top: 40px;
-  left: 2990px;
-  display: grid;
-  grid-template: 60px 60px 1fr / 146px 1fr;
-  width: 1500px;
-  height: 634px;
-  padding: 0 20px;
-  border: 1px solid var(--hair);
-  border-radius: 12px;
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 15px;
-  line-height: 20px;
-}
-.patient,
-.chart header {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-}
-.patient {
-  margin: 0 -20px;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--hair);
-  color: var(--soft);
-}
-.patient p {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 260px;
-  margin-right: 12px;
-  padding: 6px 12px;
-  border: 1px solid var(--hair);
-  border-radius: 8px;
-  color: var(--ink);
-  font-weight: 600;
-}
-.patient p svg {
-  margin-left: auto;
-}
-.patient i {
-  width: 24px;
-  border-radius: 50%;
-  background: var(--brand);
-  color: var(--panel);
-  font-size: 14px;
-  font-style: normal;
-  line-height: 24px;
-  text-align: center;
-}
-.patient span {
-  padding: 0 12px;
-  border-left: 1px solid var(--hair);
-}
-.patient b {
-  padding: 2px 12px;
-  border: 1px solid var(--brand);
-  border-radius: 8px;
-  color: var(--brand);
-  font-weight: 600;
-}
-.chart header {
-  gap: 12px;
-}
-.chart header h3 {
-  margin-right: auto;
-  font-size: 21px;
-  font-weight: 700;
-}
-.chart header p {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--hair);
-  border-radius: 8px;
-  font-weight: 600;
-}
-.tabs {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  padding-right: 16px;
-}
-.tabs span {
-  padding: 8px;
-  border-radius: 6px;
-  color: var(--soft);
-  font-weight: 600;
-}
-.tabs span[data-on] {
-  background: var(--cell);
-  color: var(--ink);
-}
-.sheet {
-  display: grid;
-  grid-template: 48px 26px 26px 390px / 110px 56px 56px 1104px;
-  align-self: start;
-  width: fit-content;
-  border: 1px solid var(--hair);
-  border-top: 0;
-}
-.legend {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 0 16px;
-}
-.legend > span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.legend .refresh {
-  margin-left: auto;
-  color: var(--soft);
-  font-weight: 600;
-}
-.legend .toggle {
-  gap: 12px;
-  padding-right: 12px;
-  border: 1px solid var(--hair);
-  border-radius: 8px;
-  color: var(--soft);
-}
-.toggle b {
-  padding: 4px 12px;
-  border-radius: 7px;
-  background: var(--cell);
-  color: var(--ink);
-  font-weight: 600;
-}
-.day {
-  grid-column: 4;
-  border: solid var(--hair);
-  border-width: 1px 0 0 1px;
-  font-weight: 600;
-  line-height: 25px;
-  text-align: center;
-}
-.view,
-.scale,
-.plot {
-  position: relative;
-  grid-row: 3 / 5;
-  border-top: 1px solid var(--hair);
-}
-.view {
-  display: grid;
-  grid-template-rows: 25px repeat(8, 40px);
-  align-items: center;
-}
-.view p,
-.scale p {
-  line-height: 25px;
-  text-align: center;
-}
-.view span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-left: 14px;
-}
-.view circle {
-  fill: var(--brand);
-}
-.scale {
-  background: var(--cell);
-}
-.scale span {
-  position: absolute;
-  inset: 0;
-  margin-top: 23px;
-  height: 20px;
-  font-size: 16px;
-  text-align: center;
+  top: 716px;
+  left: 850px;
+  width: 440px;
+  height: 264px;
 }
 .plot {
-  border-left: 1px solid var(--hair);
+  display: block;
+  margin-top: 8px;
 }
-.plot p {
-  display: grid;
-  grid-template-columns: repeat(24, 46px);
-  font-size: 14px;
-  letter-spacing: -0.02em;
-  line-height: 25px;
-  text-align: center;
-  white-space: nowrap;
-}
-.grid {
+.plot path {
   stroke: var(--hair);
 }
-.curve {
+.plot text {
+  fill: var(--soft);
+  font-size: 15px;
+  dominant-baseline: central;
+}
+.plot [data-vital] {
+  fill: currentColor;
+}
+.plot [data-vital] text {
+  fill: currentColor;
+  font-weight: 700;
+}
+.plot polyline {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 2.5;
 }
-.glyph {
+.plot .glyph {
   fill: none;
-  stroke: var(--on-colour);
+  stroke: var(--panel);
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.3;
+  stroke-width: 1.4;
 }
 
 /* The dashboard's census page */

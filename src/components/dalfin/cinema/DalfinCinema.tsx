@@ -74,7 +74,7 @@ function Monitor(): React.JSX.Element {
           </div>
         </dl>
       </div>
-      <div className={styles.message} data-in={1.2} data-out={33}>
+      <div className={styles.message} data-in={1} data-out={27}>
         <code>
           <b>OBX|1|NM|HR||96|bpm</b>
           {"\nOBX|2|NM|SpO2||97|%\nOBX|3|NM|RR||18|/min"}
@@ -90,7 +90,7 @@ function Pipeline(): React.JSX.Element {
     <>
       <div className={`${styles.card} ${styles.box}`}>
         <h3>Bedside box</h3>
-        <p data-in={3.6} data-out={48}>
+        <p data-in={3.1} data-out={40.5}>
           Heart rate 96
           <small>and 12 more</small>
         </p>
@@ -101,7 +101,7 @@ function Pipeline(): React.JSX.Element {
           Hub is back
         </p>
       </div>
-      <div className={`${styles.card} ${styles.held}`} data-in={HOLD[0]}>
+      <div className={`${styles.card} ${styles.held}`} data-in={HOLD[0]} data-out={TRAINS[1].to}>
         <h3>
           Kept on the box <b data-held>0</b>
         </h3>
@@ -114,18 +114,18 @@ function Pipeline(): React.JSX.Element {
 
       <div className={`${styles.card} ${styles.hub}`}>
         <h3>Hub</h3>
-        <p className={styles.pair} data-in={6.2} data-out={48}>
+        <p className={styles.pair} data-in={5.3} data-out={40.5}>
           <span>Heart rate 96</span>
           <span>key {KEY}</span>
         </p>
         <ul>
-          <li data-in={TRIES.first} data-out={48}>
+          <li data-in={TRIES.first} data-out={40.5}>
             <span>First try</span>
             <b data-tone="bad" data-in={TRIES.silent}>
               No answer
             </b>
           </li>
-          <li data-in={TRIES.second} data-out={48}>
+          <li data-in={TRIES.second} data-out={40.5}>
             <span>Second try</span>
             <b data-tone="good" data-in={TRIES.answered}>
               Already stored
@@ -158,9 +158,16 @@ function Pipeline(): React.JSX.Element {
           ))}
         </div>
         <p>
-          <span>14:05</span>
+          <span>14:00</span>
           <span>14:30</span>
         </p>
+      </div>
+
+      <div className={`${styles.card} ${styles.chart}`} data-in={TRAINS[1].to}>
+        <h3>
+          ICU chart <small>One point per hour</small>
+        </h3>
+        <IcuChart />
       </div>
 
       <div className={`${styles.card} ${styles.inbox}`}>
@@ -274,7 +281,7 @@ export function DalfinCinema(): React.JSX.Element {
           className={styles.frame}
           data-ready={ready}
           role="img"
-          aria-label="A heart rate of 96 goes from a bedside monitor through a small box and a hub to the API. The first answer is lost, the hub sends the reading again and it is stored once. After the save it reaches Bed 4 on the dashboard. An alarm follows and turns the card red. Then the connection drops, and comes back on the third try. Last, the box loses the hub for 20 minutes, keeps 40 readings and sends them later, and the gap in the history closes. The saved readings also fill the ICU chart, one value per hour."
+          aria-label="A heart rate of 96 goes from a bedside monitor through a small box and a hub to the API. The first answer is lost, the hub sends the reading again and it is stored once. After the save it reaches Bed 4 on the dashboard. An alarm follows and turns the card red. Then the connection drops, and comes back. Last, the box loses the hub for 20 minutes, keeps 40 readings and sends them later, and the gap in the history closes. The first reading of the hour then becomes the 2 PM point on the ICU chart."
         >
           <div className={styles.cam} data-cam aria-hidden="true" inert>
             <div className={styles.world} style={{ width: WORLD.w, height: WORLD.h }}>
@@ -282,7 +289,9 @@ export function DalfinCinema(): React.JSX.Element {
                 {DRAWN.map((name) => (
                   <path key={name} d={PATHS[name]} data-path={name} />
                 ))}
-                <path d={PATHS.alarm} data-path="alarm" className={styles.route} />
+                {(["alarm", "hour"] as const).map((name) => (
+                  <path key={name} d={PATHS[name]} data-path={name} className={styles.route} />
+                ))}
                 {TRAINS.map(({ on }) => (
                   <path key={on} d={PATHS[on]} data-train={on} className={styles.train} strokeDasharray={TRAIN} />
                 ))}
@@ -314,8 +323,6 @@ export function DalfinCinema(): React.JSX.Element {
                   ))}
                 </div>
               </div>
-
-              <IcuChart />
 
               <p className={styles.dropped}>
                 <X size={16} strokeWidth={3} />

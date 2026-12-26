@@ -1,7 +1,7 @@
 // The film's engine: one scrubbable clock over markup that is rendered once. Every frame is a function of time.
 import { clamp, DRIFT, expo, mix, smooth, spring, WHIP, WHIP_FOR, whipBlur } from "../../cinema/motion"
 import { mountPlayer, mountSubtitle } from "../../cinema/player"
-import { HOUR_W } from "./IcuChart"
+import { SWEEP_PX } from "./IcuChart"
 import {
   ALARM_BED,
   ALARM_FLIGHT,
@@ -11,7 +11,6 @@ import {
   CAPTIONS,
   CHAPTER_AT,
   CHAPTERS,
-  CHART,
   CUT,
   DOT_GAP,
   DOWN,
@@ -21,17 +20,20 @@ import {
   GAP_AT,
   HELD,
   HOLD,
+  HOUR_FLIGHT,
+  LANDED,
   MINUTE,
   neighbour,
   ON_SCREEN,
-  SWEEP,
   TRAINS,
   valueAt,
   WAITS,
 } from "./story"
 
 /** The scene's own size in px. The camera scales it into the frame. */
-export const WORLD = { w: 4500, h: 720 } as const
+export const WORLD = { w: 2930, h: 1000 } as const
+/** The main strip ends here. The chart hangs below it. */
+const STRIP_H = 720
 /** One heartbeat of the monitor's trace, in px. */
 export const BEAT = 96
 
@@ -59,35 +61,31 @@ const SOCKET_NARROW: View = [1668, 270, 332, 332]
 
 const SHOTS: readonly Shot[] = [
   { at: 0, on: MONITOR, narrow: MONITOR },
-  { at: 2.2, on: [140, 60, 820, 540], narrow: [280, 150, 390, 360], pace: 4 },
-  { at: 4.6, on: [470, 60, 820, 540], narrow: [630, 150, 390, 360], pace: 4 },
-  { at: 7, on: WEBHOOK, narrow: HUB_NARROW, pace: 5 },
-  { at: 8, on: WEBHOOK, narrow: "packet", pace: 8 },
-  { at: 9.2, on: WEBHOOK, narrow: INBOX_NARROW, pace: 6 },
-  { at: 9.9, on: WEBHOOK, narrow: "packet", pace: 8 },
-  { at: 11.1, on: WEBHOOK, narrow: HUB_NARROW, pace: 6 },
-  { at: 12.8, on: WEBHOOK, narrow: "packet", pace: 8 },
-  { at: 14, on: WEBHOOK, narrow: INBOX_NARROW, pace: 6 },
-  { at: 14.6, on: WEBHOOK, narrow: "packet", pace: 8 },
-  { at: 15.7, on: WEBHOOK, narrow: HUB_NARROW, pace: 6 },
-  { at: 18, on: [1190, 30, 620, 460], narrow: [1290, 62, 420, 424], pace: 5 },
-  { at: 22.4, on: [1190, 260, 620, 410], narrow: [1300, 270, 400, 400], pace: 5 },
-  { at: 25, on: SOCKET, narrow: SOCKET_NARROW, pace: 5 },
-  { at: 29, on: BED, narrow: BED_NARROW, pace: 5 },
-  { at: 31.2, on: DASHBOARD, narrow: BED_NARROW },
-  { at: 33.2, on: MONITOR, narrow: MONITOR, whip: true },
-  { at: 34.2, on: "packet", narrow: "packet", pace: 14 },
-  { at: 37.2, on: BED, narrow: BED_NARROW, pace: 7 },
-  { at: 39, on: SOCKET, narrow: SOCKET_NARROW, pace: 5 },
-  { at: 47.1, on: BED, narrow: BED_NARROW, pace: 6 },
-  { at: 48.4, on: DASHBOARD, narrow: BED_NARROW },
-  { at: 50, on: [420, 90, 700, 466], narrow: [420, 225, 370, 370], whip: true },
-  { at: 55.2, on: [430, 110, 870, 580], narrow: [620, 180, 370, 370], pace: 5 },
-  { at: 57.4, on: [810, 20, 930, 670], narrow: [890, 380, 400, 400], pace: 5 },
-  { at: 60.6, on: SOCKET, narrow: SOCKET_NARROW, pace: 5 },
-  { at: 61.8, on: BED, narrow: BED_NARROW, pace: 7 },
-  { at: 64, on: [2980, 20, 1520, 680], narrow: [2990, 40, 440, 440], pace: 4 },
-  { at: 65.8, on: [3150, 152, 885, 590], narrow: [3260, 160, 490, 490], pace: 4 },
+  { at: 1.8, on: [140, 60, 820, 540], narrow: [280, 150, 390, 360], pace: 4 },
+  { at: 3.9, on: [470, 60, 820, 540], narrow: [630, 150, 390, 360], pace: 4 },
+  { at: 6, on: WEBHOOK, narrow: HUB_NARROW, pace: 5 },
+  { at: 6.8, on: WEBHOOK, narrow: "packet", pace: 8 },
+  { at: 7.9, on: WEBHOOK, narrow: INBOX_NARROW, pace: 6 },
+  { at: 8.4, on: WEBHOOK, narrow: "packet", pace: 8 },
+  { at: 9.5, on: WEBHOOK, narrow: HUB_NARROW, pace: 6 },
+  { at: 10.7, on: WEBHOOK, narrow: "packet", pace: 8 },
+  { at: 11.8, on: WEBHOOK, narrow: INBOX_NARROW, pace: 6 },
+  { at: 12.2, on: WEBHOOK, narrow: "packet", pace: 8 },
+  { at: 13.3, on: WEBHOOK, narrow: HUB_NARROW, pace: 6 },
+  { at: 14.8, on: [1190, 30, 620, 460], narrow: [1290, 62, 420, 424], pace: 5 },
+  { at: 18.4, on: [1190, 260, 620, 410], narrow: [1300, 270, 400, 400], pace: 5 },
+  { at: 20.6, on: SOCKET, narrow: SOCKET_NARROW, pace: 5 },
+  { at: 24, on: BED, narrow: BED_NARROW, pace: 5 },
+  { at: 25.5, on: DASHBOARD, narrow: BED_NARROW },
+  { at: 27.2, on: MONITOR, narrow: MONITOR, whip: true },
+  { at: 28.1, on: "packet", narrow: "packet", pace: 14 },
+  { at: 30.8, on: BED, narrow: BED_NARROW, pace: 7 },
+  { at: 32.8, on: SOCKET, narrow: SOCKET_NARROW, pace: 5 },
+  { at: 39, on: BED, narrow: BED_NARROW, pace: 6 },
+  { at: 41, on: [420, 90, 700, 466], narrow: [420, 225, 370, 370], whip: true },
+  { at: 45.2, on: [430, 110, 870, 590], narrow: [620, 180, 370, 370], pace: 5 },
+  { at: 46.9, on: [810, 22, 930, 678], narrow: [850, 380, 440, 440], pace: 5 },
+  { at: 48.8, on: [680, 478, 740, 508], narrow: [850, 478, 440, 508], pace: 5 },
 ]
 /** How much of the scene shows around a packet the camera follows. */
 const FOLLOW = { wide: 760, narrow: 380 } as const
@@ -121,7 +119,6 @@ export function mountDalfinFilm(root: HTMLElement): () => void {
   const heldCells = qa("[data-held-cell]")
   const minutes = qa("[data-history]")
   const sweep = q("[data-sweep]")
-  const hours = Math.max(...CHART.map((s) => s.values.length))
   const trains = TRAINS.map((train) => {
     const el = q<SVGPathElement>(`[data-train="${train.on}"]`)
     return { el, train, length: el.getTotalLength() }
@@ -197,8 +194,9 @@ export function mountDalfinFilm(root: HTMLElement): () => void {
       el.dataset.full = String(landed >= reading)
     })
 
-    // The ICU chart fills in from the left.
-    sweep.setAttribute("width", String(smooth(clamp((t - SWEEP[0]) / (SWEEP[1] - SWEEP[0]))) * hours * HOUR_W))
+    // The first minute of the hour is picked out, travels to the chart and becomes the hour's point.
+    sweep.setAttribute("width", String(mix(SWEEP_PX[0], SWEEP_PX[1], smooth(clamp((t - LANDED[0]) / (LANDED[1] - LANDED[0]))))))
+    if (minutes[0]) minutes[0].dataset.picked = String(t >= HOUR_FLIGHT.from - 0.7)
 
     // The minute's row.
     const row = t >= MINUTE.at ? MINUTE.after : MINUTE.before
@@ -243,7 +241,7 @@ export function mountDalfinFilm(root: HTMLElement): () => void {
     if (on === "packet") {
       const vw = narrow ? FOLLOW.narrow : FOLLOW.wide
       const vh = (vw * h) / w
-      view = [packetAt.x - vw / 2, Math.max(0, Math.min(WORLD.h - vh, packetAt.y - vh / 2)), vw, vh]
+      view = [packetAt.x - vw / 2, Math.max(0, Math.min(STRIP_H - vh, packetAt.y - vh / 2)), vw, vh]
     } else view = on
     const [vx, vy, vw, vh] = view
     camera.tz = Math.min(w / vw, h / vh)
