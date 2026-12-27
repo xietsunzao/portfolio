@@ -76,7 +76,7 @@ const SLIDES: readonly Slide[] = [
     project: pickProject("CAT SKD CPNS"),
     tab: "CAT SKD",
     heading: "A full civil-service exam simulator",
-    line: "110 questions with the official scoring on a Go API, and an AI mentor that marks up the question as it explains.",
+    line: "110 questions scored on a Go API against three pass marks, and an AI mentor that marks up the question as it explains.",
     shots: [
       {
         src: "/projects/cpns.png",

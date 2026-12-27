@@ -40,15 +40,16 @@ export const projects: readonly Project[] = [
   {
     title: "CAT SKD CPNS",
     description:
-      "Full 110-question civil-service exam simulator and AI study workspace built to help family prepare for Indonesia's CPNS exam without paywalled tryout packs. Pairs a clean layered Go API with interactive visual step-by-step tutoring.",
+      "Full 110-question civil-service exam simulator and AI study workspace built to help family prepare for Indonesia's CPNS exam without paywalled tryout packs. A Go API keeps the clock and the scores, and an AI mentor explains each question step by step.",
     image: "/projects/cpns.png",
     imageAlt: "CAT SKD CPNS practice mode showing synchronized question highlights and guided AI visual breakdown",
     demo: "https://dev.latihcpns.web.id",
-    stack: ["Go", "SQLite", "SvelteKit 5", "TypeScript", "KaTeX", "Gemini API", "OpenAI API", "Playwright"],
+    caseStudy: "/projects/cpns",
+    stack: ["Go", "SQLite", "SvelteKit", "Svelte 5", "TypeScript", "KaTeX", "Gemini API", "Playwright"],
     facts: [
       "Clean layered Go backend (domain, service, HTTP API, SQLite repository) with per-module unit tests, golangci-lint and coverage gates.",
-      "Multi-provider AI Mentor (Gemini + OpenAI) with voice TTS explanations, daily per-user quota limits, and cross-pane text highlighting.",
-      "Simulates official 110-question BKN SKD scoring (TWK, TIU, TKP) with KaTeX math rendering, option elimination, and threshold rankings.",
+      "The AI mentor works with Gemini or any OpenAI-compatible API. Each lesson must match the official answer key, or a rule-based one replaces it.",
+      "Scores 110 questions in three parts, each with its own pass mark: TWK 65, TIU 80 and TKP 166. Rankings go by total score, then TKP, TIU and TWK.",
     ],
   },
   {
