@@ -21,6 +21,7 @@ import {
   Q47,
   QUESTIONS,
   RANK,
+  RATE,
   RESULT,
   RUSH,
   SELF,
@@ -500,5 +501,5 @@ export function mountCpnsFilm(root: HTMLElement): () => void {
     say(CAPTIONS.findLast(([at]) => t >= at && t < at + CAPTION_FOR)?.[1] ?? "")
   }
 
-  return mountPlayer({ frame, play: q("[data-play]"), range: q("[data-range]"), chapter }, END, render)
+  return mountPlayer({ frame, play: q("[data-play]"), range: q("[data-range]"), chapter }, END / RATE, (t, dt) => render(t * RATE, dt * RATE))
 }

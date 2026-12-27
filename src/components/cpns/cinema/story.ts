@@ -6,6 +6,8 @@
 export const CHAPTERS = ["Question", "Save", "Offline", "Score", "Review", "Check", "Mentor", "Ranking"] as const
 export const CHAPTER_AT = [0, 4.4, 9.2, 14.2, 22.8, 26.8, 32.4, 43.8] as const
 export const END = 53
+/** How fast the film runs through the times in this file. Below 1 is slower. */
+export const RATE = 0.85
 
 export type OptionKey = "A" | "B" | "C" | "D" | "E"
 interface Option {
@@ -138,7 +140,7 @@ export const SYNC: readonly (readonly [at: number, text: string])[] = [
   [RUSH[0] + 0.2, "Tersimpan lokal"],
   [20.4, "Dinilai server"],
 ]
-/** Seconds left on the exam clock: it runs in real time, except while the film is in fast motion. */
+/** Seconds left on the exam clock: one per second of the film, except while the film is in fast motion. */
 export const CLOCK = { start: 41 * 60 + 26, rushed: 6 * 60 + 12 } as const
 export function clockAt(t: number): number {
   if (t <= RUSH[0]) return CLOCK.start - Math.floor(t)
