@@ -1,7 +1,8 @@
 // The film's engine: one scrubbable clock over markup that is rendered once. Every frame is a function of time.
-import { clamp, DRIFT, expo, mix, smooth, spring } from "../../cinema/motion"
+import { clamp, expo, mix, smooth, spring } from "../../cinema/motion"
 import { mountPlayer, mountSubtitle } from "../../cinema/player"
 import {
+  BOARD_AT,
   CAPTIONS,
   CHAPTER_AT,
   CHAPTERS,
@@ -19,12 +20,17 @@ import {
   PICKED_AT,
   Q47,
   QUESTIONS,
+  RANK,
+  RESULT,
   RUSH,
+  SELF,
   STEPS,
   SUBTESTS,
+  sumOf,
   SYNC,
   TOTAL,
   totalOf,
+  TRAP,
 } from "./story"
 
 interface Shot {
@@ -38,34 +44,35 @@ interface Shot {
 
 const SHOTS: readonly Shot[] = [
   { at: 0, on: "exam", narrow: "pane" },
-  { at: 1.6, on: "question", narrow: "pane", pace: 3.6 },
-  { at: 7.6, on: "bar", narrow: "bar", pace: 6 },
-  { at: 8.3, on: "server", narrow: "api", pace: 5 },
-  { at: 10.2, on: "server", narrow: "database", pace: 5 },
-  { at: 12.2, on: "exam", narrow: "bar", pace: 5 },
-  { at: 14.8, on: "gap", pace: 5 },
-  { at: 16.4, on: "exam", narrow: "pane", pace: 5 },
-  { at: 18.2, on: "exam", narrow: "rail", pace: 5 },
-  { at: 20.6, on: "exam", narrow: "bar", pace: 5 },
-  { at: 21.8, on: "rail", narrow: "submit", pace: 5 },
-  { at: 23.5, on: "server", narrow: "api", pace: 5 },
-  { at: 25.1, on: "sheet", pace: 5 },
-  { at: 31.2, on: "result", pace: 5 },
-  { at: 35, on: "outcome", pace: 5 },
-  { at: 40.8, on: "check", pace: 5 },
-  { at: 46.7, on: "mentor", narrow: "bank", pace: 5 },
-  { at: 48.4, on: "mentor", narrow: "stem", pace: 5 },
-  { at: 52.4, on: "mentor", narrow: "bank", pace: 5 },
-  { at: 56, on: "board", narrow: "answer", pace: 5 },
-  { at: 60.6, on: "mentor", narrow: "answer", pace: 3 },
+  { at: 0.25, on: "question", narrow: "pane" },
+  { at: 4.1, on: "bar", narrow: "bar", pace: 9 },
+  { at: 4.7, on: "server", narrow: "api" },
+  { at: 5.95, on: "server", narrow: "database" },
+  { at: 7.1, on: "exam", narrow: "bar" },
+  { at: 9.2, on: "gap" },
+  { at: 10.2, on: "exam", narrow: "pane" },
+  { at: 11.4, on: "exam", narrow: "rail" },
+  { at: 13.1, on: "rail", narrow: "submit" },
+  { at: 14.1, on: "server", narrow: "api" },
+  { at: 15.5, on: "sheet" },
+  { at: 19.95, on: "result" },
+  { at: 22.8, on: "outcome" },
+  { at: 26.8, on: "check" },
+  { at: 31.4, on: "mentor", narrow: "bank" },
+  { at: 32.6, on: "mentor", narrow: "stem" },
+  { at: 35.6, on: "mentor", narrow: "bank" },
+  { at: 38.4, on: "board", narrow: "answer" },
+  { at: 43.7, on: "ranking" },
 ]
+/** How stiff the camera's spring is: a move has settled after about 0.7 s, so the text can be read. */
+const PACE = 7
 /** Room around a view, and the closest the camera gets. */
 const ROOM = { wide: 28, narrow: 12 } as const
 const CLOSEST = 1.5
 /** What the camera shows around the place where the line to the server is cut. */
 const GAP = { w: 420, h: 280 } as const
 /** The camera stretches the drawn picture up to this far before it draws a sharp one. */
-const SOFT_IN = 1.4
+const SOFT_IN = 1.65
 const SOFT_OUT = 0.4
 const CAPTION_FOR = 6
 /** Which end of a link is where: elements by `data-end`, and whether the line leaves sideways or down. */
@@ -75,6 +82,7 @@ const LINKS: Readonly<Record<LinkName, { readonly from: string; readonly to: str
   score: { from: "server", to: "sheet" },
   result: { from: "sheet", to: "result" },
   lesson: { from: "check", to: "board", down: true },
+  rank: { from: "board", to: "ranking" },
 }
 
 interface Box {
@@ -92,6 +100,13 @@ function along([a, b, c, d]: Curve, k: number): Point {
   const [ka, kb, kc, kd] = [u * u * u, 3 * u * u * k, 3 * u * k * k, k * k * k]
   return [ka * a[0] + kb * b[0] + kc * c[0] + kd * d[0], ka * a[1] + kb * b[1] + kc * c[1] + kd * d[1]]
 }
+
+/** Off quickly, then a long landing: how a hand moves a pointer. */
+const reach = (x: number): number => smooth(1 - Math.pow(1 - x, 1.7))
+/** For something heavy that crosses the screen: slow at both ends, fast in between. */
+const glide = (x: number): number => (x < 0.5 ? 8 * x ** 4 : 1 - (2 - 2 * x) ** 4 / 2)
+/** How far a control is pushed in around its click, from 0 to 1. */
+const dip = (x: number): number => (x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * Math.sqrt(x)))
 
 const clockText = (seconds: number): string =>
   [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60].map((n) => String(n).padStart(2, "0")).join(":")
@@ -129,6 +144,20 @@ export function mountCpnsFilm(root: HTMLElement): () => void {
   const submit = q("[data-click='submit']")
   const pick = q("[data-click='pick']")
   const crossed = q("[data-crossed]")
+  const strike = q("[data-strike]")
+  const wash = q("[data-wash]")
+  const letter = pick.querySelector("[data-letter]") as HTMLElement
+  const traps = qa("[data-trap]")
+  const sum = q("[data-sum]")
+  const standings = qa("[data-standing]")
+  const places = standings.map((el) => el.querySelector("[data-place]") as HTMLElement)
+  const self = standings[RANK.before - 1] as HTMLElement
+  const selfTiu = q("[data-self-tiu]")
+  const selfTotal = q("[data-self-total]")
+  const selfState = self.querySelector("[data-state]") as HTMLElement
+  const selfPlace = q("[data-self-place]")
+  const passLine = q("[data-pass-line]")
+  const passRule = q("[data-pass-rule]")
   const pointer = q("[data-pointer]")
   const press = q("[data-press]")
   const targets = CLICKS.map((c) => q(`[data-click='${c.on}']`))
@@ -213,7 +242,7 @@ export function mountCpnsFilm(root: HTMLElement): () => void {
       cutAt = along(send, k)
       if (cutAt[0] >= open) break
     }
-    for (const el of [...targets, ...slots, ...marks, ...pills, ...steps, guide]) box(el)
+    for (const el of [...targets, ...slots, ...marks, ...pills, ...steps, ...traps, ...standings, passLine, sum, guide]) box(el)
     for (const el of views.values()) box(el)
   }
 
@@ -254,7 +283,7 @@ export function mountCpnsFilm(root: HTMLElement): () => void {
     const narrow = box(views.get("exam")).w < 600
 
     for (const { el, from, to } of timed) {
-      const shown = expo(clamp((t - from) / 0.4)) * (1 - clamp((t - to) / 0.2))
+      const shown = expo(clamp((t - from) / 0.28)) * (1 - clamp((t - to) / 0.12))
       show(el, shown)
       move(el, `translateY(${((1 - shown) * 6).toFixed(2)}px)`)
     }
@@ -267,6 +296,20 @@ export function mountCpnsFilm(root: HTMLElement): () => void {
     text(sync, SYNC.findLast(([at]) => t >= at)?.[1] ?? "")
     flag(crossed, "crossed", String(t >= CROSSED_AT))
     flag(pick, "picked", String(t >= PICKED_AT))
+    move(strike, `scaleX(${expo(clamp((t - CROSSED_AT) / 0.22)).toFixed(3)})`)
+    move(wash, `scaleX(${expo(clamp((t - PICKED_AT) / 0.28)).toFixed(3)})`)
+    move(letter, `scale(${mix(0.72, 1, t < PICKED_AT ? 1 : expo(clamp((t - PICKED_AT) / 0.26))).toFixed(3)})`)
+    traps.forEach((el, k) => {
+      show(el, 1 - clamp((t - TRAP.gone) / 0.2))
+      move(el, `scaleX(${expo(clamp((t - (TRAP.marks[k] ?? 0)) / 0.25)).toFixed(3)})`)
+    })
+    // The wrong sum leaves the first percentage and lands at the end of option B's row.
+    const go = reach(clamp((t - TRAP.sum) / 0.42))
+    const b = box(pick)
+    const a = box(traps[0])
+    const s = box(sum)
+    show(sum, clamp((t - TRAP.sum) / 0.1) * (1 - clamp((t - TRAP.gone) / 0.2)))
+    move(sum, `translate(${mix(a.x, b.x + b.w - 42 - s.w, go).toFixed(1)}px, ${mix(a.y, b.y + (b.h - s.h) / 2, go).toFixed(1)}px)`)
     const rush = clamp((t - RUSH[0]) / (RUSH[1] - RUSH[0]))
     const answered = t < PICKED_AT ? Q47.number - 1 : Math.round(mix(Q47.number, QUESTIONS, rush))
     const current = rush > 0 ? Math.min(QUESTIONS, answered + 1) : Q47.number
@@ -297,17 +340,23 @@ export function mountCpnsFilm(root: HTMLElement): () => void {
       const target = box(targets[k])
       const before = CLICKS[k - 1]
       const follows = before && click.from - before.press < 2
-      const start = follows ? box(targets[k - 1]) : { ...target, x: target.x - 130, y: target.y + 150 }
-      const on = smooth(clamp((t - click.from) / (click.press - 0.15 - click.from)))
-      const at = (b: Box): Point => [b.x + Math.min(b.w / 2, 190), b.y + b.h / 2]
+      const start = follows ? box(targets[k - 1]) : { ...target, x: target.x - 90, y: target.y + 110 }
+      const on = reach(clamp((t - click.from) / (click.press - 0.05 - click.from)))
+      const at = (b: Box): Point => [b.x + Math.min(b.w / 2, narrow ? 112 : 190), b.y + b.h / 2]
       const [x0, y0] = at(start)
       const [x1, y1] = at(target)
-      px = mix(x0, x1, on)
-      py = mix(y0, y1, on)
+      // A hand swings a little to the side on its way.
+      const swing = Math.sin(Math.PI * on) * 0.08
+      px = mix(x0, x1, on) + (y1 - y0) * swing
+      py = mix(y0, y1, on) - (x1 - x0) * swing
       const next = CLICKS[k + 1]
       const stays = next !== undefined && next.from - click.press < 2
-      seen = (follows ? 1 : clamp((t - click.from) / 0.25)) * (stays ? 1 : 1 - clamp((t - click.press - 0.35) / 0.25))
-      ringAt = (t - click.press) / 0.45
+      seen = (follows ? 1 : clamp((t - click.from) / 0.15)) * (stays ? 1 : 1 - clamp((t - click.press - 0.35) / 0.25))
+      ringAt = (t - click.press) / 0.32
+    })
+    targets.forEach((el, k) => {
+      const push = dip((t - (CLICKS[k]?.press ?? 0) + 0.05) / 0.2)
+      move(el, `scale(${(1 - push * (box(el).w > 300 ? 0.012 : 0.06)).toFixed(4)})`)
     })
     show(pointer, seen)
     move(pointer, `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) scale(${ringAt > -0.25 && ringAt < 0.35 ? 0.88 : 1})`)
@@ -332,33 +381,33 @@ export function mountCpnsFilm(root: HTMLElement): () => void {
       let sum = 0
       cells.forEach((el, k) => {
         const points = Number(subtest.points[k])
-        const e = expo(clamp((t - from - k * pace) / 0.35))
+        const e = expo(clamp((t - from - k * pace) / 0.28))
         if (t >= from + k * pace) sum += points
         move(el, `scaleY(${(Math.max(0.06, points / 5) * e).toFixed(3)})`)
       })
       text(shown, String(sum))
-      const done = t >= to + 0.3
+      const done = t >= to + 0.1
       const passed = totalOf(subtest) >= subtest.pass
       flag(row, "verdict", done ? (passed ? "pass" : "fail") : "open")
       text(word, done ? (passed ? "passed" : "missed") : "")
-      move(fill, `scaleX(${((totalOf(subtest) / subtest.max) * expo(clamp((t - 32.1) / 0.9))).toFixed(4)})`)
+      move(fill, `scaleX(${((totalOf(subtest) / subtest.max) * expo(clamp((t - RESULT.count - 0.1) / 0.7))).toFixed(4)})`)
     }
-    text(grand, String(Math.round(TOTAL * expo(clamp((t - 32) / 0.9)))))
+    text(grand, String(Math.round(TOTAL * expo(clamp((t - RESULT.count) / 0.7)))))
 
     // Check: the model's lesson is dropped, and the rule-based one comes in from below.
-    const enter = expo(clamp((t - CHECK.in) / 0.5))
-    const drop = smooth(clamp((t - CHECK.dropped) / 0.45))
+    const enter = expo(clamp((t - CHECK.in) / 0.35))
+    const drop = expo(clamp((t - CHECK.dropped) / 0.25))
     show(model, enter * (1 - drop))
     move(model, `translateY(${((1 - enter) * 24 - drop * 28).toFixed(1)}px)`)
     show(checking, enter * (1 - drop))
-    const built = expo(clamp((t - CHECK.rules) / 0.5))
+    const built = expo(clamp((t - CHECK.rules) / 0.35))
     show(rules, built)
     move(rules, `translateY(${((1 - built) * 28).toFixed(1)}px)`)
     checks.forEach((el, k) => flag(el, "state", t < CHECK.failed ? (k === 0 && t >= CHECK.failed - 0.8 ? "live" : "next") : k === 0 ? "failed" : "skipped"))
 
     // Mentor.
     const step = STEPS.filter((s) => t >= s.at).length - 1
-    show(right, mix(0.35, 1, clamp((t - 47.8) / 0.4)))
+    show(right, mix(0.35, 1, clamp((t - BOARD_AT) / 0.25)))
     steps.forEach((el, k) => flag(el, "state", k === step ? "active" : k < step ? "done" : "next"))
     bars.forEach((el, k) => flag(el, "state", k === step ? "active" : k < step ? "done" : "next"))
     const marking = MARKS.filter((at) => t >= at).length - 1
@@ -367,7 +416,7 @@ export function mountCpnsFilm(root: HTMLElement): () => void {
       flag(el, "spot", String(k === marking && t < STEPS[1].at))
     })
     pills.forEach((el, k) => {
-      const e = expo(clamp((t - (MARKS[k] ?? 0) - 0.15) / 0.4))
+      const e = expo(clamp((t - (MARKS[k] ?? 0) - 0.08) / 0.25))
       show(el, mix(0.25, 1, e))
       move(el, `scale(${mix(0.95, 1, e).toFixed(3)})`)
     })
@@ -379,7 +428,7 @@ export function mountCpnsFilm(root: HTMLElement): () => void {
       if (go <= 0 || go >= 1) return
       const a = box(narrow ? pills[k] : marks[k])
       const b = box(slots[k])
-      const e = smooth(go)
+      const e = reach(go)
       const x = mix(a.x + a.w / 2, b.x + b.w / 2, e)
       const y = mix(a.y + a.h / 2, b.y + b.h / 2, e) - Math.sin(Math.PI * e) * (narrow ? 14 : 44)
       move(el, `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`)
@@ -391,9 +440,38 @@ export function mountCpnsFilm(root: HTMLElement): () => void {
     ;[guideY, guideV] = spring(guideY, guideV, goal, 7, dt)
     move(guide, `translateY(${guideY.toFixed(1)}px)`)
 
+    // Ranking: the film's row climbs to its new place, and each row it passes makes room as it goes by.
+    const seat0 = box(self)
+    const climb = glide(clamp((t - RANK.climb) / RANK.climbFor))
+    const selfY = mix(seat0.y, box(standings[RANK.after - 1]).y, climb)
+    const madeWay = (b: Box): number => (b.y < seat0.y ? clamp((b.y + b.h - selfY) / b.h) : 0)
+    let place = RANK.before
+    standings.forEach((el, k) => {
+      const e = expo(clamp((t - RANK.in - k * 0.045) / 0.35))
+      const b = box(el)
+      const passed = el === self || k < RANK.after - 1 ? 0 : madeWay(b)
+      if (passed >= 0.5) place--
+      const y = el === self ? selfY - b.y : passed * seat0.h
+      show(el, e)
+      move(el, `translateY(${(y + (1 - e) * 12).toFixed(1)}px)`)
+      if (el !== self) text(places[k] as HTMLElement, `#${k + 1 + (passed >= 0.5 ? 1 : 0)}`)
+      flag(el, "compared", String(t >= RANK.compare && t < RANK.passed && (el === self || k === RANK.before - 3)))
+    })
+    text(places[RANK.before - 1] as HTMLElement, `#${place}`)
+    text(selfPlace, `#${place}`)
+    move(passLine, `translateY(${(madeWay(box(passLine)) * seat0.h).toFixed(1)}px)`)
+    move(passRule, `scaleX(${glide(clamp((t - RANK.line) / 0.5)).toFixed(4)})`)
+    const gained = expo(clamp((t - RANK.passed) / 0.4))
+    text(selfTiu, String(Math.round(mix(SELF.before.scores[1], SELF.after.scores[1], gained))))
+    text(selfTotal, String(Math.round(mix(sumOf(SELF.before), sumOf(SELF.after), gained))))
+    const over = t >= RANK.passed + 0.2
+    flag(selfTiu, "short", String(!over))
+    flag(self, "passed", String(over))
+    text(selfState, over ? "Memenuhi" : "Belum")
+
     // Camera: spring toward the shot chosen last frame, then aim at this frame's.
     const shot = SHOTS.findLast((s) => t >= s.at) ?? SHOTS[0]
-    const stiff = shotShown?.pace ?? DRIFT
+    const stiff = shotShown?.pace ?? PACE
     ;[camera.z, camera.vz] = spring(camera.z, camera.vz, camera.tz, stiff, dt)
     ;[camera.x, camera.vx] = spring(camera.x, camera.vx, camera.tx, stiff, dt)
     ;[camera.y, camera.vy] = spring(camera.y, camera.vy, camera.ty, stiff, dt)
@@ -402,7 +480,7 @@ export function mountCpnsFilm(root: HTMLElement): () => void {
     // it stretch the picture it has. Leaving it off for one frame draws a sharp one: when the zoom has settled, has
     // gone too far from the last drawing, or the film is paused or scrubbed.
     const zoomed = camera.z / drawnZ
-    const settled = Math.abs(camera.tz / camera.z - 1) < 0.004 && Math.abs(zoomed - 1) > 0.005
+    const settled = Math.abs(camera.tz / camera.z - 1) < 0.002 && Math.abs(zoomed - 1) > 0.005
     const hold = dt > 0 && dt < 1 && !settled && zoomed < SOFT_IN && zoomed > SOFT_OUT
     if (!hold) drawnZ = camera.z
     cam.style.willChange = hold ? "transform" : ""

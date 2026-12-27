@@ -49,7 +49,7 @@ export const projects: readonly Project[] = [
     facts: [
       "Clean layered Go backend (domain, service, HTTP API, SQLite repository) with per-module unit tests, golangci-lint and coverage gates.",
       "The AI mentor works with Gemini or any OpenAI-compatible API. Each lesson must match the official answer key, or a rule-based one replaces it.",
-      "Scores 110 questions in three parts, each with its own pass mark: TWK 65, TIU 80 and TKP 166. Rankings go by total score, then TKP, TIU and TWK.",
+      "Scores 110 questions in three parts, each with its own pass mark: TWK 65, TIU 80 and TKP 166. The ranking puts everyone who passed all three first, then goes by total score.",
     ],
   },
   {

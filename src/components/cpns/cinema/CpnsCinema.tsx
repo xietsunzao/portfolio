@@ -1,12 +1,15 @@
 "use client"
 
-import { ArrowLeft, ArrowRight, Bookmark, Check, Cloud, HardDrive, Key, Strikethrough, WifiOff, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, Cloud, HardDrive, Key, Strikethrough, WifiOff, X } from "lucide-react"
 import Image from "next/image"
 import { useEffect, useRef, useState } from "react"
 import { More, Transport } from "../../cinema/Transport"
 import styles from "./cinema.module.css"
 import { mountCpnsFilm } from "./engine"
+import { Ranking } from "./Ranking"
 import {
+  API,
+  BOARD_AT,
   CAPTIONS,
   CHAPTERS,
   CHECK,
@@ -16,10 +19,12 @@ import {
   FLUSHED_AT,
   LESSON,
   MAX_TOTAL,
+  NAMED_AT,
   type OptionKey,
   Q110,
   Q47,
   QUESTIONS,
+  RESULT,
   STEPS,
   STORED_AT,
   SUBTESTS,
@@ -27,7 +32,7 @@ import {
   totalOf,
 } from "./story"
 
-const LINES = ["send", "store", "score", "result", "lesson"] as const
+const LINES = ["send", "store", "score", "result", "lesson", "rank"] as const
 /** The answers saved before question 47. */
 const EARLIER = [
   [45, "D"],
@@ -36,7 +41,9 @@ const EARLIER = [
 const CLOCK_RING = 8.2
 
 function Letter({ children }: { children: OptionKey }): React.JSX.Element {
-  return <span className={styles.letter}>{children}</span>
+  return <span className={styles.letter} data-letter>
+      {children}
+    </span>
 }
 
 function Head({ number, total, subtest, topic }: { number: React.ReactNode; total?: boolean; subtest: string; topic: string }): React.JSX.Element {
@@ -79,7 +86,18 @@ function ExamRoom(): React.JSX.Element {
         <div className={styles.papers} data-view="question">
           <div className={styles.paper} data-paper="47">
             <Head number={Q47.number} total subtest="TIU" topic={Q47.topic} />
-            <p className={styles.stem}>{Q47.stem.map(({ text }) => text).join("")}</p>
+            <p className={styles.stem}>
+              {Q47.stem.map(({ text, trap }) =>
+                trap ? (
+                  <span key={text} className={styles.trap}>
+                    <i data-trap />
+                    {text}
+                  </span>
+                ) : (
+                  text
+                ),
+              )}
+            </p>
             <ul className={styles.options}>
               {Q47.options.map(({ key, text }) => (
                 <li
@@ -88,10 +106,16 @@ function ExamRoom(): React.JSX.Element {
                   {...(key === Q47.crossedOut ? { "data-crossed": "false" } : {})}
                 >
                   <Letter>{key}</Letter>
-                  <span>{text}</span>
+                  <span>
+                    <b className={styles.struck}>
+                      {text}
+                      {key === Q47.crossedOut && <u data-strike />}
+                    </b>
+                  </span>
                   <i {...(key === Q47.crossedOut ? { "data-click": "cross" } : {})}>
                     <Strikethrough size={15} />
                   </i>
+                  {key === Q47.picked && <u className={styles.wash} data-wash />}
                 </li>
               ))}
             </ul>
@@ -187,23 +211,23 @@ function Server(): React.JSX.Element {
       <div className={styles.card} data-view="api" data-end="api">
         <h4>Go API</h4>
         <div className={styles.swap}>
-          <div data-in={9.2} data-out={23.6}>
+          <div data-in={API.patch} data-out={API.cleared}>
             <code>PATCH /attempts/…/answers</code>
             <ul className={styles.ticks}>
-              <li data-in={9.6}>
+              <li data-in={API.owner}>
                 <Check size={16} />
                 This attempt belongs to the caller
               </li>
-              <li data-in={10}>
+              <li data-in={API.time}>
                 <Check size={16} />
                 Its time is not up yet
               </li>
             </ul>
           </div>
-          <div data-in={24}>
+          <div data-in={API.all}>
             <code>PATCH /attempts/…/answers</code>
-            <code data-in={24.5}>POST /attempts/…/submit</code>
-            <p data-in={24.7}>The attempt is closed. No answer can change now.</p>
+            <code data-in={API.submit}>POST /attempts/…/submit</code>
+            <p data-in={API.closed}>The attempt is closed. No answer can change now.</p>
           </div>
         </div>
       </div>
@@ -255,7 +279,7 @@ function Sheet(): React.JSX.Element {
               <i key={k} data-bar data-zero={p === "0"} style={{ gridColumn: k + 1 }} />
             ))}
             {s.code === "TIU" && (
-              <b data-in={30.6} style={{ gridColumn: Q47.number - s.from + 1 }}>
+              <b data-in={NAMED_AT} style={{ gridColumn: Q47.number - s.from + 1 }}>
                 {Q47.number}
               </b>
             )}
@@ -282,7 +306,7 @@ function Result(): React.JSX.Element {
       <p className={styles.grand}>
         <strong data-grand>0</strong> / {MAX_TOTAL} poin
       </p>
-      <p className={styles.fail} data-in={32.9}>
+      <p className={styles.fail} data-in={RESULT.short}>
         Belum memenuhi ambang batas: {short.map((s) => `${s.code} kurang ${s.pass - totalOf(s)}`).join(", ")}.
       </p>
       {SUBTESTS.map((s) => {
@@ -376,7 +400,7 @@ function Mentor(): React.JSX.Element {
                 <strong>Kak Naya</strong>
                 <div className={styles.swap}>
                   {STEPS.map(({ at, cue }, k) => (
-                    <span key={at} data-in={k === 0 ? 47.9 : at} data-out={STEPS[k + 1]?.at}>
+                    <span key={at} data-in={k === 0 ? BOARD_AT : at} data-out={STEPS[k + 1]?.at}>
                       {cue}
                     </span>
                   ))}
@@ -514,7 +538,7 @@ export function CpnsCinema(): React.JSX.Element {
           className={styles.frame}
           data-ready={ready}
           role="img"
-          aria-label="A sample exam question is answered wrongly, saved on the server, and kept in the browser while the connection is down. The server scores all 110 answers: the reasoning part misses its pass mark by one question. The mentor then explains that question step by step."
+          aria-label="A sample exam question is answered wrongly, saved on the server, and kept in the browser while the connection is down. The server scores all 110 answers: the reasoning part misses its pass mark by one question. The mentor then explains that question step by step. On the next attempt it is right, and the person moves from seventh to fourth in the ranking."
         >
           <div className={styles.cam} data-cam aria-hidden="true" inert>
             <div className={styles.world} data-world>
@@ -531,6 +555,7 @@ export function CpnsCinema(): React.JSX.Element {
                 <Mentor />
                 <LessonCheck />
               </div>
+              <Ranking />
 
               {FLIGHTS.map(({ on, from, text, tone }) => (
                 <span key={`${on}${from}`} className={styles.packet} data-flight data-tone={tone}>
@@ -546,6 +571,9 @@ export function CpnsCinema(): React.JSX.Element {
                 <WifiOff size={18} />
                 No connection
               </span>
+              <span className={styles.sum45} data-sum>
+                25% + 20% = 45%?
+              </span>
               <i className={styles.press} data-press />
               <svg className={styles.pointer} viewBox="0 0 16 20" width="20" height="25" data-pointer>
                 <path d="M1.5 1.5v14.2l3.9-3.6 2.6 6.1 2.6-1.1-2.6-6h5.5z" />
@@ -555,8 +583,8 @@ export function CpnsCinema(): React.JSX.Element {
         </div>
         <Transport chapters={CHAPTERS} ready={ready} />
         <figcaption className="mt-4 max-w-[62ch] text-sm leading-[1.55] text-muted-foreground">
-          The questions, answers and scores are samples written for this page, and waits are shortened. The scoring, the
-          lesson and the check follow the product&apos;s code. Its interface is in Indonesian, as in the app.
+          The questions, scores and people in the ranking are samples made up for this page, and waits are shortened. The
+          scoring, the lesson, the check and the ranking order follow the product&apos;s code. Its interface is in Indonesian, as in the app.
           <More title="The question in English, and the transcript">
             <p className="mt-3">
               A backpack priced at Rp600,000 is sold at 25% off. Buyers with a coupon get another 20% off, counted from the

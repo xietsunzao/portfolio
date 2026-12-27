@@ -274,11 +274,55 @@
 }
 .options li[data-crossed="true"] > span {
   color: var(--soft);
-  text-decoration: line-through;
 }
 .options li[data-crossed="true"] .letter {
   border-style: dashed;
-  text-decoration: none;
+}
+.struck {
+  position: relative;
+  font-weight: inherit;
+}
+.struck u {
+  position: absolute;
+  top: 52%;
+  right: -3px;
+  left: -3px;
+  height: 1.5px;
+  background: var(--soft);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+/* The option being picked fills from its letter outward. */
+.options li[data-click="pick"] {
+  position: relative;
+  isolation: isolate;
+}
+.options li[data-click="pick"][data-picked="true"] {
+  background: none;
+}
+.wash {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 5px;
+  background: var(--select);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.trap {
+  position: relative;
+  z-index: 0;
+  white-space: nowrap;
+}
+.trap i {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 -3px;
+  border-bottom: 2px solid var(--warn);
+  border-radius: 3px;
+  background: var(--warn-wash);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
 }
 .options li[data-crossed="true"] i {
   color: var(--civic);
@@ -979,10 +1023,150 @@
   font-size: 17px;
 }
 
+/* The ranking */
+.ranking {
+  width: 860px;
+  margin-top: 20px;
+}
+.rankHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 24px 14px;
+}
+.rankHead > div > strong {
+  font-size: 18px;
+}
+.rankHead p {
+  color: var(--soft);
+  white-space: nowrap;
+}
+.rankHead > p {
+  font-size: 16px;
+}
+.rankHead > p strong {
+  color: var(--ink);
+  font-size: 38px;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.ledgerHead,
+.standing {
+  display: grid;
+  grid-template-columns: 52px 1fr 60px 60px 60px 72px 104px;
+  align-items: center;
+  padding: 0 24px;
+  text-align: right;
+}
+.ledgerHead {
+  height: 30px;
+  border-bottom: 1px solid var(--hair-strong);
+  color: var(--soft);
+  font-size: 13px;
+}
+.ledgerHead span:nth-child(-n + 2) {
+  text-align: left;
+}
+.standing {
+  position: relative;
+  height: 46px;
+  border-bottom: 1px solid var(--hair);
+  background: var(--ground);
+}
+.standing > b,
+.standing p {
+  text-align: left;
+}
+.standing p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.standing p > span {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.standing p i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: var(--side);
+  color: var(--soft);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+.standing small {
+  color: var(--soft);
+  font-size: 13px;
+}
+.standing > strong {
+  font-size: 17px;
+}
+.standing > strong,
+.standing > span {
+  justify-self: end;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+.standing > span[data-short="true"] {
+  color: var(--bad);
+  font-weight: 700;
+}
+.standing > em {
+  color: var(--warn);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+}
+.standing[data-passed="true"] > em {
+  color: var(--ok);
+}
+.standing[data-standing="self"] {
+  z-index: 1;
+  background: var(--select);
+}
+.standing[data-standing="self"] p i {
+  background: var(--civic);
+  color: var(--civic-ink);
+}
+.standing[data-compared="true"] > strong {
+  background: var(--ink);
+  color: var(--ground);
+}
+.passLine {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 24px;
+  background: var(--side);
+}
+.passLine i {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--ok);
+  transform-origin: 0 50%;
+}
+.passLine span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ok);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* What travels between the stops */
 .packet,
 .mover,
 .offline,
+.sum45,
 .press,
 .pointer {
   position: absolute;
@@ -1008,6 +1192,15 @@
   background: var(--tone);
   color: var(--tone-ink);
   font-size: 14px;
+}
+.sum45 {
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--warn);
+  color: var(--warn-ink);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 .press {
   width: 36px;
@@ -1092,11 +1285,13 @@
   .server,
   .sheet,
   .result,
+  .ranking,
   .check {
     width: 372px;
   }
   .sheet,
   .result,
+  .ranking,
   .server {
     margin-top: 380px;
   }
@@ -1169,5 +1364,50 @@
   }
   .lesson {
     font-size: 16px;
+  }
+  .rankHead {
+    gap: 8px;
+    padding: 8px 14px 6px;
+  }
+  .rankHead > div > strong {
+    font-size: 15px;
+  }
+  .rankHead > div p {
+    font-size: 13px;
+  }
+  .rankHead > p {
+    font-size: 13px;
+  }
+  .rankHead > p strong {
+    font-size: 28px;
+  }
+  .ledgerHead,
+  .standing {
+    grid-template-columns: 34px 1fr 46px 46px 46px 52px;
+    padding: 0 12px;
+  }
+  .ledgerHead {
+    height: 24px;
+  }
+  .ledgerHead span:last-child,
+  .standing > em,
+  .standing small,
+  .standing p i {
+    display: none;
+  }
+  .standing {
+    height: 31px;
+    font-size: 14px;
+  }
+  .standing > strong {
+    font-size: 15px;
+  }
+  .passLine {
+    height: 26px;
+    padding: 0 12px;
+  }
+  .sum45 {
+    padding: 2px 8px;
+    font-size: 13px;
   }
 }

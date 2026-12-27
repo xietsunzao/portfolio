@@ -37,6 +37,11 @@ const DECISIONS = [
       "A lesson written by a model must reach the official answer, and every phrase it marks must be in the question. If not, the API builds a lesson from rules, so there is always one to show.",
   },
   {
+    title: "Passing comes before points",
+    detail:
+      "The ranking puts everyone who reached all three pass marks above everyone who missed one, even with a lower total. It keeps one attempt per person, the best. Equal totals are settled by TKP, then TIU, then TWK, then the faster finish.",
+  },
+  {
     title: "The same questions in another order",
     detail:
       "Each account gets its own order within each part. It is computed from the account, so it stays the same after a reload, until they shuffle it again.",
@@ -85,7 +90,7 @@ export default function CpnsCaseStudy(): React.JSX.Element {
           <section id="one-question" className="mt-14 scroll-mt-24">
             <h2 className="section-heading">One question, five points</h2>
             <p className={introClass}>
-              A sample exam that fails by a single question, from the wrong answer to the lesson that explains it.
+              A sample exam that fails by a single question, from the wrong answer to the lesson that explains it and the next attempt in the ranking.
             </p>
             <CpnsCinema />
           </section>
