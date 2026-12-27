@@ -12,8 +12,8 @@ export interface PlayerParts {
 const KEY_STEP = 1
 
 /** One scrubbable clock for a scene that is a function of time. It plays once, when most of the frame is on screen,
- *  waits while the frame is out of sight, and never loops. Reduced motion starts on the last frame. Returns a
- *  teardown. */
+ *  waits while the frame is out of sight, and never loops. Reduced motion starts on the last frame. A pause
+ *  renders once more with dt 0, so a scene can swap in its still picture. Returns a teardown. */
 export function mountPlayer(
   { frame, play, range, chapter }: PlayerParts,
   end: number,
@@ -62,7 +62,7 @@ export function mountPlayer(
     if (on) {
       last = performance.now()
       raf = requestAnimationFrame(tick)
-    }
+    } else show(0)
   }
   // A jump or resize lands everything, twice so the camera reads this frame's positions.
   const land = (): void => {

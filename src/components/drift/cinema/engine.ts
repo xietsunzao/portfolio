@@ -1,6 +1,6 @@
 // The playback engine. It runs one scrubbable clock and writes transforms straight to the DOM each frame, as Drift
 // Studio's canvas does, since a React render per frame for 250 shapes and four cursors would drop frames.
-import { clamp, DRIFT, escapeHtml as escape, expo, mix, smooth, spring, WHIP, WHIP_FOR, whipBlur } from "../../cinema/motion"
+import { clamp, DRIFT, escapeHtml as escape, expo, mix, smooth, spring, WHIP, WHIP_FOR } from "../../cinema/motion"
 import { mountPlayer } from "../../cinema/player"
 import {
   BENCH,
@@ -99,6 +99,9 @@ interface Item {
   dur: number
   colourAt: number
   each: number
+  /** What the last frame wrote: the traced share and the colour's opacity. */
+  d: number
+  fill: number
 }
 
 interface Remark {
@@ -134,8 +137,8 @@ interface Shot {
   readonly max: number
   /** The camera's spring stiffness on this shot. */
   readonly pace: number
-  /** A whip: the camera rushes in at WHIP stiffness for WHIP_FOR, blurred by its speed. */
-  readonly blur: boolean
+  /** A whip: the camera rushes in at WHIP stiffness for WHIP_FOR. */
+  readonly whip: boolean
   /** A fixed frame instead of a cast: centre x and y as fractions of the picture, and the zoom. Below zoom 1 the
    *  x and y place the picture's centre in the view instead, as a thumbnail. */
   readonly focus: readonly [number, number, number] | null
@@ -228,6 +231,9 @@ const LOOK = 1.3
 const GATE_PACE = 7
 const THUMB: readonly [number, number, number] = [0.33, 0.5, 0.42]
 const CHECKS = 8
+// How far the camera may zoom past the scale the flat picture was last drawn at, in and out, before it is drawn again.
+const SOFT_IN = 1.4
+const SOFT_OUT = 0.4
 
 const bez = (a: number, c: number, b: number, e: number): number => (1 - e) * (1 - e) * a + 2 * (1 - e) * e * c + e * e * b
 
@@ -360,6 +366,8 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
         dur: 0,
         colourAt: Infinity,
         each: 0,
+        d: -1,
+        fill: -1,
       })
     })
     return { el, first: Infinity }
@@ -446,12 +454,12 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     nods.push({ h, at, ...NOD[kind] })
   }
   const shot = (at: number, end: number, who: readonly number[], max: number, whip = false): void => {
-    shots.push({ at, end, who, max, pace: DRIFT, blur: whip, focus: null })
+    shots.push({ at, end, who, max, pace: DRIFT, whip, focus: null })
   }
   // A shot that frames a box of the artboard, filling most of the view.
-  const frameBox = (at: number, end: number, [x0, y0, x1, y1]: Box, max: number, pace: number, blur: boolean): void => {
+  const frameBox = (at: number, end: number, [x0, y0, x1, y1]: Box, max: number, pace: number, whip: boolean): void => {
     const z = Math.min(max, 0.85 / ((x1 - x0) / 4800), 0.85 / ((y1 - y0) / 3200))
-    shots.push({ at, end, who: [], max, pace, blur, focus: [(x0 + x1) / 9600, (y0 + y1) / 6400, z] })
+    shots.push({ at, end, who: [], max, pace, whip, focus: [(x0 + x1) / 9600, (y0 + y1) / 6400, z] })
   }
   const note = (h: number, at: number, key: keyof typeof LINES, to: number | null = null): void => {
     lines.push({ h, at, text: LINES[key], to, cap: CAPS[key] })
@@ -525,7 +533,7 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
   const looks: { at: number; box: Box }[] = []
   GATES.forEach((g, k) => {
     const at = gateAt[k] as number
-    shots.push({ at, end: at + GATE, who: [], max: 1, pace: GATE_PACE, blur: false, focus: THUMB })
+    shots.push({ at, end: at + GATE, who: [], max: 1, pace: GATE_PACE, whip: false, focus: THUMB })
     quote(-1, at + 0.4, g.text, null, null)
     g.looks.forEach(([x, y, lw, lh], j) => {
       const box: Box = [x, y, x + lw, y + lh]
@@ -550,6 +558,8 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
   let t = 0
   let subShown: LogLine | null = null
   let lastShot: Shot | null = null
+  /** The zoom the flat picture was last drawn at. */
+  let drawnZ = 1
   const inkOf = (h: number): string =>
     h < 0 ? "--c:currentColor;--c-dark:currentColor" : `--c:var(--i${h});--c-dark:var(--h${h})`
   const nameOf = (h: number): string => (h < 0 ? "Gate" : (HANDS[h]?.who ?? ""))
@@ -599,7 +609,11 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
     const gap = w * 0.085
     const open = smooth(clamp((t - CONCEPT) / TILT)) - smooth(clamp((t - CLOSE_AT) / CLOSE))
     const dolly = clamp((t - PAINT_AT) / (PAINT_END - PAINT_AT))
-    rig.style.transform = `translateX(${-7 * open}%) rotateY(${(-44 - 12 * dolly) * open}deg) rotateX(${7 * open}deg) scale(${1 - 0.32 * open}) translateZ(${-(layers.length / 2) * gap * open}px)`
+    // Once the parts have come together the 3D stage is switched off, so the browser holds one picture and not a
+    // full-size layer for each part.
+    const flat = t >= CLOSE_AT + CLOSE
+    camEl.dataset.flat = String(flat)
+    rig.style.transform = flat ? "" : `translateX(${-7 * open}%) rotateY(${(-44 - 12 * dolly) * open}deg) rotateX(${7 * open}deg) scale(${1 - 0.32 * open}) translateZ(${-(layers.length / 2) * gap * open}px)`
 
     // A reference card grows out of the lead's tag, the way a thumbnail opens into a page, and its photo resolves
     // from a blurred paper white while the lead looks; then it lifts and arcs onto the corner as the next one comes.
@@ -639,34 +653,45 @@ export function mountCinema(parts: CinemaParts, data: CinemaData, cls: CinemaCla
       el.style.visibility = d > 0 ? "" : "hidden"
     })
     parts.planSvg.style.opacity = String(1 - clamp((t - CONCEPT) / (TILT * 0.8)))
-    plan.style.transform = `translateZ(${-gap * open}px)`
+    plan.style.transform = flat ? "" : `translateZ(${-gap * open}px)`
 
     layers.forEach((L, k) => {
       const shown = clamp((t - L.first + 0.3) / 0.35)
       L.el.style.opacity = String(shown)
-      L.el.style.transform = `translateZ(${k * gap * open + (1 - expo(shown)) * 60}px)`
+      L.el.style.transform = flat ? "" : `translateZ(${k * gap * open + (1 - expo(shown)) * 60}px)`
     })
     for (const it of items) {
       const d = clamp((t - it.begin) / it.dur)
       const fill = clamp((t - it.colourAt) / FADE)
+      if (d === it.d && fill === it.fill) continue
+      it.d = d
+      it.fill = fill
       it.ink.style.setProperty("--d", String(d))
       it.ink.style.visibility = d > 0 && fill < 1 ? "" : "hidden"
       it.ink.style.opacity = String(1 - fill)
       if (it.real) it.real.style.opacity = String(fill)
     }
 
-    // The camera springs toward the shot chosen last frame: a slow drift, or a whip with motion blur.
-    const cw = !lastShot ? DRIFT : lastShot.blur ? (t < lastShot.at + WHIP_FOR ? WHIP : DRIFT) : lastShot.pace
+    // The camera springs toward the shot chosen last frame: a slow drift, or a whip. It has no
+    // motion blur: the first blurred frames froze the film for up to 0.45 s while the GPU built its shaders.
+    const cw = !lastShot ? DRIFT : lastShot.whip ? (t < lastShot.at + WHIP_FOR ? WHIP : DRIFT) : lastShot.pace
     ;[camera.z, camera.vz] = spring(camera.z, camera.vz, camera.tz, cw, dt)
     ;[camera.x, camera.vx] = spring(camera.x, camera.vx, camera.tx, cw, dt)
     ;[camera.y, camera.vy] = spring(camera.y, camera.vy, camera.ty, cw, dt)
-    camEl.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.z})`
-    camEl.style.filter = cw === WHIP ? whipBlur(Math.hypot(camera.vx, camera.vy, camera.vz * w * 0.5)) : ""
-
+    camEl.style.transform = `translate3d(${camera.x}px, ${camera.y}px, 0) scale(${camera.z})`
+    // The browser draws the whole picture again at each new scale, which a zoom cannot afford every frame.
+    // will-change makes it stretch the picture it has. Leaving it off for one frame draws a sharp one: when the zoom
+    // has settled, has gone too far from the last drawing, or the film is paused or scrubbed.
+    const zoomed = camera.z / drawnZ
+    const settled = Math.abs(camera.tz / camera.z - 1) < 0.004 && Math.abs(zoomed - 1) > 0.005
+    const hold = flat && dt > 0 && dt < 1 && !settled && zoomed < SOFT_IN && zoomed > SOFT_OUT
+    if (!hold) drawnZ = camera.z
+    camEl.style.willChange = hold ? "transform" : ""
 
     // Agent positions live in the unzoomed frame; the camera maps them to the screen.
     const f = frame.getBoundingClientRect()
     const placeOf = (ag: Agent, x: number, y: number, z: number): [number, number] => {
+      if (flat) return [x * scale, y * scale]
       ag.mark.style.transform = `translate(${x * scale}px, ${y * scale}px)`
       ag.plane.style.transform = `translateZ(${z}px)`
       const r = ag.mark.getBoundingClientRect()

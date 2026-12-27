@@ -39,6 +39,16 @@
   inset: 0;
   transform-style: preserve-3d;
 }
+/* The flat picture needs no 3D stage: without it the browser draws the parts into one layer. */
+.cam[data-flat="true"] {
+  perspective: none;
+}
+.cam[data-flat="true"] :is(.rig, .layers, .plane) {
+  transform-style: flat;
+}
+.cam[data-flat="true"] .refs {
+  display: none;
+}
 .paper {
   position: absolute;
   inset: 0;
