@@ -30,11 +30,13 @@ import {
   githubUrl,
   linkedinUrl,
   ossRepoCount,
+  ossPicks,
   ossSnippets,
   resumeUrl,
   icuFacts,
   telemetryNodes,
   type OssEcosystem,
+  type OssSnippet,
 } from "@/data/portfolio"
 
 type ShowcaseId = "icu" | "routing" | "drift" | "simbg"
@@ -44,6 +46,11 @@ type OssFilter = "All" | OssEcosystem
 type FaqCategory = "All" | "Backend" | "Rollout" | "Working together"
 
 const OSS_FILTERS: readonly OssFilter[] = ["All", "NestJS", "Node.js", "Go", "Rust & AI"]
+
+function listOssSnippets(filter: OssFilter, showAll: boolean): readonly OssSnippet[] {
+  if (filter !== "All") return ossSnippets.filter((snippet) => snippet.ecosystem === filter)
+  return showAll ? ossSnippets : ossPicks
+}
 
 const FAQ_CATEGORIES: readonly FaqCategory[] = [
   "All",
@@ -345,6 +352,7 @@ export function HomeExperience(): React.JSX.Element {
   const [flowPaused, setFlowPaused] = useState<boolean>(false)
   const [pipelineStage, setPipelineStage] = useState<number>(0)
   const [ossFilter, setOssFilter] = useState<OssFilter>("All")
+  const [ossShowAll, setOssShowAll] = useState<boolean>(false)
   const [activeSnippetId, setActiveSnippetId] = useState<string>(ossSnippets[0].id)
   const [ossInstantSwap, setOssInstantSwap] = useState<boolean>(false)
   const [copied, setCopied] = useState<boolean>(false)
@@ -503,10 +511,7 @@ export function HomeExperience(): React.JSX.Element {
     }
   }, [])
 
-  const visibleSnippets =
-    ossFilter === "All"
-      ? ossSnippets
-      : ossSnippets.filter((snippet) => snippet.ecosystem === ossFilter)
+  const visibleSnippets = listOssSnippets(ossFilter, ossShowAll)
 
   const activeVisibleIdx = Math.max(
     0,
@@ -527,13 +532,11 @@ export function HomeExperience(): React.JSX.Element {
     }
   }
 
-  const selectOssFilter = (nextFilter: OssFilter) => {
+  const showOssList = (nextFilter: OssFilter, nextShowAll: boolean) => {
     setOssFilter(nextFilter)
+    setOssShowAll(nextShowAll)
     setOssInstantSwap(false)
-    const nextList =
-      nextFilter === "All"
-        ? ossSnippets
-        : ossSnippets.filter((snippet) => snippet.ecosystem === nextFilter)
+    const nextList = listOssSnippets(nextFilter, nextShowAll)
     if (nextList.length > 0 && !nextList.some((snippet) => snippet.id === activeSnippetId)) {
       setActiveSnippetId(nextList[0].id)
       setCopied(false)
@@ -1296,30 +1299,27 @@ export function HomeExperience(): React.JSX.Element {
 
             {/* Quiet Editorial Ecosystem Filter */}
             <div
-              className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-border"
+              className="mt-5 flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-1 border-b border-border"
               role="group"
               aria-label="Filter pull requests by ecosystem"
             >
               {OSS_FILTERS.map((filter) => {
                 const isSelected = ossFilter === filter
-                const count =
-                  filter === "All"
-                    ? ossSnippets.length
-                    : ossSnippets.filter((s) => s.ecosystem === filter).length
+                const count = listOssSnippets(filter, ossShowAll).length
                 return (
                   <button
                     key={filter}
                     type="button"
                     aria-pressed={isSelected}
                     data-active={isSelected ? "true" : undefined}
-                    onClick={() => selectOssFilter(filter)}
+                    onClick={() => showOssList(filter, ossShowAll)}
                     className={`faq-tab inline-flex min-h-9 items-center gap-1.5 pb-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                       isSelected
                         ? "text-foreground"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    <span>{filter}</span>
+                    <span>{filter === "All" && !ossShowAll ? "Picks" : filter}</span>
                     <span
                       className={`font-mono text-[11px] tabular-nums ${
                         isSelected ? "text-brand-ink" : "text-muted-foreground/65"
@@ -1407,6 +1407,21 @@ export function HomeExperience(): React.JSX.Element {
                 )
               })}
             </div>
+
+            {ossFilter === "All" && (
+              <button
+                type="button"
+                aria-expanded={ossShowAll}
+                onClick={() => showOssList("All", !ossShowAll)}
+                className="btn-press mt-3 inline-flex min-h-11 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                <span className="pencil-link text-sm">
+                  {ossShowAll
+                    ? `Show the ${ossPicks.length} picks`
+                    : `Show all ${ossSnippets.length} pull requests`}
+                </span>
+              </button>
+            )}
           </div>
 
           {/* Coastal Observatory Diff Frame */}
