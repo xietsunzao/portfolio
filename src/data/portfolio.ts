@@ -190,6 +190,13 @@ export const openSourceItems: readonly OpenSourceItem[] = [
     href: "https://github.com/porsager/postgres/pull/1445",
   },
   {
+    project: "Postgres.js",
+    context: "PostgreSQL client for Node.js (large objects)",
+    fix: "Opening a large object failed when the client was set to rename columns to PascalCase, because the rename also hit the library's own queries. Those internal reads now skip the transform.",
+    prNumber: "#1446",
+    href: "https://github.com/porsager/postgres/pull/1446",
+  },
+  {
     project: "go-redis",
     context: "Official Go client (Sentinel)",
     fix: "Sentinel connections inherited OnConnect, causing SELECT or SCRIPT LOAD hooks to break master discovery. Added a dedicated SentinelOnConnect option.",
@@ -481,6 +488,29 @@ export const ossSnippets: readonly OssSnippet[] = [
       "+   subscribers.get(event) === fns &&",
       "    subscribers.delete(event)",
       "}",
+    ],
+  },
+  {
+    id: "postgres-js-large-object",
+    tab: "Postgres.js",
+    repo: "porsager/postgres",
+    ecosystem: "Node.js",
+    language: "JavaScript",
+    context: "Large objects",
+    prNumber: "#1446",
+    shortLabel: "Large objects with transforms",
+    filename: "porsager/postgres · PR #1446",
+    prUrl: "https://github.com/porsager/postgres/pull/1446",
+    summary:
+      "Opening a large object failed when the client was set to rename columns to PascalCase, because the rename also hit the library's own queries. Those internal reads now skip the transform.",
+    lines: [
+      "// src/large.js",
+      "!oid && ([{ oid }] = await sql`",
+      "  select lo_creat(-1) as oid",
+      "+ `.transform(false))",
+      "const [{ fd }] = await sql`",
+      "  select lo_open(${ oid }, ${ mode }) as fd",
+      "+ `.transform(false)",
     ],
   },
   {
