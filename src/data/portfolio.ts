@@ -575,7 +575,7 @@ export const faqItems: readonly FaqItem[] = [
     id: "oss-why",
     category: "Backend",
     q: "How did your open-source PRs to NestJS and go-redis happen?",
-    a: "Every PR started from hitting a real production edge case, isolating a minimal reproduction, writing regression tests, and submitting a clean fix upstream rather than maintaining fragile local patches.",
+    a: "I read the code of libraries I work with, look for cases that break in realistic use, and reproduce each one before opening a PR. Every PR listed here includes tests.",
   },
   {
     id: "remote",
