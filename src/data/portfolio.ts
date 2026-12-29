@@ -17,14 +17,14 @@ export interface TelemetryNode {
   metric: string
 }
 
-export type OssEcosystem = "NestJS" | "Go" | "Rust & AI"
+export type OssEcosystem = "NestJS" | "Node.js" | "Go" | "Rust & AI"
 
 export interface OssSnippet {
   id: string
   tab: string
   repo: string
   ecosystem: OssEcosystem
-  language: "TypeScript" | "Go" | "Rust"
+  language: "TypeScript" | "JavaScript" | "Go" | "Rust"
   context: string
   prNumber: string
   shortLabel: string
@@ -181,6 +181,20 @@ export const openSourceItems: readonly OpenSourceItem[] = [
     fix: "With the CLI plugin on, a field like limit = 10 without a type annotation was typed as Object, so the app failed at startup. The plugin now uses the type TypeScript infers, readonly fields included.",
     prNumber: "#4319",
     href: "https://github.com/nestjs/graphql/pull/4319",
+  },
+  {
+    project: "Postgres.js",
+    context: "PostgreSQL client for Node.js (logical replication)",
+    fix: "Calling unsubscribe twice on a realtime subscription silently cut off a newer subscriber to the same event, so its changes never arrived. The second call now leaves the newer subscription alone.",
+    prNumber: "#1445",
+    href: "https://github.com/porsager/postgres/pull/1445",
+  },
+  {
+    project: "Postgres.js",
+    context: "PostgreSQL client for Node.js (large objects)",
+    fix: "Opening a large object failed when the client was set to rename columns to PascalCase, because the rename also hit the library's own queries. Those internal reads now skip the transform.",
+    prNumber: "#1446",
+    href: "https://github.com/porsager/postgres/pull/1446",
   },
   {
     project: "go-redis",
@@ -451,6 +465,52 @@ export const ossSnippets: readonly OssSnippet[] = [
       "+ if (!ts.isTypeNode(node)) {",
       "+   type = typeChecker.getBaseTypeOfLiteralType(type);",
       "+ }",
+    ],
+  },
+  {
+    id: "postgres-js",
+    tab: "Postgres.js",
+    repo: "porsager/postgres",
+    ecosystem: "Node.js",
+    language: "JavaScript",
+    context: "Logical replication",
+    prNumber: "#1445",
+    shortLabel: "Safe repeated unsubscribe",
+    filename: "porsager/postgres · PR #1445",
+    prUrl: "https://github.com/porsager/postgres/pull/1445",
+    summary:
+      "Calling unsubscribe twice on a realtime subscription silently cut off a newer subscriber to the same event, so its changes never arrived. The second call now leaves the newer subscription alone.",
+    lines: [
+      "// src/subscribe.js",
+      "const unsubscribe = () => {",
+      "  fns.delete(subscriber)",
+      "  fns.size === 0 &&",
+      "+   subscribers.get(event) === fns &&",
+      "    subscribers.delete(event)",
+      "}",
+    ],
+  },
+  {
+    id: "postgres-js-large-object",
+    tab: "Postgres.js",
+    repo: "porsager/postgres",
+    ecosystem: "Node.js",
+    language: "JavaScript",
+    context: "Large objects",
+    prNumber: "#1446",
+    shortLabel: "Large objects with transforms",
+    filename: "porsager/postgres · PR #1446",
+    prUrl: "https://github.com/porsager/postgres/pull/1446",
+    summary:
+      "Opening a large object failed when the client was set to rename columns to PascalCase, because the rename also hit the library's own queries. Those internal reads now skip the transform.",
+    lines: [
+      "// src/large.js",
+      "!oid && ([{ oid }] = await sql`",
+      "  select lo_creat(-1) as oid",
+      "+ `.transform(false))",
+      "const [{ fd }] = await sql`",
+      "  select lo_open(${ oid }, ${ mode }) as fd",
+      "+ `.transform(false)",
     ],
   },
   {

@@ -43,7 +43,7 @@ type FocusMode = "systems" | "oss" | "career"
 type OssFilter = "All" | OssEcosystem
 type FaqCategory = "All" | "Backend" | "Rollout" | "Working together"
 
-const OSS_FILTERS: readonly OssFilter[] = ["All", "NestJS", "Go", "Rust & AI"]
+const OSS_FILTERS: readonly OssFilter[] = ["All", "NestJS", "Node.js", "Go", "Rust & AI"]
 
 const FAQ_CATEGORIES: readonly FaqCategory[] = [
   "All",
@@ -189,7 +189,7 @@ function resolveQuery(input: string, focus: FocusMode): ComposerPromptAnswer {
   if (projectMatch) return projectMatch
 
   const isOss =
-    /\b(oss|open[\s-]?source|prs?|pull requests?|nestjs|go-redis|redis|nakama|laravel)\b/.test(q)
+    /\b(oss|open[\s-]?source|prs?|pull requests?|nestjs|go-redis|redis|postgres\.js|nakama|laravel)\b/.test(q)
   const isGoRust =
     /\b(go|grpc|protobuf|rust|tokio|wallet|mcp|microservices?)\b/.test(q)
   const isSimrs =
@@ -202,7 +202,7 @@ function resolveQuery(input: string, focus: FocusMode): ComposerPromptAnswer {
   if (isOss || (focus === "oss" && !isIcu && !isGoRust && !isSimrs)) {
     return {
       title: `${ossSnippets.length} Merged Upstream Open-Source PRs`,
-      badge: "NestJS · go-redis · Laravel Rust · nakama",
+      badge: "NestJS · Postgres.js · go-redis · Laravel Rust · nakama",
       summary:
         "Production bugs diagnosed in real systems and fixed upstream across core TypeScript, Go, and Rust libraries.",
       bullets: [
