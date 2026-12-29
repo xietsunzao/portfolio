@@ -205,7 +205,7 @@ export function buildScopeGuardAnswer(query: string, reason: "injection" | "off_
           ]
         : [
             "Example: \"How does the ICU transactional inbox prevent duplicate vitals?\"",
-            "Example: \"Which production bugs did Jefri upstream to NestJS and go-redis?\"",
+            "Example: \"Which bugs did Jefri fix upstream in NestJS and go-redis?\"",
             "Example: \"Is Jefri available for remote senior backend roles?\"",
           ],
       ctaLabel: id ? "Baca studi kasus ICU" : "Read ICU case study",

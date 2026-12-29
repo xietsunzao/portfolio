@@ -204,7 +204,7 @@ function resolveQuery(input: string, focus: FocusMode): ComposerPromptAnswer {
       title: `${ossSnippets.length} Merged Upstream Open-Source PRs`,
       badge: "NestJS · Postgres.js · go-redis · Laravel Rust · nakama",
       summary:
-        "Production bugs diagnosed in real systems and fixed upstream across core TypeScript, Go, and Rust libraries.",
+        "Bugs reproduced and fixed upstream across TypeScript, JavaScript, Go, and Rust libraries.",
       bullets: [
         "NestJS #18874: Fixed async gRPC client-streaming handlers hanging forever by draining the request buffer on subscribe.",
         "go-redis #4554 & #4530: Added SentinelOnConnect option and fixed fractional blocking pop timeouts (BLPOP / BZPOPMIN).",
@@ -1290,8 +1290,8 @@ export function HomeExperience(): React.JSX.Element {
           <div>
             <h2 className="section-heading">Shipped upstream in open source</h2>
             <p className="mt-3 max-w-[46ch] text-base leading-[1.6] text-muted-foreground">
-              When core tools fail under production traffic, I trace the root cause and upstream the
-              fix. {ossSnippets.length} merged pull requests across {ossRepoCount} repositories.
+              I look for cases where the libraries I work with break, reproduce them, and send the fix
+              upstream. {ossSnippets.length} merged pull requests across {ossRepoCount} repositories.
             </p>
 
             {/* Quiet Editorial Ecosystem Filter */}
