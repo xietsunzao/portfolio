@@ -610,6 +610,20 @@ export const ossSnippets: readonly OssSnippet[] = [
   },
 ]
 
+/** Shown before the full list: the range of libraries, not only the largest group. */
+const OSS_PICK_IDS: ReadonlySet<string> = new Set([
+  "nestjs",
+  "nestjs-outbox",
+  "postgres-js",
+  "go-redis",
+  "laravel-rust",
+  "nakama",
+])
+
+export const ossPicks: readonly OssSnippet[] = ossSnippets.filter((s) =>
+  OSS_PICK_IDS.has(s.id)
+)
+
 export const ossRepoCount = new Set(ossSnippets.map((s) => s.repo)).size
 
 export const faqItems: readonly FaqItem[] = [
